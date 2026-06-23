@@ -1,0 +1,50 @@
+{
+  "lock_version": "1",
+  "installed": [
+    {
+      "id": "gdscript_toolkit",
+      "name": "GDScript Toolkit",
+      "category": "core",
+      "version": "f61a1f3a9f2f757813bd5176a28903502bd44959",
+      "source_url": "https://github.com/Scony/godot-gdscript-toolkit/archive/f61a1f3a9f2f757813bd5176a28903502bd44959.zip",
+      "target_path": ".godot/gfg_tools/gdscript-toolkit",
+      "enabled": false
+    },
+    {
+      "id": "gdunit4",
+      "name": "GdUnit4",
+      "category": "core",
+      "version": "612cf6b52df79f906d28e38987d9f3af17a21e97",
+      "source_url": "https://github.com/godot-gdunit-labs/gdUnit4/archive/612cf6b52df79f906d28e38987d9f3af17a21e97.zip",
+      "target_path": "addons/gdUnit4",
+      "enabled": true
+    },
+    {
+      "id": "input_helper",
+      "name": "Input Helper",
+      "category": "core",
+      "version": "ccfad58f7eea997e3d4f0903dcac9212da2b2208",
+      "source_url": "https://github.com/nathanhoad/godot_input_helper/archive/ccfad58f7eea997e3d4f0903dcac9212da2b2208.zip",
+      "target_path": "addons/input_helper",
+      "enabled": true
+    },
+    {
+      "id": "luban",
+      "name": "Luban",
+      "category": "core",
+      "version": "e30177f812f4165cfadfbba3a8ac250072e94c19",
+      "source_url": "https://github.com/focus-creative-games/luban/archive/e30177f812f4165cfadfbba3a8ac250072e94c19.zip",
+      "target_path": ".godot/gfg_tools/luban",
+      "enabled": false
+    },
+    {
+      "id": "phantom_camera",
+      "name": "Phantom Camera",
+      "category": "core",
+      "version": "226df60014bb84bcfe5de1fec88393afe8e79184",
+      "source_url": "https://github.com/ramokz/phantom-camera/archive/226df60014bb84bcfe5de1fec88393afe8e79184.zip",
+      "target_path": "addons/phantom_camera",
+      "enabled": true
+    }
+  ]
+}

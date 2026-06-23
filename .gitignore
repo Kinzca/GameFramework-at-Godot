@@ -1,0 +1,40 @@
+# Godot generated data
+.godot/
+.import/
+export.cfg
+export_presets.cfg
+*.translation
+
+# Godot Android export output
+/android/
+
+# Godot Mono/.NET generated data
+.mono/
+data_*/
+mono_crash.*.json
+
+# C# build outputs
+[Bb]in/
+[Oo]bj/
+TestResults/
+*.user
+*.suo
+
+# Local framework tool installs and caches
+/tools/
+
+# IDE and local machine files
+.vs/
+.vscode/
+.idea/
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Local agent/tooling state
+.agents/
+.codex/

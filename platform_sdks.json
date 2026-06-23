@@ -1,0 +1,69 @@
+{
+  "manifest_version": "1",
+  "godot_version": "4.7",
+  "addons": [
+    {
+      "id": "steam",
+      "name": "Steam",
+      "category": "platform_optional",
+      "version": "manual",
+      "kind": "platform_sdk",
+      "source_kind": "manual",
+      "source_url": "",
+      "documentation_url": "https://godotsteam.com/",
+      "target_path": "addons/platform/steam",
+      "archive_subdir": "",
+      "enable_plugin": true,
+      "plugin_name": "steam",
+      "description": "Steamworks integration slot. Install the GodotSteam release matching this Godot version.",
+      "manual_requirements": [
+        "Steam App ID",
+        "Steamworks account",
+        "Steam redistributables",
+        "Achievement and cloud-save backend setup"
+      ]
+    },
+    {
+      "id": "android_google_play",
+      "name": "Android Google Play",
+      "category": "platform_optional",
+      "version": "manual",
+      "kind": "platform_sdk",
+      "source_kind": "manual",
+      "source_url": "",
+      "documentation_url": "https://docs.godotengine.org/en/stable/tutorials/platform/android/android_plugin.html",
+      "target_path": "addons/platform/android_google_play",
+      "archive_subdir": "",
+      "enable_plugin": true,
+      "plugin_name": "android_google_play",
+      "description": "Android platform SDK integration slot for Google Play services and billing.",
+      "manual_requirements": [
+        "Android package name",
+        "Keystore",
+        "Google Play Console configuration",
+        "Billing products and achievements"
+      ]
+    },
+    {
+      "id": "ios_game_center",
+      "name": "iOS Game Center",
+      "category": "platform_optional",
+      "version": "manual",
+      "kind": "platform_sdk",
+      "source_kind": "manual",
+      "source_url": "",
+      "documentation_url": "https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_ios.html",
+      "target_path": "addons/platform/ios_game_center",
+      "archive_subdir": "",
+      "enable_plugin": true,
+      "plugin_name": "ios_game_center",
+      "description": "iOS platform SDK integration slot for Game Center and App Store services.",
+      "manual_requirements": [
+        "Apple Developer account",
+        "Bundle identifier",
+        "Provisioning profile",
+        "App Store Connect configuration"
+      ]
+    }
+  ]
+}
