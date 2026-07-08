@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'GameFramework-at-Godot'">
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>GameFrameworkAtGodot</RootNamespace>
+    <DefaultItemExcludes>$(DefaultItemExcludes);.godot/**;**/bin/**;**/obj/**;src/GameFrameworkManager.Cli/**;src/GameFrameworkManager.Core/**;tests/**;addons/game_framework/fairygui/source/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'GameFramework-at-Godot'">
+    <ProjectReference Include="src/GameFrameworkManager.Core/GameFrameworkManager.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<packageDescription id="esp5f6kh">
+  <resources>
+    <component id="g6564" name="learnButton.xml" path="/" exported="true"/>
+    <component id="qrio0" name="framework_home_main.xml" path="/" exported="true"/>
+  </resources>
+  <publish name="" path="/Users/chengyibo/Documents/XZQ/GameFramework-at-Godot/addons/game_framework/fairygui/FrameworkHome" packageCount="2"/>
+</packageDescription>

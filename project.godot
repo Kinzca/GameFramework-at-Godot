@@ -11,16 +11,23 @@ config_version=5
 [application]
 
 config/name="GameFramework-at-Godot"
-config/features=PackedStringArray("4.7", "Forward Plus")
+run/main_scene="res://scenes/default/BootScene.tscn"
+config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 config/icon="res://icon.svg"
 
 [autoload]
 
+GameFrameworkRoot="*res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs"
 InputHelper="*uid://cholww48njaeh"
 PhantomCameraManager="*uid://duq6jhf6unyis"
+MCPRuntime="*res://addons/godot_mcp/runtime/mcp_runtime.gd"
 
 [display]
 
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1920
+window/size/window_height_override=1080
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
@@ -30,7 +37,7 @@ project/assembly_name="GameFramework-at-Godot"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/game_framework_manager/plugin.cfg", "res://addons/gdUnit4/plugin.cfg", "res://addons/input_helper/plugin.cfg", "res://addons/phantom_camera/plugin.cfg")
+enabled=PackedStringArray("res://addons/game_framework_manager/plugin.cfg", "res://addons/gdUnit4/plugin.cfg", "res://addons/godot_mcp/plugin.cfg", "res://addons/input_helper/plugin.cfg", "res://addons/phantom_camera/plugin.cfg", "res://addons/fairygui/plugin.cfg")
 
 [phantom_camera]
 

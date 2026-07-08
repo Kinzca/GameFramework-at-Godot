@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="325,813" extention="ScrollBar">
+  <displayList>
+    <graph id="n10_g656" name="BG" xy="0,0" size="325,813" type="rect" lineColor="#00ffffff" fillColor="#00ffffff"/>
+    <component id="n16_hesp" name="btn_1" src="hesp4" fileName="MainBtn.xml" xy="38,40"/>
+    <component id="n17_hesp" name="btn_2" src="hesp4" fileName="MainBtn.xml" xy="38,141"/>
+    <component id="n18_hesp" name="btn_3" src="hesp4" fileName="MainBtn.xml" xy="38,242"/>
+    <component id="n19_hesp" name="btn_4" src="hesp4" fileName="MainBtn.xml" xy="38,343"/>
+    <component id="n14_hesp" name="btn_5" src="hesp4" fileName="MainBtn.xml" xy="38,444"/>
+  </displayList>
+  <ScrollBar/>
+</component>

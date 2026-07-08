@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "framework_version": "0.1.0-dev",
+  "app_version": "0.1.0-dev",
+  "build_id": "local-editor-placeholder",
+  "build_number": 0,
+  "config_build_id": "local-config-placeholder",
+  "resource_manifest_version": "local-resource-placeholder",
+  "channel": "dev",
+  "environment": "local",
+  "platform": "editor",
+  "build_mode": "development",
+  "is_placeholder": true,
+  "release_authoritative": false,
+  "notes": "Local/editor placeholder metadata only. GF-BUILD must generate authoritative release metadata."
+}

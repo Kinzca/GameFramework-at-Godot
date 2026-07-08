@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<packageDescription id="ecx4x8u2">
+  <resources>
+    <component id="g6562" name="progressBar.xml" path="/" exported="true"/>
+    <component id="g6563" name="framework_load_main.xml" path="/" exported="true"/>
+  </resources>
+  <publish name="" path="/Users/chengyibo/Documents/XZQ/GameFramework-at-Godot/addons/game_framework/fairygui/FrameworkLoading" packageCount="2"/>
+</packageDescription>

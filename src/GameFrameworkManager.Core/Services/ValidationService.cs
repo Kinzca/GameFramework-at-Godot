@@ -4,6 +4,8 @@ namespace GameFrameworkManager.Core.Services;
 
 public sealed class ValidationService
 {
+    private readonly CoreAutoloadService _coreAutoloadService = new();
+
     public List<ValidationMessage> ValidateProject(string projectRoot, IEnumerable<AddonEntry> addons, LockFile lockFile)
     {
         var messages = new List<ValidationMessage>();
@@ -37,6 +39,8 @@ public sealed class ValidationService
                 messages.Add(new ValidationMessage("Info", addon.Id, $"Manual requirement: {requirement}"));
             }
         }
+
+        messages.AddRange(_coreAutoloadService.ValidateProject(projectRoot));
 
         if (messages.Count == 0)
         {

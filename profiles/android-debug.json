@@ -1,0 +1,14 @@
+{
+  "profileId": "android-debug",
+  "targetPlatform": "android",
+  "channel": "dev",
+  "environment": "local",
+  "buildMode": "development",
+  "includeProjectDefault": true,
+  "selectedOptionalPackages": [],
+  "selectedPlatformSdkPackages": [],
+  "appVersion": "0.1.0-dev",
+  "buildNumber": "20260708",
+  "resourceManifestVersion": "local-resource-placeholder",
+  "signingProfileId": null
+}

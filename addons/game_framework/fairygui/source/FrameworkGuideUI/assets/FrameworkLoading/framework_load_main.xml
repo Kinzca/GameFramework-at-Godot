@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="1920,1080" bgColorEnabled="true" bgColor="#21252c">
+  <displayList>
+    <graph id="n1_lnba" name="BG" xy="1,2" size="1920,1080" type="rect" lineColor="#ff23272c" fillColor="#ff21252b"/>
+    <text id="n2_lnba" name="titleText" xy="0,246" size="1920,222" fontSize="129" color="#ffffff" align="center" vAlign="middle" letterSpacing="1" autoSize="none" text="Godot游戏框架"/>
+    <text id="n5_lnba" name="loadingText" xy="762,477" size="396,74" fontSize="50" color="#ffffff" align="center" vAlign="middle" letterSpacing="1" autoSize="none" text="框架初始化中"/>
+    <text id="n6_g656" name="percentText" xy="1420,613" size="132,78" fontSize="55" color="#ffffff" align="center" vAlign="middle" autoSize="none" text="72%"/>
+    <component id="n7_g656" name="progressBar" src="g6562" fileName="progressBar.xml" xy="467,624" size="923,56">
+      <ProgressBar value="50" max="100"/>
+    </component>
+  </displayList>
+</component>

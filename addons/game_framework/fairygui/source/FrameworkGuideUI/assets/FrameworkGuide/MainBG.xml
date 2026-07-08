@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="2199,823">
+  <displayList>
+    <graph id="n8_g656" name="mainBG" xy="474,2" size="1584,821" type="rect" lineColor="#ff232a33" fillColor="#ff232a33"/>
+    <graph id="n3_g656" name="line_1" xy="1,0" size="2198,5" type="rect"/>
+    <graph id="n4_g656" name="line_2" xy="0,818" size="2198,5" type="rect"/>
+    <graph id="n5_g656" name="line_3" xy="467,2" size="5,818" type="rect" lineColor="#ffffffff"/>
+    <graph id="n6_g656" name="line_4" xy="1617,2" size="5,818" type="rect" lineColor="#ffffffff"/>
+  </displayList>
+</component>

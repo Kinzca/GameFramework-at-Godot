@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="1920,1080" restrictSize="3,0,0,0">
+  <displayList>
+    <graph id="n1_g656" name="BG" xy="0,0" size="1920,1080" type="rect" lineColor="#ff1f262e" fillColor="#ff1d252e">
+      <relation target="" sidePair="width-width,height-height"/>
+    </graph>
+    <text id="n2_g656" name="titleText" xy="827,23" size="264,66" fontSize="50" color="#ffffff" align="center" vAlign="middle" autoSize="none" text="学习框架">
+      <relation target="" sidePair="center-center"/>
+      <relation target="n1_g656" sidePair="topext-top"/>
+    </text>
+    <component id="n8_g656" name="mainBG" src="g6562" fileName="MainBG.xml" xy="-139,103"/>
+    <component id="n10_g656" name="leftNav" src="g6563" fileName="leftNav.xml" xy="2,108"/>
+    <component id="n11_hesp" name="backBtn" src="hesp4" fileName="MainBtn.xml" xy="1570,961" size="284,83"/>
+    <component id="n12_hesp" name="mainContent" src="hesp5" fileName="MainContent.xml" xy="334,108"/>
+    <component id="n13_hesp" name="rightInfo" src="hesp6" fileName="rightInfo.xml" xy="1484,108"/>
+  </displayList>
+</component>

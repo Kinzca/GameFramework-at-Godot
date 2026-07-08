@@ -1,0 +1,33 @@
+{
+  "catalog": "sprint-4-fairygui-template-migration",
+  "runtime_status": "migration_input_only",
+  "entries": [
+    {
+      "package": "FrameworkLoading",
+      "resource_key": "ui.fairygui.loading",
+      "category": "ui_package_bytes",
+      "expected_type": "Bytes",
+      "path": "res://addons/game_framework/fairygui/FrameworkLoading/FrameworkLoading_fui.bytes",
+      "source": "editor_authored",
+      "runtime_status": "not_runtime_tested"
+    },
+    {
+      "package": "FrameworkHome",
+      "resource_key": "ui.fairygui.start",
+      "category": "ui_package_bytes",
+      "expected_type": "Bytes",
+      "path": "res://addons/game_framework/fairygui/FrameworkHome/FrameworkHome_fui.bytes",
+      "source": "editor_authored",
+      "runtime_status": "not_runtime_tested"
+    },
+    {
+      "package": "FrameworkGuide",
+      "resource_key": "ui.fairygui.game",
+      "category": "ui_package_bytes",
+      "expected_type": "Bytes",
+      "path": "res://addons/game_framework/fairygui/FrameworkGuide/FrameworkGuide_fui.bytes",
+      "source": "editor_authored",
+      "runtime_status": "not_runtime_tested"
+    }
+  ]
+}

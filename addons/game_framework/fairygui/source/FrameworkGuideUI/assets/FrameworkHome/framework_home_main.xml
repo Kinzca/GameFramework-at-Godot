@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="1920,1080" bgColorEnabled="true" bgColor="#21252c">
+  <displayList>
+    <graph id="n1_lnba" name="BG" xy="1,2" size="1920,1080" type="rect" lineColor="#ff23272c" fillColor="#ff21252b"/>
+    <text id="n2_lnba" name="titleText" xy="0,246" size="1920,222" fontSize="129" color="#ffffff" align="center" vAlign="middle" letterSpacing="1" autoSize="none" text="Godot游戏框架"/>
+    <text id="n5_lnba" name="subtitleText" xy="697,477" size="525,74" fontSize="50" color="#ffffff" align="center" vAlign="middle" letterSpacing="1" autoSize="none" text="示例流程已准备就绪"/>
+    <component id="n8_g656" name="learnButton" src="g6564" fileName="learnButton.xml" xy="749,702" size="420,84">
+      <Button titleColor="#ffffff" titleFontSize="42"/>
+    </component>
+    <component id="n9_vwfd" name="shiftLanuge" src="g6564" fileName="learnButton.xml" xy="1750,62" size="91,84">
+      <Button title="中" titleColor="#ffffff" titleFontSize="42"/>
+    </component>
+  </displayList>
+</component>

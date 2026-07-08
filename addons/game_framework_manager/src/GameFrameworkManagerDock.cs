@@ -15,7 +15,7 @@ public partial class GameFrameworkManagerDock : Control
     private readonly ManifestService _manifestService = new();
     private readonly LockFileService _lockFileService = new();
     private readonly AddonInstaller _installer = new(new DownloadService(), new ArchiveService(), new LockFileService());
-    private readonly ValidationService _validationService = new();
+    private readonly CoreValidationService _coreValidationService = new();
 
     private TabContainer _tabs = default!;
     private Label _statusLabel = default!;
@@ -30,7 +30,7 @@ public partial class GameFrameworkManagerDock : Control
 
     public override void _Ready()
     {
-        Name = "GameFramework Manager";
+        Name = "GameFramework";
         _projectRoot = ProjectSettings.GlobalizePath("res://");
         _lockPath = Path.Combine(_projectRoot, "framework.addons.lock.json");
         BuildUi();
@@ -75,7 +75,7 @@ public partial class GameFrameworkManagerDock : Control
 
         var title = new Label
         {
-            Text = "GameFramework Manager",
+            Text = "GameFramework",
             SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         header.AddChild(title);
@@ -249,15 +249,63 @@ public partial class GameFrameworkManagerDock : Control
     {
         var container = MakeScrollList("Validation");
         var list = (VBoxContainer)((ScrollContainer)container).GetChild(0);
-        var messages = _validationService.ValidateProject(_projectRoot, _manifest.Addons, _lockFile);
+        var report = _coreValidationService.ValidateProject(_projectRoot, _manifest, _lockFile);
+        var panelReport = CoreValidationPanelPresenter.Present(report);
 
-        foreach (var message in messages)
+        list.AddChild(new Label
+        {
+            Text = "Core Validation Report",
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        });
+
+        foreach (var row in panelReport.SummaryRows)
         {
             list.AddChild(new Label
             {
-                Text = $"{message.Severity}: {message.Id} - {message.Message}",
+                Text = $"{row.Label}: {row.Value}",
                 AutowrapMode = TextServer.AutowrapMode.WordSmart
             });
+        }
+
+        foreach (var section in panelReport.Sections)
+        {
+            var panel = new PanelContainer();
+            var box = new VBoxContainer();
+            panel.AddChild(box);
+
+            box.AddChild(new Label
+            {
+                Text = $"[{section.Name}] Status={section.Status}; Findings={section.FindingCount}; Errors={section.ErrorCount}; Warnings={section.WarningCount}; Info={section.InfoCount}",
+                AutowrapMode = TextServer.AutowrapMode.WordSmart
+            });
+            box.AddChild(new Label
+            {
+                Text = "Summary: " + section.Summary,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart
+            });
+
+            foreach (var finding in section.Findings)
+            {
+                box.AddChild(new Label
+                {
+                    Text = $"{finding.BlockingLabel} {finding.Severity}: {finding.Id} ({finding.SystemId}) - {finding.Message} Action: {finding.Action}",
+                    AutowrapMode = TextServer.AutowrapMode.WordSmart
+                });
+            }
+
+            list.AddChild(panel);
+        }
+
+        list.AddChild(new Label { Text = "Next Actions:", AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        foreach (var action in panelReport.NextActions)
+        {
+            list.AddChild(new Label { Text = "- " + action, AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        }
+
+        list.AddChild(new Label { Text = "Limits:", AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        foreach (var limit in panelReport.Limits)
+        {
+            list.AddChild(new Label { Text = "- " + limit, AutowrapMode = TextServer.AutowrapMode.WordSmart });
         }
 
         _tabs.AddChild(container);

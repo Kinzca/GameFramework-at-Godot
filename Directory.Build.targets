@@ -1,0 +1,14 @@
+<Project>
+  <Target Name="GameFrameworkRemoveNonRuntimeCompileItems" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectName)' == 'GameFramework-at-Godot'">
+    <ItemGroup>
+      <Compile Remove="**/bin/**/*.cs" />
+      <Compile Remove="**/obj/**/*.cs" />
+      <Compile Remove=".godot/**/*.cs" />
+      <Compile Remove="addons/game_framework/fairygui/source/**/*.cs" />
+      <Compile Remove="src/GameFrameworkManager.Cli/**/*.cs" />
+      <Compile Remove="src/GameFrameworkManager.Core/**/*.cs" />
+      <Compile Remove="tests/**/*.cs" />
+      <EmbeddedResource Remove="addons/game_framework/fairygui/source/**" />
+    </ItemGroup>
+  </Target>
+</Project>

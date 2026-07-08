@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="249,76" extention="Button">
+  <displayList>
+    <graph id="n14_hesp" name="BtnBG" xy="0,0" size="249,76" type="rect" lineColor="#ffcccccc" fillColor="#ff03adea" corner="5">
+      <relation target="" sidePair="width-width,height-height"/>
+    </graph>
+    <richtext id="n15_hesp" name="title" xy="2,2" size="246,74" fontSize="31" color="#ffffff" align="center" vAlign="middle" autoSize="none" text="输入文本">
+      <relation target="" sidePair="width-width,height-height"/>
+    </richtext>
+  </displayList>
+  <Button/>
+</component>

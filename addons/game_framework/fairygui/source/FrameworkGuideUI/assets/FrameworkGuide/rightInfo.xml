@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="435,812">
+  <displayList>
+    <graph id="n13_hesp" name="BG" xy="0,0" size="435,812" type="rect" fillColor="#00ffffff"/>
+    <text id="n14_hesp" name="Title" xy="42,4" size="392,119" fontSize="40" color="#ffffff" vAlign="middle" autoSize="none" text="右侧小标题"/>
+    <text id="n15_hesp" name="Context" xy="42,124" size="392,133" fontSize="25" color="#ffffff" autoSize="height" text="这边填写文本，这边填写文本，这边填写文本，这边填写文本，这边填写文本，这边填写文本，这边填写文本。"/>
+  </displayList>
+</component>

@@ -3,323 +3,323 @@ last_updated: 2026-06-24
 
 state_ownership:
   - id: framework_boot_state
-    owner: GF-BOOT
-    adr: ADR-0001
-    status: proposed
-    description: GameFrameworkRoot owns the runtime framework boot state.
-    interface: GameFrameworkRoot.BootState
+	owner: GF-BOOT
+	adr: ADR-0001
+	status: proposed
+	description: GameFrameworkRoot owns the runtime framework boot state.
+	interface: GameFrameworkRoot.BootState
 
   - id: game_framework_root_autoload
-    owner: GF-BOOT
-    adr: ADR-0001
-    status: proposed
-    description: The Godot project must have exactly one mandatory Core GameFrameworkRoot autoload.
-    interface: Godot Project Settings / Autoload
+	owner: GF-BOOT
+	adr: ADR-0001
+	status: proposed
+	description: The Godot project must have exactly one mandatory Core GameFrameworkRoot autoload.
+	interface: Godot Project Settings / Autoload
 
   - id: framework_package_category
-    owner: GF-MANIFEST
-    adr: ADR-0002
-    status: proposed
-    description: Framework package category metadata owns Core, Project Default, Optional, and Platform SDK boundary validation.
-    interface: FrameworkPackageDescriptor.Category
+	owner: GF-MANIFEST
+	adr: ADR-0002
+	status: proposed
+	description: Framework package category metadata owns Core, Project Default, Optional, and Platform SDK boundary validation.
+	interface: FrameworkPackageDescriptor.Category
 
   - id: framework_service_registry
-    owner: GF-SERVICES
-    adr: ADR-0003
-    status: proposed
-    description: The Core service registry owns service descriptors, dependency validation, initialization order, and reverse shutdown order.
-    interface: IServiceRegistry
+	owner: GF-SERVICES
+	adr: ADR-0003
+	status: proposed
+	description: The Core service registry owns service descriptors, dependency validation, initialization order, and reverse shutdown order.
+	interface: IServiceRegistry
 
   - id: framework_service_lifecycle_state
-    owner: GF-SERVICES
-    adr: ADR-0003
-    status: proposed
-    description: Service lifecycle state is owned by GF-SERVICES and must move deterministically through registration, initialization, failure, shutdown, and final shutdown states.
-    interface: ServiceLifecycleState
+	owner: GF-SERVICES
+	adr: ADR-0003
+	status: proposed
+	description: Service lifecycle state is owned by GF-SERVICES and must move deterministically through registration, initialization, failure, shutdown, and final shutdown states.
+	interface: ServiceLifecycleState
 
   - id: framework_input_state
-    owner: GF-INPUT
-    adr: ADR-0011
-    status: proposed
-    description: GF-INPUT owns the framework-facing input snapshot, active input profile, device family, and action-state read model.
-    interface: IInputService
+	owner: GF-INPUT
+	adr: ADR-0011
+	status: proposed
+	description: GF-INPUT owns the framework-facing input snapshot, active input profile, device family, and action-state read model.
+	interface: IInputService
 
   - id: framework_input_profile
-    owner: GF-INPUT
-    adr: ADR-0011
-    status: proposed
-    description: GF-INPUT owns merged input profile descriptors built from Core fallback, Project Default profile data, GF-CONFIG profile data, and GF-SETTINGS user overrides.
-    interface: InputProfileDescriptor
+	owner: GF-INPUT
+	adr: ADR-0011
+	status: proposed
+	description: GF-INPUT owns merged input profile descriptors built from Core fallback, Project Default profile data, GF-CONFIG profile data, and GF-SETTINGS user overrides.
+	interface: InputProfileDescriptor
 
 interfaces:
   - id: game_framework_root_boot_async
-    owner: GF-BOOT
-    adr: ADR-0001
-    status: proposed
-    signature: GameFrameworkRoot.BootAsync(CancellationToken cancellationToken)
-    description: Starts Core bootstrap once and reports deterministic diagnostics for repeated or failed boot attempts.
+	owner: GF-BOOT
+	adr: ADR-0001
+	status: proposed
+	signature: GameFrameworkRoot.BootAsync(CancellationToken cancellationToken)
+	description: Starts Core bootstrap once and reports deterministic diagnostics for repeated or failed boot attempts.
 
   - id: game_framework_root_shutdown_async
-    owner: GF-BOOT
-    adr: ADR-0001
-    status: proposed
-    signature: GameFrameworkRoot.ShutdownFrameworkAsync(CancellationToken cancellationToken)
-    description: Shuts down registered framework services without removing the autoload node.
+	owner: GF-BOOT
+	adr: ADR-0001
+	status: proposed
+	signature: GameFrameworkRoot.ShutdownFrameworkAsync(CancellationToken cancellationToken)
+	description: Shuts down registered framework services without removing the autoload node.
 
   - id: service_registry_access
-    owner: GF-SERVICES
-    adr: ADR-0001
-    status: proposed
-    signature: IServiceRegistry.Register<T>(), IServiceRegistry.Get<T>(), IServiceRegistry.TryGet<T>()
-    description: Core service access boundary used by runtime modules instead of direct autoload singleton access.
+	owner: GF-SERVICES
+	adr: ADR-0001
+	status: proposed
+	signature: IServiceRegistry.Register<T>(), IServiceRegistry.Get<T>(), IServiceRegistry.TryGet<T>()
+	description: Core service access boundary used by runtime modules instead of direct autoload singleton access.
 
   - id: framework_package_descriptor
-    owner: GF-MANIFEST
-    adr: ADR-0002
-    status: proposed
-    signature: FrameworkPackageDescriptor(PackageId, Category, DependsOn, Provides, RequiredForCoreBoot, Removable, EditorOnly)
-    description: Package metadata required to validate framework category ownership, removability, and Core boot participation.
+	owner: GF-MANIFEST
+	adr: ADR-0002
+	status: proposed
+	signature: FrameworkPackageDescriptor(PackageId, Category, DependsOn, Provides, RequiredForCoreBoot, Removable, EditorOnly)
+	description: Package metadata required to validate framework category ownership, removability, and Core boot participation.
 
   - id: framework_package_dependency
-    owner: GF-MANIFEST
-    adr: ADR-0002
-    status: proposed
-    signature: FrameworkPackageDependency(Id, Kind, RequiredForRuntime)
-    description: Dependency metadata distinguishing framework packages, Godot addons, external tools, platform SDKs, and manual requirements.
+	owner: GF-MANIFEST
+	adr: ADR-0002
+	status: proposed
+	signature: FrameworkPackageDependency(Id, Kind, RequiredForRuntime)
+	description: Dependency metadata distinguishing framework packages, Godot addons, external tools, platform SDKs, and manual requirements.
 
   - id: framework_module_register_async
-    owner: GF-SERVICES
-    adr: ADR-0002
-    status: proposed
-    signature: IFrameworkModule.RegisterAsync(IFrameworkContext context, CancellationToken cancellationToken)
-    description: Module registration entry point constrained by package category boundaries; lifecycle ordering is governed by ADR-0003.
+	owner: GF-SERVICES
+	adr: ADR-0002
+	status: proposed
+	signature: IFrameworkModule.RegisterAsync(IFrameworkContext context, CancellationToken cancellationToken)
+	description: Module registration entry point constrained by package category boundaries; lifecycle ordering is governed by ADR-0003.
 
   - id: framework_service_contract
-    owner: GF-SERVICES
-    adr: ADR-0003
-    status: proposed
-    signature: IFrameworkService.InitializeAsync(IFrameworkContext context, CancellationToken cancellationToken), IFrameworkService.ShutdownAsync(CancellationToken cancellationToken)
-    description: Lifecycle-managed service contract with required and optional dependency declarations.
+	owner: GF-SERVICES
+	adr: ADR-0003
+	status: proposed
+	signature: IFrameworkService.InitializeAsync(IFrameworkContext context, CancellationToken cancellationToken), IFrameworkService.ShutdownAsync(CancellationToken cancellationToken)
+	description: Lifecycle-managed service contract with required and optional dependency declarations.
 
   - id: service_registration_options
-    owner: GF-SERVICES
-    adr: ADR-0003
-    status: proposed
-    signature: ServiceRegistrationOptions(FrameworkPackageCategory Category, bool RequiredForCoreBoot, bool ReplaceableAdapterSlot)
-    description: Registration metadata used to validate package boundaries, Core boot requirements, and replaceable adapter slots.
+	owner: GF-SERVICES
+	adr: ADR-0003
+	status: proposed
+	signature: ServiceRegistrationOptions(FrameworkPackageCategory Category, bool RequiredForCoreBoot, bool ReplaceableAdapterSlot)
+	description: Registration metadata used to validate package boundaries, Core boot requirements, and replaceable adapter slots.
 
   - id: service_descriptor
-    owner: GF-SERVICES
-    adr: ADR-0003
-    status: proposed
-    signature: ServiceDescriptor(ServiceType, ImplementationType, Category, RequiredForCoreBoot, ReplaceableAdapterSlot, RequiredServices, OptionalServices, State)
-    description: Registry-visible service metadata used for dependency graph validation, editor diagnostics, and lifecycle inspection.
+	owner: GF-SERVICES
+	adr: ADR-0003
+	status: proposed
+	signature: ServiceDescriptor(ServiceType, ImplementationType, Category, RequiredForCoreBoot, ReplaceableAdapterSlot, RequiredServices, OptionalServices, State)
+	description: Registry-visible service metadata used for dependency graph validation, editor diagnostics, and lifecycle inspection.
 
   - id: input_service_contract
-    owner: GF-INPUT
-    adr: ADR-0011
-    status: proposed
-    signature: IInputService.IsActionPressed(actionKey), WasActionPressedThisFrame(actionKey), WasActionReleasedThisFrame(actionKey), GetAxis(negativeActionKey, positiveActionKey), GetVector(leftActionKey, rightActionKey, upActionKey, downActionKey), TryGetPromptGlyphKey(actionKey, out glyphKey), ValidateProfile(profileId), ApplyProfileAsync(profileId, cancellationToken)
-    description: Core input service contract consumed by procedures, UI, default flow, and game systems instead of direct Godot Input/InputMap calls.
+	owner: GF-INPUT
+	adr: ADR-0011
+	status: proposed
+	signature: IInputService.IsActionPressed(actionKey), WasActionPressedThisFrame(actionKey), WasActionReleasedThisFrame(actionKey), GetAxis(negativeActionKey, positiveActionKey), GetVector(leftActionKey, rightActionKey, upActionKey, downActionKey), TryGetPromptGlyphKey(actionKey, out glyphKey), ValidateProfile(profileId), ApplyProfileAsync(profileId, cancellationToken)
+	description: Core input service contract consumed by procedures, UI, default flow, and game systems instead of direct Godot Input/InputMap calls.
 
   - id: input_profile_descriptor
-    owner: GF-INPUT
-    adr: ADR-0011
-    status: proposed
-    signature: InputProfileDescriptor(ProfileId, RequiredActionKeys, Deadzones, PromptGlyphKeys)
-    description: Stable input profile metadata used to validate required action keys, deadzones, prompt glyphs, and user override compatibility.
+	owner: GF-INPUT
+	adr: ADR-0011
+	status: proposed
+	signature: InputProfileDescriptor(ProfileId, RequiredActionKeys, Deadzones, PromptGlyphKeys)
+	description: Stable input profile metadata used to validate required action keys, deadzones, prompt glyphs, and user override compatibility.
 
   - id: input_device_changed_event
-    owner: GF-INPUT
-    adr: ADR-0011
-    status: proposed
-    signature: InputDeviceChangedEvent(PreviousDeviceFamily, CurrentDeviceFamily)
-    description: Framework event payload for input device-family changes; payload uses framework enums and must not expose Godot InputEvent or plugin types.
+	owner: GF-INPUT
+	adr: ADR-0011
+	status: proposed
+	signature: InputDeviceChangedEvent(PreviousDeviceFamily, CurrentDeviceFamily)
+	description: Framework event payload for input device-family changes; payload uses framework enums and must not expose Godot InputEvent or plugin types.
 
 api_decisions:
   - id: single_core_autoload_root
-    adr: ADR-0001
-    status: proposed
-    decision: GameFrameworkRoot is the only mandatory v1 runtime Core autoload.
-    rationale: Keeps framework boot deterministic while avoiding multiple service autoloads and hidden singleton sprawl.
+	adr: ADR-0001
+	status: proposed
+	decision: GameFrameworkRoot is the only mandatory v1 runtime Core autoload.
+	rationale: Keeps framework boot deterministic while avoiding multiple service autoloads and hidden singleton sprawl.
 
   - id: script_autoload_registration_first
-    adr: ADR-0001
-    status: proposed
-    decision: The first editor implementation registers GameFrameworkRoot as a script autoload path.
-    rationale: Godot 4.7 EditorPlugin add_autoload_singleton documentation describes adding a script path; scene autoload registration needs separate verification.
+	adr: ADR-0001
+	status: proposed
+	decision: The first editor implementation registers GameFrameworkRoot as a script autoload path.
+	rationale: Godot 4.7 EditorPlugin add_autoload_singleton documentation describes adding a script path; scene autoload registration needs separate verification.
 
   - id: canonical_framework_package_categories
-    adr: ADR-0002
-    status: proposed
-    decision: Canonical package categories are core, project_default, optional, and platform_sdk.
-    rationale: These categories preserve reusable Core, replaceable Project Default, absent-safe Optional packages, and isolated Platform SDK integrations.
+	adr: ADR-0002
+	status: proposed
+	decision: Canonical package categories are core, project_default, optional, and platform_sdk.
+	rationale: These categories preserve reusable Core, replaceable Project Default, absent-safe Optional packages, and isolated Platform SDK integrations.
 
   - id: platform_optional_alias
-    adr: ADR-0002
-    status: proposed
-    decision: platform_optional is a compatibility alias for platform_sdk, not the preferred new manifest value.
-    rationale: The existing manifest uses platform_optional; new metadata should migrate to platform_sdk without breaking older entries.
+	adr: ADR-0002
+	status: proposed
+	decision: platform_optional is a compatibility alias for platform_sdk, not the preferred new manifest value.
+	rationale: The existing manifest uses platform_optional; new metadata should migrate to platform_sdk without breaking older entries.
 
   - id: editor_only_not_core_boot
-    adr: ADR-0002
-    status: proposed
-    decision: EditorOnly and RequiredForCoreBoot are mutually exclusive package metadata states.
-    rationale: Core editor tooling may live in the Core category without becoming a runtime boot dependency.
+	adr: ADR-0002
+	status: proposed
+	decision: EditorOnly and RequiredForCoreBoot are mutually exclusive package metadata states.
+	rationale: Core editor tooling may live in the Core category without becoming a runtime boot dependency.
 
   - id: custom_typed_service_registry_lifecycle_graph
-    adr: ADR-0003
-    status: proposed
-    decision: GameFramework uses a custom typed C# service registry with an explicit dependency lifecycle graph instead of a general DI container or many service autoloads.
-    rationale: The framework needs deterministic boot, package boundary validation, editor diagnostics, and reverse shutdown while keeping Godot autoload usage bounded.
+	adr: ADR-0003
+	status: proposed
+	decision: GameFramework uses a custom typed C# service registry with an explicit dependency lifecycle graph instead of a general DI container or many service autoloads.
+	rationale: The framework needs deterministic boot, package boundary validation, editor diagnostics, and reverse shutdown while keeping Godot autoload usage bounded.
 
   - id: service_topological_initialization
-    adr: ADR-0003
-    status: proposed
-    decision: Lifecycle-managed services initialize in dependency topological order after required dependency and cycle validation.
-    rationale: Required dependency failures must be reported before partial runtime startup, and service order must be testable.
+	adr: ADR-0003
+	status: proposed
+	decision: Lifecycle-managed services initialize in dependency topological order after required dependency and cycle validation.
+	rationale: Required dependency failures must be reported before partial runtime startup, and service order must be testable.
 
   - id: service_reverse_shutdown
-    adr: ADR-0003
-    status: proposed
-    decision: Services shut down in reverse successful initialization order, and shutdown continues after individual service failures.
-    rationale: Reverse shutdown preserves dependency ownership and allows failed or partial boot rollback to clean up initialized services.
+	adr: ADR-0003
+	status: proposed
+	decision: Services shut down in reverse successful initialization order, and shutdown continues after individual service failures.
+	rationale: Reverse shutdown preserves dependency ownership and allows failed or partial boot rollback to clean up initialized services.
 
   - id: extension_registration_after_core_ready
-    adr: ADR-0003
-    status: proposed
-    decision: Project Default, Optional, and Platform SDK services may register only after Core services are ready and cannot become retroactive Core boot requirements.
-    rationale: Core must boot without removable or platform-specific packages while still allowing ready-to-use default adapters.
+	adr: ADR-0003
+	status: proposed
+	decision: Project Default, Optional, and Platform SDK services may register only after Core services are ready and cannot become retroactive Core boot requirements.
+	rationale: Core must boot without removable or platform-specific packages while still allowing ready-to-use default adapters.
 
   - id: replaceable_adapter_slots
-    adr: ADR-0003
-    status: proposed
-    decision: Core may expose explicit replaceable adapter slots for fallback UI, audio, camera, input, or similar contracts, and Project Default may replace them only during the extension registration phase.
-    rationale: Fallback adapters keep Core bootable while still letting Project Default prove the framework is usable out of the box.
+	adr: ADR-0003
+	status: proposed
+	decision: Core may expose explicit replaceable adapter slots for fallback UI, audio, camera, input, or similar contracts, and Project Default may replace them only during the extension registration phase.
+	rationale: Fallback adapters keep Core bootable while still letting Project Default prove the framework is usable out of the box.
 
   - id: runtime_ready_registry_seal
-    adr: ADR-0003
-    status: proposed
-    decision: Required Core service registration is sealed once the framework reaches Runtime Ready.
-    rationale: Late mutation of required services would make dependencies, cached references, and shutdown order nondeterministic.
+	adr: ADR-0003
+	status: proposed
+	decision: Required Core service registration is sealed once the framework reaches Runtime Ready.
+	rationale: Late mutation of required services would make dependencies, cached references, and shutdown order nondeterministic.
 
   - id: stable_framework_input_action_keys
-    adr: ADR-0011
-    status: proposed
-    decision: Framework-facing input actions use stable lowercase dotted action keys such as default.confirm, default.cancel, default.move.x, and ui.navigate.up.
-    rationale: Stable keys let Core consumers avoid depending on raw Godot InputMap action names, plugin metadata, or physical device bindings.
+	adr: ADR-0011
+	status: proposed
+	decision: Framework-facing input actions use stable lowercase dotted action keys such as default.confirm, default.cancel, default.move.x, and ui.navigate.up.
+	rationale: Stable keys let Core consumers avoid depending on raw Godot InputMap action names, plugin metadata, or physical device bindings.
 
   - id: godot_input_api_adapter_boundary
-    adr: ADR-0011
-    status: proposed
-    decision: Godot Input, InputMap, InputEvent, ProjectSettings input reads, and Input Helper APIs are allowed only inside Project Default or Optional input adapters/tooling, never in Core public contracts.
-    rationale: Keeps Core reusable and bootable without Project Default or concrete input plugins while still allowing Godot-native implementation.
+	adr: ADR-0011
+	status: proposed
+	decision: Godot Input, InputMap, InputEvent, ProjectSettings input reads, and Input Helper APIs are allowed only inside Project Default or Optional input adapters/tooling, never in Core public contracts.
+	rationale: Keeps Core reusable and bootable without Project Default or concrete input plugins while still allowing Godot-native implementation.
 
   - id: input_profile_merge_order
-    adr: ADR-0011
-    status: proposed
-    decision: Runtime input profiles merge Core fallback data, Project Default profile data, GF-CONFIG profile data, and GF-SETTINGS user overrides in that order.
-    rationale: This preserves Core boot diagnostics, default usability, data-driven profiles, and user rebinding persistence without direct module file writes.
+	adr: ADR-0011
+	status: proposed
+	decision: Runtime input profiles merge Core fallback data, Project Default profile data, GF-CONFIG profile data, and GF-SETTINGS user overrides in that order.
+	rationale: This preserves Core boot diagnostics, default usability, data-driven profiles, and user rebinding persistence without direct module file writes.
 
   - id: default_input_adapter_replaceable_slot
-    adr: ADR-0011
-    status: proposed
-    decision: Core registers a diagnostic fallback IInputService, and Project Default may replace it with a Godot-native or Input Helper-backed adapter only during Extension Registration before default procedures start.
-    rationale: Matches the ADR-0003 replaceable adapter slot model and keeps Input Helper out of the Core boot path.
+	adr: ADR-0011
+	status: proposed
+	decision: Core registers a diagnostic fallback IInputService, and Project Default may replace it with a Godot-native or Input Helper-backed adapter only during Extension Registration before default procedures start.
+	rationale: Matches the ADR-0003 replaceable adapter slot model and keeps Input Helper out of the Core boot path.
 
 forbidden_patterns:
   - id: free_game_framework_root_at_runtime
-    adr: ADR-0001
-    status: proposed
-    pattern: Calling Free() or QueueFree() on GameFrameworkRoot during runtime.
-    reason: Godot autoload nodes are owned by project autoload settings and must not be removed at runtime.
+	adr: ADR-0001
+	status: proposed
+	pattern: Calling Free() or QueueFree() on GameFrameworkRoot during runtime.
+	reason: Godot autoload nodes are owned by project autoload settings and must not be removed at runtime.
 
   - id: core_boot_depends_on_project_default
-    adr: ADR-0001
-    status: proposed
-    pattern: Core boot directly instantiates or requires Project Default, FairyGUI, SoundManager, Optional packages, or Platform SDKs.
-    reason: Core must boot without removable default packages.
+	adr: ADR-0001
+	status: proposed
+	pattern: Core boot directly instantiates or requires Project Default, FairyGUI, SoundManager, Optional packages, or Platform SDKs.
+	reason: Core must boot without removable default packages.
 
   - id: game_framework_root_as_general_service_api
-    adr: ADR-0001
-    status: proposed
-    pattern: Runtime modules using GameFrameworkRoot.Instance as the general service API.
-    reason: GameFrameworkRoot.Instance is only a bootstrap/debug convenience; normal dependencies must go through IFrameworkContext or IServiceRegistry.
+	adr: ADR-0001
+	status: proposed
+	pattern: Runtime modules using GameFrameworkRoot.Instance as the general service API.
+	reason: GameFrameworkRoot.Instance is only a bootstrap/debug convenience; normal dependencies must go through IFrameworkContext or IServiceRegistry.
 
   - id: core_runtime_imports_outward_packages
-    adr: ADR-0002
-    status: proposed
-    pattern: Core runtime code imports Project Default, Optional, Platform SDK, concrete middleware, or sample-content namespaces.
-    reason: Core must remain reusable and must not depend outward on removable or platform-specific implementations.
+	adr: ADR-0002
+	status: proposed
+	pattern: Core runtime code imports Project Default, Optional, Platform SDK, concrete middleware, or sample-content namespaces.
+	reason: Core must remain reusable and must not depend outward on removable or platform-specific implementations.
 
   - id: concrete_plugin_as_core_boot_dependency
-    adr: ADR-0002
-    status: proposed
-    pattern: Treating concrete plugins such as Input Helper or Phantom Camera as RequiredForCoreBoot runtime dependencies.
-    reason: Core owns input/camera contracts, while concrete adapters belong to Project Default or Optional package boundaries unless a future ADR changes that boundary.
+	adr: ADR-0002
+	status: proposed
+	pattern: Treating concrete plugins such as Input Helper or Phantom Camera as RequiredForCoreBoot runtime dependencies.
+	reason: Core owns input/camera contracts, while concrete adapters belong to Project Default or Optional package boundaries unless a future ADR changes that boundary.
 
   - id: project_default_removal_without_global_settings_validation
-    adr: ADR-0002
-    status: proposed
-    pattern: Removing Project Default without validating Godot global settings such as autoloads, enabled plugins, InputMap actions, UID/path references, and project setting references.
-    reason: Godot stores package effects outside directories; removal must preserve Core boot and project validity.
+	adr: ADR-0002
+	status: proposed
+	pattern: Removing Project Default without validating Godot global settings such as autoloads, enabled plugins, InputMap actions, UID/path references, and project setting references.
+	reason: Godot stores package effects outside directories; removal must preserve Core boot and project validity.
 
   - id: duplicate_service_registration_without_adapter_slot
-    adr: ADR-0003
-    status: proposed
-    pattern: Registering the same service contract more than once unless the contract is an explicit replaceable adapter slot in the allowed lifecycle phase.
-    reason: Duplicate service contracts make dependency resolution and shutdown ownership ambiguous.
+	adr: ADR-0003
+	status: proposed
+	pattern: Registering the same service contract more than once unless the contract is an explicit replaceable adapter slot in the allowed lifecycle phase.
+	reason: Duplicate service contracts make dependency resolution and shutdown ownership ambiguous.
 
   - id: required_service_registration_after_runtime_ready
-    adr: ADR-0003
-    status: proposed
-    pattern: Registering or replacing RequiredForCoreBoot services after the framework reaches Runtime Ready.
-    reason: Required service mutation after boot breaks deterministic lifecycle ordering and cached dependency assumptions.
+	adr: ADR-0003
+	status: proposed
+	pattern: Registering or replacing RequiredForCoreBoot services after the framework reaches Runtime Ready.
+	reason: Required service mutation after boot breaks deterministic lifecycle ordering and cached dependency assumptions.
 
   - id: service_dependency_cycle
-    adr: ADR-0003
-    status: proposed
-    pattern: Declaring required service dependencies that form a cycle.
-    reason: Cyclic dependencies cannot be initialized in a deterministic topological order.
+	adr: ADR-0003
+	status: proposed
+	pattern: Declaring required service dependencies that form a cycle.
+	reason: Cyclic dependencies cannot be initialized in a deterministic topological order.
 
   - id: extension_as_core_boot_requirement
-    adr: ADR-0003
-    status: proposed
-    pattern: Project Default, Optional, or Platform SDK services marking themselves as RequiredForCoreBoot.
-    reason: Core must boot without removable defaults, optional features, or platform-specific SDK packages.
+	adr: ADR-0003
+	status: proposed
+	pattern: Project Default, Optional, or Platform SDK services marking themselves as RequiredForCoreBoot.
+	reason: Core must boot without removable defaults, optional features, or platform-specific SDK packages.
 
   - id: per_frame_service_registry_lookup
-    adr: ADR-0003
-    status: proposed
-    pattern: Repeated service registry lookups inside hot paths such as _Process, _PhysicsProcess, event dispatch, or pool rent/return loops.
-    reason: Services should resolve and cache dependencies during initialization to keep runtime hot paths predictable.
+	adr: ADR-0003
+	status: proposed
+	pattern: Repeated service registry lookups inside hot paths such as _Process, _PhysicsProcess, event dispatch, or pool rent/return loops.
+	reason: Services should resolve and cache dependencies during initialization to keep runtime hot paths predictable.
 
   - id: service_subscription_without_lifecycle_cleanup
-    adr: ADR-0003
-    status: proposed
-    pattern: A service connects framework events or Godot signals without owning cleanup in ShutdownAsync.
-    reason: Signal and event subscriptions must not duplicate across initialization cycles or survive service shutdown.
+	adr: ADR-0003
+	status: proposed
+	pattern: A service connects framework events or Godot signals without owning cleanup in ShutdownAsync.
+	reason: Signal and event subscriptions must not duplicate across initialization cycles or survive service shutdown.
 
   - id: core_direct_godot_input_access
-    adr: ADR-0011
-    status: proposed
-    pattern: Core consumers, procedures, UI/default flow code, or gameplay systems directly calling Godot Input or InputMap instead of IInputService.
-    reason: Direct Godot input access spreads action names and engine API coupling outside the GF-INPUT adapter boundary.
+	adr: ADR-0011
+	status: proposed
+	pattern: Core consumers, procedures, UI/default flow code, or gameplay systems directly calling Godot Input or InputMap instead of IInputService.
+	reason: Direct Godot input access spreads action names and engine API coupling outside the GF-INPUT adapter boundary.
 
   - id: raw_input_event_in_core_contract
-    adr: ADR-0011
-    status: proposed
-    pattern: Exposing InputEvent, InputEventKey, InputEventJoypadButton, InputEventJoypadMotion, InputEventMouseButton, Key, JoyButton, JoyAxis, Variant, or Input Helper types from Core public input contracts or events.
-    reason: Core contracts must stay engine/plugin-neutral so Project Default and Optional input adapters remain replaceable.
+	adr: ADR-0011
+	status: proposed
+	pattern: Exposing InputEvent, InputEventKey, InputEventJoypadButton, InputEventJoypadMotion, InputEventMouseButton, Key, JoyButton, JoyAxis, Variant, or Input Helper types from Core public input contracts or events.
+	reason: Core contracts must stay engine/plugin-neutral so Project Default and Optional input adapters remain replaceable.
 
   - id: runtime_core_inputmap_mutation
-    adr: ADR-0011
-    status: proposed
-    pattern: Core runtime services mutating Godot InputMap during normal play.
-    reason: InputMap installation, removal, and rebinding application are adapter/tooling responsibilities and must be validated with project settings.
+	adr: ADR-0011
+	status: proposed
+	pattern: Core runtime services mutating Godot InputMap during normal play.
+	reason: InputMap installation, removal, and rebinding application are adapter/tooling responsibilities and must be validated with project settings.
 
   - id: input_helper_required_for_core_boot
-    adr: ADR-0011
-    status: proposed
-    pattern: Marking Input Helper, a prompt glyph plugin, or any concrete input middleware as RequiredForCoreBoot.
-    reason: Core must boot with fallback input diagnostics when Project Default and optional input helpers are absent.
+	adr: ADR-0011
+	status: proposed
+	pattern: Marking Input Helper, a prompt glyph plugin, or any concrete input middleware as RequiredForCoreBoot.
+	reason: Core must boot with fallback input diagnostics when Project Default and optional input helpers are absent.

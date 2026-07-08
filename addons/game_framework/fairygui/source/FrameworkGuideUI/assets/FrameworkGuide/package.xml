@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<packageDescription id="etgbanl9">
+  <resources>
+    <component id="g6561" name="framework_guide_main.xml" path="/" exported="true"/>
+    <component id="g6562" name="MainBG.xml" path="/" exported="true"/>
+    <component id="g6563" name="leftNav.xml" path="/" exported="true"/>
+    <component id="hesp4" name="MainBtn.xml" path="/" exported="true"/>
+    <component id="hesp5" name="MainContent.xml" path="/" exported="true"/>
+    <component id="hesp6" name="rightInfo.xml" path="/" exported="true"/>
+  </resources>
+  <publish name="" path="/Users/chengyibo/Documents/XZQ/GameFramework-at-Godot/addons/game_framework/fairygui/FrameworkGuide" packageCount="2"/>
+</packageDescription>
