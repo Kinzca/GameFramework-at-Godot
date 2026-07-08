@@ -1,0 +1,74 @@
+[gd_scene format=3 uid="uid://0xm5en0a5i8r"]
+
+[node name="Loading" type="Control" unique_id=432517103]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="LoadingStatusPlaceholderLabel" type="Label" parent="." unique_id=1783285849]
+layout_mode = 0
+text = "Loading Placeholder"
+
+[node name="SceneTransitionMarker" type="Node" parent="." unique_id=820842837]
+
+[node name="LoadingPanel" type="PanelContainer" parent="." unique_id=1539702286]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -280.0
+offset_top = -120.0
+offset_right = 280.0
+offset_bottom = 120.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="LoadingContent" type="VBoxContainer" parent="LoadingPanel" unique_id=701916403]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="StatusTitleLabel" type="Label" parent="LoadingPanel/LoadingContent" unique_id=1155547080]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Loading"
+horizontal_alignment = 1
+
+[node name="StatusMessageLabel" type="Label" parent="LoadingPanel/LoadingContent" unique_id=1023267383]
+layout_mode = 2
+text = "Preparing default flow"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ProgressBar" type="ProgressBar" parent="LoadingPanel/LoadingContent" unique_id=619216755]
+layout_mode = 2
+value = 10.0
+show_percentage = false
+
+[node name="ProgressStatusLabel" type="Label" parent="LoadingPanel/LoadingContent" unique_id=2039476393]
+layout_mode = 2
+text = "Boot -> Config -> Resource -> Scene"
+horizontal_alignment = 1
+
+[node name="DegradedMessageLabel" type="Label" parent="LoadingPanel/LoadingContent" unique_id=1775105483]
+visible = false
+layout_mode = 2
+text = "Degraded state will appear here"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ErrorMessageLabel" type="Label" parent="LoadingPanel/LoadingContent" unique_id=1871670723]
+visible = false
+layout_mode = 2
+text = "Error details will appear here"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="CommandHintLabel" type="Label" parent="LoadingPanel/LoadingContent" unique_id=980419940]
+layout_mode = 2
+text = "Continue"
+horizontal_alignment = 1

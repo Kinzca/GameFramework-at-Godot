@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://da05b3krf7emn"]
+
+[node name="BootScene" type="Node" unique_id=786005507]
+
+[node name="RuntimeEntryMarker" type="Node" parent="." unique_id=1186209461]
+
+[node name="BootPlaceholderLabel" type="Label" parent="." unique_id=1740646175]
+text = "Boot Scene Placeholder"

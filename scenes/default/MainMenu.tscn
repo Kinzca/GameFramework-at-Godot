@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://6q3stj7wgd2i"]
+
+[node name="MainMenu" type="Control" unique_id=693854258]
+layout_mode = 3
+anchors_preset = 0
+
+[node name="MainMenuPlaceholderLabel" type="Label" parent="." unique_id=657695430]
+layout_mode = 0
+text = "Main Menu Placeholder"
+
+[node name="DefaultFlowEntryMarker" type="Node" parent="." unique_id=1377069712]
