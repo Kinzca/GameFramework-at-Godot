@@ -3,10 +3,16 @@
 .import/
 export.cfg
 export_presets.cfg
+!export_presets.cfg
+!profiles/
+!profiles/*.json
 *.translation
 
-# Godot Android export output
+# Godot platform/export output
 /android/
+/build/
+/exported/
+/exports/
 
 # Godot Mono/.NET generated data
 .mono/
@@ -17,16 +23,38 @@ mono_crash.*.json
 [Bb]in/
 [Oo]bj/
 TestResults/
+coverage/
+*.coverage
+*.coveragexml
+*.trx
+*.nupkg
 *.user
 *.suo
 
-# Local framework tool installs and caches
+# Luban runtime config bytes are generated game data, not C# build output.
+!addons/game_framework/generated/config/bin/
+!addons/game_framework/generated/config/bin/*.bytes
+
+# CI-local GF-BUILD matrix artifacts
+/addons/game_framework/generated/version/ci-*.json
+/addons/game_framework/generated/resource/ci-*.json
+
+# Local framework/tool installs and caches
 /tools/
+/Luban/Tools/
+/Luban/Output/
+/Luban/Temp/
+/Luban/.cache/
+
+# Local Godot editor/MCP helper plugins, not part of the reusable template
+/addons/godot_mcp/
 
 # IDE and local machine files
 .vs/
 .vscode/
 .idea/
+.cursor/
+.gemini/
 *.log
 *.tmp
 *.bak
@@ -34,7 +62,47 @@ TestResults/
 *.swo
 .DS_Store
 Thumbs.db
+ehthumbs.db
+Desktop.ini
 
-# Local agent/tooling state
-.agents/
-.codex/
+# Secrets, signing material, and local environment overrides
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+*.pem
+*.key
+/secrets/
+/.secrets/
+/signing/
+/credentials/
+
+# Local evidence, reports, and manual capture artifacts
+/artifacts/
+/captures/
+/evidence/
+/qa-evidence/
+/recordings/
+/reports/
+/screenshots/
+
+# Local AI/CCGS framework state. These are process assets, not template assets.
+/.agents/
+/.codex/
+/.ccgs-core/
+/.ccgs-upstream/
+/ccgs-data/
+/CCGS-Data/
+/.claude/
+/.mcp/
+/.roo/
+/.serena/
+.aider*
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
+/.cursorrules
