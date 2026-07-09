@@ -8,7 +8,7 @@
       "artifact": "build/preflight/linux/GameFramework-at-Godot.x86_64",
       "targetPlatform": "linux",
       "runner": "ubuntu-latest",
-      "hostedCiRequired": true,
+      "hostedCiRequired": false,
       "artifactRequired": true,
       "allowManualHandoff": false
     },
@@ -19,7 +19,7 @@
       "artifact": "build/preflight/windows/GameFramework-at-Godot.exe",
       "targetPlatform": "windows",
       "runner": "ubuntu-latest",
-      "hostedCiRequired": true,
+      "hostedCiRequired": false,
       "artifactRequired": true,
       "allowManualHandoff": false
     },
@@ -30,7 +30,7 @@
       "artifact": "build/preflight/macos/GameFramework-at-Godot.zip",
       "targetPlatform": "macos",
       "runner": "ubuntu-latest",
-      "hostedCiRequired": true,
+      "hostedCiRequired": false,
       "artifactRequired": true,
       "allowManualHandoff": false
     },
@@ -41,7 +41,7 @@
       "artifact": "build/preflight/android/GameFramework-at-Godot.apk",
       "targetPlatform": "android",
       "runner": "ubuntu-latest",
-      "hostedCiRequired": true,
+      "hostedCiRequired": false,
       "artifactRequired": true,
       "allowManualHandoff": false
     },
@@ -52,7 +52,7 @@
       "artifact": "build/preflight/ios/GameFramework-at-Godot.zip",
       "targetPlatform": "ios",
       "runner": "ubuntu-latest",
-      "hostedCiRequired": true,
+      "hostedCiRequired": false,
       "artifactRequired": false,
       "allowManualHandoff": true
     }

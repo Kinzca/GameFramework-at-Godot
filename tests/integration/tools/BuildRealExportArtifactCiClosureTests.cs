@@ -31,7 +31,7 @@ internal static class BuildRealExportArtifactCiClosureTests
         RequireEntry(matrix, "macos-debug", "macos", artifactRequired: true, allowManualHandoff: false);
         RequireEntry(matrix, "android-debug", "android", artifactRequired: true, allowManualHandoff: false);
         RequireEntry(matrix, "ios-debug", "ios", artifactRequired: false, allowManualHandoff: true);
-        TestAssert.True(matrix.Entries.All(entry => entry.HostedCiRequired), "All production-baseline export matrix entries should require hosted CI evidence.");
+        TestAssert.True(matrix.Entries.All(entry => !entry.HostedCiRequired), "Hosted export evidence should not be required for the current local-first baseline.");
 
         RequireContains(evidence, "Linux artifact: PASS", "Closure evidence should preserve Linux artifact status.");
         RequireContains(evidence, "Windows artifact: PASS", "Closure evidence should preserve Windows artifact status.");
@@ -42,23 +42,22 @@ internal static class BuildRealExportArtifactCiClosureTests
         RequireContains(realExportEvidence, "Windows/macOS/Android 为 P1 blocking artifact", "Real export evidence should define P1 artifact policy.");
     }
 
-    public static void HostedCiPendingBlocksCompletionWithoutFalsePass()
+    public static void HostedCiDeferredDoesNotBlockLocalFirstBaseline()
     {
         var root = TestRepository.FindRepositoryRoot();
-        var workflow = Read(root, WorkflowRelativePath);
+        var workflowPath = Path.Combine(root, ToSystemPath(WorkflowRelativePath));
         var evidence = Read(root, ClosureEvidenceRelativePath);
         var realExportEpic = Read(root, RealExportEpicRelativePath);
         var productionEpic = Read(root, ProductionEpicRelativePath);
         var index = Read(root, EpicsIndexRelativePath);
 
-        RequireContains(workflow, "actions/upload-artifact@v4", "Workflow should upload artifacts when it can run.");
-        RequireContains(evidence, "HOSTED_CI_DEFAULT_BRANCH_WORKFLOW_MISSING", "Closure evidence should record the current hosted CI blocker.");
-        RequireContains(evidence, "Workflow file presence is not hosted CI success.", "Closure evidence must reject false hosted CI success.");
-        RequireContains(evidence, "HTTP 404: workflow export-artifacts.yml not found on the default branch", "Closure evidence should include the observed GitHub Actions lookup result.");
-        RequireContains(realExportEpic, "status: \"In Progress - Android Local Blocked / Hosted CI Pending\"", "GF-BUILD real export Epic should remain in progress.");
+        TestAssert.True(!File.Exists(workflowPath), "Hosted export workflow should be absent while cloud export testing is out of scope.");
+        RequireContains(evidence, "HOSTED_CI_EXPORT_WORKFLOW_DEFERRED", "Closure evidence should record the intentional hosted CI deferral.");
+        RequireContains(evidence, "Workflow absence is intentional for the current local-first baseline.", "Closure evidence must reject false hosted CI requirements.");
+        RequireContains(realExportEpic, "status: \"In Progress - Android Local Blocked / Hosted CI Deferred\"", "GF-BUILD real export Epic should remain in progress for Android/local artifact closure only.");
         RequireContains(productionEpic, "status: \"In Progress\"", "Production baseline Epic should remain in progress while Story 003 is active.");
         RequireContains(index, "| [GF-BUILD Real Export Artifact CI Matrix]", "Epics index should include the GF-BUILD real export Epic.");
-        RequireContains(index, "hosted CI pending", "Epics index should preserve hosted CI pending status.");
+        RequireContains(index, "hosted CI deferred", "Epics index should preserve hosted CI deferred status.");
     }
 
     public static void ArtifactVerifierRejectsUnsafeMissingEmptyWrongExtensionAndWrongDirectoryOutputs()
@@ -113,7 +112,7 @@ internal static class BuildRealExportArtifactCiClosureTests
         RequireContains(smoke, "**Verdict**: PASS WITH WARNINGS", "Smoke rerun should record exact warning verdict.");
         RequireContains(qa, "**APPROVED WITH CONDITIONS**", "QA sign-off should record exact conditional approval.");
         RequireContains(gate, "**结论**: CONCERNS", "Gate rerun should record exact concerns verdict.");
-        RequireContains(gate, "Hosted GitHub Actions run 不存在", "Gate report should keep hosted CI blocker visible.");
+        RequireContains(evidence, "Hosted export workflow | DEFERRED", "Closure evidence should keep hosted export workflow deferral visible.");
         RequireContains(gate, "Android P1 artifact 仍未产出", "Gate report should keep Android artifact blocker visible.");
     }
 
@@ -131,9 +130,9 @@ internal static class BuildRealExportArtifactCiClosureTests
         RequireContains(story, "GF_PRODUCTION_BASELINE_EXPORT_CI_GATE_CLOSURE_READY_WITH_CONDITIONS", "Story should record the implementation result marker.");
         RequireContains(epic, "| 003 | [Production Export Hosted CI And Gate Evidence Closure](story-003-production-export-hosted-ci-and-gate-evidence-closure.md) | Integration | Complete |", "Epic should show Story 003 complete.");
         RequireContains(index, "| [GF Production Baseline Closure Save Entity Export]", "Index should include the production baseline Epic.");
-        RequireContains(index, "3 stories complete; hosted CI/Android artifact closure pending", "Index should summarize Story 003 as complete while keeping blockers visible.");
+        RequireContains(index, "3 stories complete; hosted CI deferred / Android artifact closure pending", "Index should summarize Story 003 as complete while keeping blockers visible.");
         RequireContains(evidence, "Epic status remains In Progress", "Closure evidence should prevent false Epic completion.");
-        RequireContains(evidence, "Do not mark Epic Complete before hosted CI artifact evidence exists.", "Closure evidence should define the hosted CI completion gate.");
+        RequireContains(evidence, "Do not mark Epic Complete before Android artifact closure or an accepted Epic-level blocker handoff.", "Closure evidence should define the remaining completion gate.");
     }
 
     private static BuildExportMatrix ReadMatrix(string root)

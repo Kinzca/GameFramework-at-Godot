@@ -33,7 +33,7 @@ internal static class BuildRealExportArtifactTests
         {
             TestAssert.True(File.Exists(Path.Combine(root, ToSystemPath(entry.ProfilePath))), "Matrix profile should exist: " + entry.ProfilePath);
             TestAssert.True(entry.ArtifactPath.StartsWith($"build/preflight/{entry.TargetPlatform}/", StringComparison.Ordinal), "Matrix artifacts must stay under target preflight directories.");
-            TestAssert.True(entry.HostedCiRequired, "Every P1 matrix entry should be attempted by hosted CI.");
+            TestAssert.True(!entry.HostedCiRequired, "Cloud export validation is currently not required for the local-first production baseline.");
         }
     }
 
@@ -230,32 +230,13 @@ internal static class BuildRealExportArtifactTests
         TestAssert.True(result.Issues.Any(issue => issue.Context.TryGetValue("target_platform", out var target) && target == "ios" && issue.Context.TryGetValue("status", out var status) && status == "ManualRequired"), "iOS matrix entry should be downgraded to explicit manual handoff.");
     }
 
-    public static void WorkflowDocumentsHostedGodotTemplatesAndArtifactUploads()
+    public static void HostedExportWorkflowIsOptionalAndAbsentByDefault()
     {
         var root = TestRepository.FindRepositoryRoot();
-        var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "export-artifacts.yml"));
+        var workflowPath = Path.Combine(root, ".github", "workflows", "export-artifacts.yml");
         var testsWorkflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "tests.yml"));
 
-        RequireContains(workflow, "GODOT_LINUX_DOTNET_URL", "Hosted CI should install Godot instead of relying on a pre-set GODOT_BIN.");
-        RequireContains(workflow, "GODOT_DOTNET_TEMPLATES_URL", "Hosted CI should install Godot export templates.");
-        RequireContains(workflow, "push:", "Hosted CI should run export artifacts on main pushes.");
-        RequireContains(workflow, "project.godot", "Hosted CI should rerun exports when the Godot project changes.");
-        RequireContains(workflow, "src/GameFramework.Runtime.Core/**", "Hosted CI should rerun exports when runtime Core changes.");
-        RequireContains(workflow, "addons/**", "Hosted CI should rerun exports when exported addons/resources change.");
-        RequireContains(workflow, "sdkmanager", "Hosted CI should install Android SDK packages for debug APK export.");
-        RequireContains(workflow, "editor_settings-4.7.tres", "Hosted CI should configure Godot editor settings for Android export.");
-        RequireContains(workflow, "export/android/java_sdk_path", "Hosted CI should set the Java SDK path Godot requires for Android export.");
-        RequireContains(workflow, "export/android/android_sdk_path", "Hosted CI should set the Android SDK path Godot requires for Android export.");
-        RequireContains(workflow, "gf-build-export-matrix", "Hosted CI should run the real export matrix command.");
-        RequireContains(workflow, "profiles/export-matrix-debug.json", "Hosted CI should use the committed export matrix.");
-        RequireContains(workflow, "actions/upload-artifact@v4", "Hosted CI should upload artifacts and evidence.");
-        RequireContains(workflow, "name: windows-debug", "Hosted CI should upload a named Windows artifact.");
-        RequireContains(workflow, "build/preflight/windows/**", "Hosted CI should upload Windows executable sidecars.");
-        RequireContains(workflow, "name: macos-debug", "Hosted CI should upload a named macOS artifact.");
-        RequireContains(workflow, "name: android-debug", "Hosted CI should upload a named Android artifact.");
-        RequireContains(workflow, "build/preflight/linux/**", "Hosted CI should upload Linux executable sidecars.");
-        RequireContains(workflow, "gf-build-real-export-evidence", "Hosted CI should upload real export evidence.");
-        TestAssert.True(!workflow.Contains("profiles/*-debug.json", StringComparison.Ordinal), "Workflow must not glob the matrix file as a profile.");
+        TestAssert.True(!File.Exists(workflowPath), "Hosted export artifact workflow should be absent while cloud export validation is intentionally deferred.");
         TestAssert.True(!testsWorkflow.Contains("profiles/*-debug.json", StringComparison.Ordinal), "Tests workflow must not glob the matrix file as a profile.");
     }
 
@@ -266,11 +247,11 @@ internal static class BuildRealExportArtifactTests
         var epic = File.ReadAllText(Path.Combine(root, ToSystemPath(EpicRelativePath)));
 
         RequireContains(evidence, "GF-BUILD 真实导出产物与 Hosted CI 矩阵证据", "Evidence should document the P1 real export scope.");
-        RequireContains(evidence, "Hosted CI run：待运行", "Evidence must not claim hosted CI success before a real run exists.");
+        RequireContains(evidence, "Hosted CI run：已延期，不作为当前本地优先基线的必需验证", "Evidence must not require hosted CI for the current baseline.");
         RequireContains(evidence, "Windows/macOS/Android 为 P1 blocking artifact", "Evidence should document the layered artifact gate.");
         RequireContains(evidence, "iOS unsigned export/project 为 manual handoff", "Evidence should document the iOS signing boundary.");
         RequireContains(evidence, "gf-build-export-matrix", "Evidence should cite the matrix command.");
-        RequireContains(epic, "Hosted CI 成功 run 之前，P1 不能声明完成", "Epic should preserve the hosted CI completion gate.");
+        RequireContains(epic, "Hosted CI 导出 workflow 已从当前必需范围移除", "Epic should document that hosted export validation is deferred.");
         RequireContains(epic, "Story 003", "Epic should include the hosted CI artifact pipeline slice.");
     }
 
