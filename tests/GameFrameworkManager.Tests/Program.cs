@@ -842,7 +842,7 @@ var tests = new List<(string Name, Action Test)>
     ("S4-FIX-02 UX/art story and epic active", S4Fix02UxArtBaselineTests.StoryAndEpicReferenceUxArtEvidenceAndActiveStatus),
     ("S4-FIX-02 build preflight declares scope", S4Fix02BuildPreflightEvidenceTests.EvidenceDeclaresBuildPreflightScopeAndResult),
     ("S4-FIX-02 build preflight has GdUnit boundary", S4Fix02BuildPreflightEvidenceTests.GdUnitRunnerPathExistsAndLimitationsAreDocumented),
-    ("S4-FIX-02 build preflight has CI commands", S4Fix02BuildPreflightEvidenceTests.CiWorkflowRecordsRootBuildAndEvidenceRunnerCommands),
+    ("S4-FIX-02 build preflight has CI removed", S4Fix02BuildPreflightEvidenceTests.CiWorkflowIsRemovedWhenCloudTestingIsDisabled),
     ("S4-FIX-02 build preflight export states explicit", S4Fix02BuildPreflightEvidenceTests.ExportPreflightStatesAreExplicitAndActionable),
     ("S4-FIX-02 build preflight separates surfaces", S4Fix02BuildPreflightEvidenceTests.EvidenceDistinguishesAllBuildSurfaces),
     ("S4-FIX-02 build preflight rejects release-ready", S4Fix02BuildPreflightEvidenceTests.EvidenceRejectsReleaseReadyClaimsWithoutArtifacts),

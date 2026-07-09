@@ -234,10 +234,10 @@ internal static class BuildRealExportArtifactTests
     {
         var root = TestRepository.FindRepositoryRoot();
         var workflowPath = Path.Combine(root, ".github", "workflows", "export-artifacts.yml");
-        var testsWorkflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "tests.yml"));
+        var testsWorkflowPath = Path.Combine(root, ".github", "workflows", "tests.yml");
 
         TestAssert.True(!File.Exists(workflowPath), "Hosted export artifact workflow should be absent while cloud export validation is intentionally deferred.");
-        TestAssert.True(!testsWorkflow.Contains("profiles/*-debug.json", StringComparison.Ordinal), "Tests workflow must not glob the matrix file as a profile.");
+        TestAssert.True(!File.Exists(testsWorkflowPath), "GitHub Actions test workflow should be absent when cloud testing is intentionally disabled.");
     }
 
     public static void EvidenceDocumentsRealExportScopeAndEpic()

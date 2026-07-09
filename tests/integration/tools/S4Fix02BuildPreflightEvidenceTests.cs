@@ -38,27 +38,14 @@ internal static class S4Fix02BuildPreflightEvidenceTests
         RequireContains(evidence, "`addons/gdUnit4/runtest.sh --godot_binary \"$GODOT_BIN\"` | NOT RUN", "Evidence should document full GdUnit handoff without claiming it passed.");
     }
 
-    public static void CiWorkflowRecordsRootBuildAndEvidenceRunnerCommands()
+    public static void CiWorkflowIsRemovedWhenCloudTestingIsDisabled()
     {
         var evidence = ReadRepositoryFile(EvidenceRelativePath);
-        var workflow = ReadRepositoryFile(CiWorkflowRelativePath);
 
-        RequireContains(workflow, "name: GameFramework Tests", "Workflow should have a stable name.");
-        RequireContains(workflow, "dotnet restore GameFramework-at-Godot.csproj", "Workflow should restore the root project.");
-        RequireContains(workflow, "dotnet restore tests/GameFrameworkManager.Tests/GameFrameworkManager.Tests.csproj", "Workflow should restore the test project.");
-        RequireContains(workflow, "dotnet build GameFramework-at-Godot.csproj --no-restore -v:minimal /m:1 /nodeReuse:false", "Workflow should build the root project.");
-        RequireContains(workflow, "dotnet build tests/GameFrameworkManager.Tests/GameFrameworkManager.Tests.csproj --no-restore -v:minimal /m:1 /nodeReuse:false", "Workflow should build the test project.");
-        RequireContains(workflow, "Run registered C# evidence runner when evidence data is present", "Workflow should conditionally run the local evidence runner.");
-        RequireContains(workflow, "dotnet run --project tests/GameFrameworkManager.Tests/GameFrameworkManager.Tests.csproj --no-build", "Workflow should record the registered C# evidence runner command.");
-        RequireContains(workflow, "dotnet run --project src/GameFrameworkManager.Cli/GameFrameworkManager.Cli.csproj --no-build -- . core-validate", "Workflow should record core-validate.");
-        RequireContains(workflow, "if [ -d ccgs-data ]; then", "Workflow should guard evidence-runner execution on ccgs-data availability.");
-        RequireContains(workflow, "Godot GdUnit UIForm walkthrough preflight", "Workflow should expose the Godot walkthrough preflight step.");
-        RequireContains(workflow, "Export preset preflight", "Workflow should expose the export preset preflight step.");
-
-        RequireContains(evidence, "| CI workflow file | PASS WITH WARNINGS |", "Evidence should record local CI workflow state.");
-        RequireContains(evidence, "| Remote GitHub Actions run | NOT RUN |", "Evidence should avoid claiming hosted CI passed.");
-        RequireContains(evidence, "Local YAML creation is not remote CI PASS.", "Evidence should reject false CI pass claims.");
-        RequireContains(evidence, "| Hosted CI execution of C# evidence runner | PASS WITH WARNINGS |", "Evidence should keep hosted evidence-runner execution honest.");
+        TestAssert.True(!RepositoryFileExists(CiWorkflowRelativePath), "GitHub Actions test workflow should be absent when cloud testing is disabled.");
+        RequireContains(evidence, "| CI workflow file | REMOVED |", "Evidence should record intentional CI workflow removal.");
+        RequireContains(evidence, "| Remote GitHub Actions run | NOT REQUIRED |", "Evidence should avoid requiring hosted CI.");
+        RequireContains(evidence, "Cloud CI is intentionally disabled for the current repository baseline.", "Evidence should reject false CI requirements.");
     }
 
     public static void ExportPreflightStatesAreExplicitAndActionable()
@@ -82,8 +69,8 @@ internal static class S4Fix02BuildPreflightEvidenceTests
         RequireContains(evidence, "| GdUnit runner path | PASS WITH WARNINGS |", "Evidence should include GdUnit runner path.");
         RequireContains(evidence, "| GdUnit execution | PASS WITH WARNINGS |", "Evidence should include GdUnit execution state.");
         RequireContains(evidence, "| C# runner | PASS |", "Evidence should include C# runner state.");
-        RequireContains(evidence, "| CI workflow file | PASS WITH WARNINGS |", "Evidence should include CI workflow file state.");
-        RequireContains(evidence, "| Remote GitHub Actions run | NOT RUN |", "Evidence should include hosted CI state.");
+        RequireContains(evidence, "| CI workflow file | REMOVED |", "Evidence should include CI workflow file state.");
+        RequireContains(evidence, "| Remote GitHub Actions run | NOT REQUIRED |", "Evidence should include hosted CI state.");
         RequireContains(evidence, "| Export preset | PASS WITH WARNINGS |", "Evidence should include export preset state.");
         RequireContains(evidence, "| Export templates | NOT RUN |", "Evidence should include export templates state.");
         RequireContains(evidence, "| Release artifact | MISSING |", "Evidence should include release artifact state.");
@@ -106,9 +93,8 @@ internal static class S4Fix02BuildPreflightEvidenceTests
     public static void ScopeExcludesPlatformSdkSecretsAndReleasePublication()
     {
         var evidence = ReadRepositoryFile(EvidenceRelativePath);
-        var workflow = ReadRepositoryFile(CiWorkflowRelativePath);
         var runner = ReadRepositoryFile(GdUnitRunnerRelativePath);
-        var combined = evidence + "\n" + workflow + "\n" + runner;
+        var combined = evidence + "\n" + runner;
 
         RequireContains(evidence, "No platform SDK package was installed, enabled, selected, or validated.", "Evidence should keep platform SDKs out of scope.");
         RequireContains(evidence, "No signing secret, account token, credential, provisioning profile, or machine-local absolute path was committed.", "Evidence should record credential boundary.");
@@ -135,7 +121,7 @@ internal static class S4Fix02BuildPreflightEvidenceTests
         RequireContains(story, EvidenceRelativePath, "Story should cite the build preflight evidence file.");
         RequireContains(story, "tests/integration/tools/S4Fix02BuildPreflightEvidenceTests.cs", "Story should cite the targeted evidence test.");
         RequireContains(story, "tests/gdunit4_runner.gd", "Story should cite the GdUnit preflight runner.");
-        RequireContains(story, ".github/workflows/tests.yml", "Story should cite the CI workflow file.");
+        RequireContains(story, "GitHub Actions workflow removed by current scope", "Story should cite the current CI workflow removal decision.");
         RequireContains(story, "**Status**: [x] Created and passing locally", "Story should mark evidence as created after implementation.");
         RequireContains(story, "Current implementation result: `S4_FIX_02_GDUNIT_CI_EXPORT_PREFLIGHT_BOUNDARY_CREATED`", "Story should record implementation result.");
 
