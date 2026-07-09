@@ -74,7 +74,14 @@ jobs:
       - name: GF-BUILD profile matrix dry-run
         run: |
           set -euo pipefail
-          for profile in profiles/*-debug.json
+          profiles=(
+            "profiles/linux-debug.json"
+            "profiles/windows-debug.json"
+            "profiles/macos-debug.json"
+            "profiles/android-debug.json"
+            "profiles/ios-debug.json"
+          )
+          for profile in "${profiles[@]}"
           do
             target="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["targetPlatform"])' "$profile")"
             build_info="addons/game_framework/generated/version/ci-${target}-build-info.json"

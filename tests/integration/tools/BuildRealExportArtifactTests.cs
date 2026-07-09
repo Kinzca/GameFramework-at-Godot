@@ -234,6 +234,7 @@ internal static class BuildRealExportArtifactTests
     {
         var root = TestRepository.FindRepositoryRoot();
         var workflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "export-artifacts.yml"));
+        var testsWorkflow = File.ReadAllText(Path.Combine(root, ".github", "workflows", "tests.yml"));
 
         RequireContains(workflow, "GODOT_LINUX_DOTNET_URL", "Hosted CI should install Godot instead of relying on a pre-set GODOT_BIN.");
         RequireContains(workflow, "GODOT_DOTNET_TEMPLATES_URL", "Hosted CI should install Godot export templates.");
@@ -255,6 +256,7 @@ internal static class BuildRealExportArtifactTests
         RequireContains(workflow, "build/preflight/linux/**", "Hosted CI should upload Linux executable sidecars.");
         RequireContains(workflow, "gf-build-real-export-evidence", "Hosted CI should upload real export evidence.");
         TestAssert.True(!workflow.Contains("profiles/*-debug.json", StringComparison.Ordinal), "Workflow must not glob the matrix file as a profile.");
+        TestAssert.True(!testsWorkflow.Contains("profiles/*-debug.json", StringComparison.Ordinal), "Tests workflow must not glob the matrix file as a profile.");
     }
 
     public static void EvidenceDocumentsRealExportScopeAndEpic()
