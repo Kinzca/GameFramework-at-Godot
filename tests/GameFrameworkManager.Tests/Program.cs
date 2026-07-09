@@ -16,6 +16,7 @@ var tests = new List<(string Name, Action Test)>
     ("Installer rolls back target when lock write fails", InstallerRollsBackTargetWhenLockWriteFails),
     ("AI config loads repository defaults", AiConfigLoadsRepositoryDefaults),
     ("AI generated paths are ignored", AiGeneratedPathsAreIgnored),
+    ("AI rooted ignore patterns are accepted", AiRootedIgnorePatternsAreAccepted),
     ("AI core install rewrites data dir", AiCoreInstallRewritesDataDir),
     ("AI entry generation rejects unknown target", AiEntryGenerationRejectsUnknownTarget),
     ("Godot MCP manifest entry is installable", GodotMcpManifestEntryIsInstallable),
@@ -81,6 +82,20 @@ var tests = new List<(string Name, Action Test)>
     ("Build release evidence records deferred capabilities", BuildReleaseEvidenceTests.ReleaseEvidenceRecordsSanitizedIdentityAndDeferredCapabilities),
     ("Build release evidence stays tooling-only", BuildReleaseEvidenceTests.ReleaseEvidenceServiceStaysToolingOnlyAndDocumentsCoreBoundary),
     ("Build release evidence documents story handoff", BuildReleaseEvidenceTests.EvidenceDocumentsStoryStatusAndGateHandoff),
+    ("Build real export matrix covers layered targets", BuildRealExportArtifactTests.RepositoryExportMatrixCoversLayeredTargets),
+    ("Build real export command invokes Godot", BuildRealExportArtifactTests.RealExportCommandInvokesGodotAndVerifiesArtifact),
+    ("Build real export command overwrites invalid existing artifact", BuildRealExportArtifactTests.RealExportCommandOverwritesInvalidExistingArtifact),
+    ("Build real export command blocks unsafe artifact paths", BuildRealExportArtifactTests.RealExportCommandBlocksUnsafeArtifactPath),
+    ("Build real export command blocks failed process and invalid artifacts", BuildRealExportArtifactTests.RealExportCommandBlocksFailedProcessAndInvalidArtifacts),
+    ("Build real export matrix keeps iOS manual handoff", BuildRealExportArtifactTests.MatrixCommandKeepsIosAsManualHandoff),
+    ("Build real export workflow documents hosted artifacts", BuildRealExportArtifactTests.WorkflowDocumentsHostedGodotTemplatesAndArtifactUploads),
+    ("Build real export evidence documents scope", BuildRealExportArtifactTests.EvidenceDocumentsRealExportScopeAndEpic),
+    ("Build real export CI closure covers platforms and scope", BuildRealExportArtifactCiClosureTests.ProductionBaselineExportMatrixEvidenceCoversTargetsAndScope),
+    ("Build real export CI closure blocks false hosted pass", BuildRealExportArtifactCiClosureTests.HostedCiPendingBlocksCompletionWithoutFalsePass),
+    ("Build real export CI closure verifier rejects invalid artifacts", BuildRealExportArtifactCiClosureTests.ArtifactVerifierRejectsUnsafeMissingEmptyWrongExtensionAndWrongDirectoryOutputs),
+    ("Build real export CI closure release gate sanitized", BuildRealExportArtifactCiClosureTests.ReleaseDebugGateEvidenceIsLinkedAndSanitized),
+    ("Build real export CI closure records smoke QA gate verdicts", BuildRealExportArtifactCiClosureTests.PostSaveEntitySmokeQaAndGateReportsRecordExactVerdicts),
+    ("Build real export CI closure syncs story epic index", BuildRealExportArtifactCiClosureTests.EvidenceStoryEpicAndIndexStatusesStaySynchronized),
     ("Core validation report exposes stable sections", CoreValidationReportTests.ReportModelExposesStableCoreValidationSections),
     ("Core validation report keeps concepts separate", CoreValidationReportTests.ReportKeepsValidationConceptsSeparate),
     ("Core validation missing locked tool target does not block boot", CoreValidationReportTests.MissingLockedToolTargetsDoNotBlockRuntimeCoreBoot),
@@ -867,6 +882,33 @@ var tests = new List<(string Name, Action Test)>
     ("Core settings health report is plain and sanitized", CoreSettingsIntegrationTests.SettingsHealthReportIsPlainAndSanitized),
     ("Core settings integration does not mutate project config", CoreSettingsIntegrationTests.RootSettingsIntegrationDoesNotMutateRealProjectConfiguration),
     ("Core settings sprint evidence documents root integration", CoreSettingsIntegrationTests.SprintEvidenceDocumentsSettingsRootIntegration),
+    ("Core localization and save register as required services", CoreLocalizationSaveIntegrationTests.RootBootRegistersLocalizationAndSaveAsRequiredCoreServices),
+    ("Core localization falls back formats events and persists", CoreLocalizationSaveIntegrationTests.LocalizationFallsBackFormatsPublishesEventsAndPersistsLocale),
+    ("Core localization missing keys visible in debug", CoreLocalizationSaveIntegrationTests.LocalizationMissingKeysRemainDiagnosableAndVisibleInDebugSection),
+    ("Core save writes lists loads deletes provider snapshots", CoreLocalizationSaveIntegrationTests.SaveServiceWritesListsLoadsDeletesProviderSnapshots),
+    ("Core save preserves unknown module payloads", CoreLocalizationSaveIntegrationTests.SaveServicePreservesUnknownModulePayloadsAcrossRewrite),
+    ("Core save provider issues visible in debug", CoreLocalizationSaveIntegrationTests.SaveProviderIssuesRemainDiagnosableAndVisibleInDebugSection),
+    ("Core localization save stage one evidence exists", CoreLocalizationSaveIntegrationTests.StageOneEvidenceDocumentsLocalizationAndSaveScope),
+    ("Save user data file store writes inside injected root", SaveServiceUserDataFileStoreTests.LocalJsonSaveStoreWritesListsLoadsDeletesInsideInjectedRoot),
+    ("Save user data file envelope contains version metadata", SaveServiceUserDataFileStoreTests.SaveSlotEnvelopeContainsVersionedMetadataAndPlainPayloads),
+    ("Save user data file store recovers from backup", SaveServiceUserDataFileStoreTests.AtomicWriteBackupRecoveryRestoresValidBackupWhenTargetIsCorrupt),
+    ("Save user data file store recovers backup-only slot", SaveServiceUserDataFileStoreTests.AtomicWriteBackupRecoveryListsAndLoadsWhenTargetIsMissing),
+    ("Save user data file store handles version and failure boundaries", SaveServiceUserDataFileStoreTests.LoadHandlesMissingCorruptNewerOlderProviderAndUnsafePayloadCases),
+    ("Save user data diagnostics debug rows stay sanitized", SaveServiceUserDataFileStoreTests.DiagnosticsHealthAndDebugRowsRemainSanitizedAndPlain),
+    ("Save user data evidence documents file store scope", SaveServiceUserDataFileStoreTests.EvidenceDocumentsSaveUserDataFileStoreScope),
+    ("Core entity and actor register as required services", CoreEntityActorIntegrationTests.RootBootRegistersEntityAndActorAsRequiredCoreServices),
+    ("Core entity creates binds recycles destroys and publishes events", CoreEntityActorIntegrationTests.EntityServiceCreatesBindsRecyclesDestroysAndPublishesLifecycleEvents),
+    ("Core actor facade spawns and releases actors", CoreEntityActorIntegrationTests.ActorServiceSpawnsAndReleasesActorsThroughEntityService),
+    ("Core entity adapter failures visible in debug", CoreEntityActorIntegrationTests.EntityAdapterFailuresStayDiagnosableAndVisibleInDebugSection),
+    ("Core entity actor stage two evidence exists", CoreEntityActorIntegrationTests.StageTwoEvidenceDocumentsEntityAndActorScope),
+    ("Entity PackedScene adapter uses resource keys and approved parents", EntityRuntimeAdapterPackedSceneTests.GodotEntityAdapterUsesPackedSceneResourceKeysAndApprovedParents),
+    ("Entity PackedScene adapter contains review fix guards", EntityRuntimeAdapterPackedSceneTests.GodotEntityAdapterReviewFixesContainFailureAndPoolEdges),
+    ("Entity PackedScene pool lifecycle uses thread guard", EntityRuntimeAdapterPackedSceneTests.GodotSceneNodeLifecycleAdapterUsesThreadGuardAndContainedFailures),
+    ("Entity PackedScene adapter stores only runtime ids", EntityRuntimeAdapterPackedSceneTests.EntityServiceStoresOnlyRuntimeIdsAndSceneOwnershipWhenAdapterCreatesNodes),
+    ("Entity PackedScene adapter release failures keep lifecycle", EntityRuntimeAdapterPackedSceneTests.AdapterReleaseFailuresKeepLifecycleStateAndStaleHandlesConsistent),
+    ("Entity PackedScene adapter pool path uses pool semantics", EntityRuntimeAdapterPackedSceneTests.GodotEntityAdapterPoolPathUsesObjectPoolSemantics),
+    ("Entity PackedScene adapter contracts remain plain", EntityRuntimeAdapterPackedSceneTests.EntityRuntimeContractsAndDiagnosticsRemainPlain),
+    ("Entity PackedScene adapter evidence exists", EntityRuntimeAdapterPackedSceneTests.EvidenceDocumentsEntityPackedSceneAdapterScope),
     ("Core health report registers diagnostics service and tooling can read report", CoreHealthReportTests.RootBootRegistersDiagnosticsServiceAndToolingCanReadHealthReport),
     ("Core health report imports explicit bootstrap diagnostics", CoreHealthReportTests.RootImportsExplicitBootstrapBufferIntoDiagnosticsService),
     ("Core diagnostics duplicate boot emits structured diagnostic", CoreDiagnosticsFailureTests.DuplicateBootEmitsActionableStructuredDiagnostic),
@@ -986,6 +1028,10 @@ var tests = new List<(string Name, Action Test)>
     ("Runtime debug release gate redacts panel rows and actions", RuntimeDebugPanelReleaseGateTests.ReleaseGateRedactsSensitivePanelRowsAndActions),
     ("Runtime debug read-only audit rejects mutation metadata", RuntimeDebugPanelReleaseGateTests.ReadOnlyAuditRejectsMutationLikeActionMetadata),
     ("Runtime debug release gate evidence synced", RuntimeDebugPanelReleaseGateTests.EvidenceDocumentsReleaseGateRedactionReadOnlyAndDeferredScope),
+    ("Runtime debug profiler captures frame memory and GC summary", RuntimeDebugProductionObservabilityTests.RuntimeProfilerServiceCapturesFrameMemoryAndGcSummary),
+    ("Runtime debug Project Default report includes console profiler and runtime pages", RuntimeDebugProductionObservabilityTests.ProjectDefaultReportIncludesConsoleProfilerAndRuntimeStatusPages),
+    ("Runtime debug release gate hides console and profiler", RuntimeDebugProductionObservabilityTests.ReleaseGateHidesConsoleAndProfilerSections),
+    ("Runtime debug Stage 3 evidence synced", RuntimeDebugProductionObservabilityTests.StageThreeEvidenceDocumentsProductionDebugScope),
     ("Diagnostics structured record preserves required fields", DiagnosticsRecordTests.StructuredRecordPreservesRequiredFields),
     ("Diagnostics structured record collections remain immutable", DiagnosticsRecordTests.StructuredRecordCollectionsRemainImmutable),
     ("Diagnostics compatibility facade maps records", DiagnosticsRecordTests.CompatibilityFacadeMapsInfoWarnAndErrorToStructuredRecords),
@@ -1324,6 +1370,20 @@ static void AiGeneratedPathsAreIgnored()
     AssertTrue(ignoreText.Contains("AGENTS.md", StringComparison.Ordinal), "AI entry files should be ignored.");
 }
 
+static void AiRootedIgnorePatternsAreAccepted()
+{
+    using var temp = new TempProject();
+    var rootedPatterns = AiFrameworkConfig.CreateDefault()
+        .GeneratedPaths
+        .Select(path => "/" + path.Replace('\\', '/'));
+    File.WriteAllText(Path.Combine(temp.Root, ".gitignore"), string.Join(Environment.NewLine, rootedPatterns) + Environment.NewLine);
+
+    var status = new AiFrameworkService(new FakeProcessRunner()).GetStatus(temp.Root, AiFrameworkConfig.CreateDefault());
+
+    AssertTrue(status.IgnoreRulesComplete, "Repository-rooted ignore patterns should satisfy AI generated path checks.");
+    AssertEqual(0, status.MissingIgnorePatterns.Count);
+}
+
 static void AiCoreInstallRewritesDataDir()
 {
     using var temp = new TempProject();
@@ -1426,7 +1486,8 @@ internal sealed class FakeProcessRunner : IProcessRunner
         string fileName,
         IReadOnlyList<string> arguments,
         string workingDirectory,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool redirectOutput = true)
     {
         Commands.Add(fileName + " " + string.Join(" ", arguments));
         return Task.FromResult(new ProcessRunResult(0, "ok", ""));

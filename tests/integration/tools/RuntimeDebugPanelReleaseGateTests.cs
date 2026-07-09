@@ -144,7 +144,8 @@ internal static class RuntimeDebugPanelReleaseGateTests
         RequireContains(evidence, "| Runtime debug v1 mutation commands | `NONE` |", "Evidence should record read-only policy.");
         RequireContains(evidence, "Automated checks: `RuntimeDebugPanelReleaseGateTests`", "Evidence should cite automated checks.");
         RequireContains(evidence, "Manual Godot/editor verification still required", "Evidence should separate manual verification.");
-        RequireContains(evidence, "Deferred: Godot `Performance` monitors, profiler integration, editor debugger tab, remote bridge, mutation commands.", "Evidence should list deferred scope.");
+        RequireContains(evidence, "Profiler baseline: pure C# `RuntimeProfilerService` is implemented; Godot `Performance` monitors remain deferred.", "Evidence should list the Stage 3 profiler baseline.");
+        RequireContains(evidence, "Deferred: Godot `Performance` monitors, editor debugger tab, remote bridge, mutation commands.", "Evidence should list deferred scope.");
         RejectContains(evidence, "/Users/", "Evidence should not expose local absolute paths.");
         RejectContains(evidence, "sk-test-token", "Evidence should not expose token examples.");
 

@@ -14,7 +14,11 @@
     <Compile Remove=".godot/**/*.cs" />
   </ItemGroup>
 
-  <ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'ExportDebug' Or '$(Configuration)' == 'ExportRelease'">
+    <Compile Remove="addons/game_framework_manager/**/*.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'">
     <ProjectReference Include="src/GameFrameworkManager.Core/GameFrameworkManager.Core.csproj" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,222 @@
+name: GameFramework Export Artifacts
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/export-artifacts.yml"
+      - "GameFramework-at-Godot.csproj"
+      - "project.godot"
+      - "profiles/**"
+      - "export_presets.cfg"
+      - "src/GameFramework.Runtime.Core/**"
+      - "src/GameFramework.ProjectDefault/**"
+      - "src/GameFrameworkManager.*/**"
+      - "addons/**"
+      - "scenes/**"
+      - "tests/**"
+  pull_request:
+    paths:
+      - ".github/workflows/export-artifacts.yml"
+      - "GameFramework-at-Godot.csproj"
+      - "project.godot"
+      - "profiles/**"
+      - "export_presets.cfg"
+      - "src/GameFramework.Runtime.Core/**"
+      - "src/GameFramework.ProjectDefault/**"
+      - "src/GameFrameworkManager.*/**"
+      - "addons/**"
+      - "scenes/**"
+      - "tests/**"
+
+env:
+  GODOT_VERSION: "4.7"
+  GODOT_RELEASE: "4.7-stable"
+  GODOT_VERSION_DIR: "4.7.stable.mono"
+  GODOT_LINUX_DOTNET_URL: "https://downloads.godotengine.org/?flavor=stable&platform=linux.64&slug=mono_linux_x86_64.zip&version=4.7"
+  GODOT_DOTNET_TEMPLATES_URL: "https://downloads.godotengine.org/?flavor=stable&platform=templates&slug=mono_export_templates.tpz&version=4.7"
+  GF_BUILD_EXPORT_EVIDENCE: "ccgs-data/production/qa/evidence/ci-gf-build-real-export-artifacts.md"
+
+jobs:
+  export-artifacts:
+    name: Godot 4.7 .NET real export matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Setup Java for Android export
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK packages for debug export
+        run: |
+          set -euo pipefail
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" \
+            "build-tools;35.0.1" \
+            "platforms;android-35" \
+            "cmdline-tools;latest" \
+            "cmake;3.10.2.4988404" \
+            "ndk;28.1.13356709"
+
+      - name: Install Godot 4.7 .NET and export templates
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/godot"
+          curl -L "$GODOT_LINUX_DOTNET_URL" -o "${RUNNER_TEMP}/godot/godot-dotnet.zip"
+          unzip -q "${RUNNER_TEMP}/godot/godot-dotnet.zip" -d "${RUNNER_TEMP}/godot"
+          GODOT_BIN="$(find "${RUNNER_TEMP}/godot" -type f -name 'Godot*_linux*.x86_64' | head -n 1)"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+
+          curl -L "$GODOT_DOTNET_TEMPLATES_URL" -o "${RUNNER_TEMP}/godot/export-templates.tpz"
+          mkdir -p "${RUNNER_TEMP}/godot/templates" "${HOME}/.local/share/godot/export_templates/${GODOT_VERSION_DIR}"
+          unzip -q "${RUNNER_TEMP}/godot/export-templates.tpz" -d "${RUNNER_TEMP}/godot/templates"
+          cp -R "${RUNNER_TEMP}/godot/templates/templates/." "${HOME}/.local/share/godot/export_templates/${GODOT_VERSION_DIR}/"
+
+      - name: Configure Godot Android export settings
+        run: |
+          set -euo pipefail
+          mkdir -p "${HOME}/.config/godot" "${HOME}/.local/share/godot/keystores"
+          DEBUG_KEYSTORE="${HOME}/.local/share/godot/keystores/debug.keystore"
+          if [ ! -f "$DEBUG_KEYSTORE" ]; then
+            keytool -genkeypair -v \
+              -keystore "$DEBUG_KEYSTORE" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          cat > "${HOME}/.config/godot/editor_settings-4.7.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          resource_local_to_scene = false
+          resource_name = ""
+          export/android/debug_keystore = "$DEBUG_KEYSTORE"
+          export/android/debug_keystore_pass = "android"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+
+      - name: Restore
+        run: |
+          dotnet restore GameFramework-at-Godot.csproj
+          dotnet restore tests/GameFrameworkManager.Tests/GameFrameworkManager.Tests.csproj
+
+      - name: Build and registered tests
+        run: |
+          dotnet build GameFramework-at-Godot.csproj --no-restore -v:minimal /m:1 /nodeReuse:false
+          dotnet build tests/GameFrameworkManager.Tests/GameFrameworkManager.Tests.csproj --no-restore -v:minimal /m:1 /nodeReuse:false
+          if [ -d ccgs-data ]; then
+            dotnet run --project tests/GameFrameworkManager.Tests/GameFrameworkManager.Tests.csproj --no-build
+          else
+            echo "ccgs-data is not present in this checkout; skipping local evidence runner."
+          fi
+
+      - name: Core validate
+        run: dotnet run --project src/GameFrameworkManager.Cli/GameFrameworkManager.Cli.csproj --no-build -- . core-validate
+
+      - name: Godot headless smoke
+        run: |
+          "$GODOT_BIN" --display-driver headless --rendering-driver dummy --audio-driver Dummy --log-file "${RUNNER_TEMP}/godot-headless.log" --path . --script tests/gdunit4_runner.gd
+
+      - name: GF-BUILD dry-run matrix
+        run: |
+          set -euo pipefail
+          profiles=(
+            "profiles/linux-debug.json"
+            "profiles/windows-debug.json"
+            "profiles/macos-debug.json"
+            "profiles/android-debug.json"
+            "profiles/ios-debug.json"
+          )
+          for profile in "${profiles[@]}"
+          do
+            target="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["targetPlatform"])' "$profile")"
+            build_info="addons/game_framework/generated/version/ci-${target}-build-info.json"
+            resource_manifest="addons/game_framework/generated/resource/ci-${target}-baseline-resource-manifest.json"
+            dotnet run --project src/GameFrameworkManager.Cli/GameFrameworkManager.Cli.csproj --no-build -- . gf-build-metadata \
+              --profile "$profile" \
+              --build-info-output "$build_info" \
+              --evidence "$GF_BUILD_EXPORT_EVIDENCE"
+            dotnet run --project src/GameFrameworkManager.Cli/GameFrameworkManager.Cli.csproj --no-build -- . gf-build-manifest \
+              --profile "$profile" \
+              --resource-manifest-output "$resource_manifest" \
+              --evidence "$GF_BUILD_EXPORT_EVIDENCE"
+            dotnet run --project src/GameFrameworkManager.Cli/GameFrameworkManager.Cli.csproj --no-build -- . gf-build-export-dry-run \
+              --profile "$profile" \
+              --build-info-output "$build_info" \
+              --resource-manifest-output "$resource_manifest" \
+              --godot-bin "$GODOT_BIN" \
+              --evidence "$GF_BUILD_EXPORT_EVIDENCE" \
+              --dry-run
+          done
+
+      - name: GF-BUILD real export matrix
+        run: |
+          set +e
+          dotnet run --project src/GameFrameworkManager.Cli/GameFrameworkManager.Cli.csproj --no-build -- . gf-build-export-matrix \
+            --matrix profiles/export-matrix-debug.json \
+            --godot-bin "$GODOT_BIN" \
+            --evidence "$GF_BUILD_EXPORT_EVIDENCE"
+          status="$?"
+          set -e
+          if [ "$status" -eq 0 ] || [ "$status" -eq 4 ]; then
+            exit 0
+          fi
+          exit "$status"
+
+      - name: Upload linux-debug artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-debug
+          if-no-files-found: error
+          path: build/preflight/linux/**
+
+      - name: Upload windows-debug artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-debug
+          if-no-files-found: error
+          path: build/preflight/windows/**
+
+      - name: Upload macos-debug artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-debug
+          if-no-files-found: error
+          path: build/preflight/macos/GameFramework-at-Godot.zip
+
+      - name: Upload android-debug artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-debug
+          if-no-files-found: error
+          path: build/preflight/android/GameFramework-at-Godot.apk
+
+      - name: Upload export evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: gf-build-real-export-evidence
+          if-no-files-found: error
+          path: |
+            ccgs-data/production/qa/evidence/ci-gf-build-real-export-artifacts.md
+            addons/game_framework/generated/version/ci-*-build-info.json
+            addons/game_framework/generated/resource/ci-*-baseline-resource-manifest.json

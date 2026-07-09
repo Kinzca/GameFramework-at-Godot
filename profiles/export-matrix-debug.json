@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "1",
+  "entries": [
+    {
+      "id": "linux-debug",
+      "profile": "profiles/linux-debug.json",
+      "preset": "Linux Debug Preflight",
+      "artifact": "build/preflight/linux/GameFramework-at-Godot.x86_64",
+      "targetPlatform": "linux",
+      "runner": "ubuntu-latest",
+      "hostedCiRequired": true,
+      "artifactRequired": true,
+      "allowManualHandoff": false
+    },
+    {
+      "id": "windows-debug",
+      "profile": "profiles/windows-debug.json",
+      "preset": "Windows Debug Preflight",
+      "artifact": "build/preflight/windows/GameFramework-at-Godot.exe",
+      "targetPlatform": "windows",
+      "runner": "ubuntu-latest",
+      "hostedCiRequired": true,
+      "artifactRequired": true,
+      "allowManualHandoff": false
+    },
+    {
+      "id": "macos-debug",
+      "profile": "profiles/macos-debug.json",
+      "preset": "macOS Debug Preflight",
+      "artifact": "build/preflight/macos/GameFramework-at-Godot.zip",
+      "targetPlatform": "macos",
+      "runner": "ubuntu-latest",
+      "hostedCiRequired": true,
+      "artifactRequired": true,
+      "allowManualHandoff": false
+    },
+    {
+      "id": "android-debug",
+      "profile": "profiles/android-debug.json",
+      "preset": "Android Debug Preflight",
+      "artifact": "build/preflight/android/GameFramework-at-Godot.apk",
+      "targetPlatform": "android",
+      "runner": "ubuntu-latest",
+      "hostedCiRequired": true,
+      "artifactRequired": true,
+      "allowManualHandoff": false
+    },
+    {
+      "id": "ios-debug",
+      "profile": "profiles/ios-debug.json",
+      "preset": "iOS Debug Preflight",
+      "artifact": "build/preflight/ios/GameFramework-at-Godot.zip",
+      "targetPlatform": "ios",
+      "runner": "ubuntu-latest",
+      "hostedCiRequired": true,
+      "artifactRequired": false,
+      "allowManualHandoff": true
+    }
+  ]
+}

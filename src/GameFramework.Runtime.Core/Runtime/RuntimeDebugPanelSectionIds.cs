@@ -14,6 +14,9 @@ public static class RuntimeDebugPanelSectionIds
     /// <summary>Diagnostics and recent records section.</summary>
     public const string Diagnostics = "diagnostics";
 
+    /// <summary>Console-style recent diagnostics section.</summary>
+    public const string Console = "console";
+
     /// <summary>Service registry section.</summary>
     public const string Services = "services";
 
@@ -31,6 +34,12 @@ public static class RuntimeDebugPanelSectionIds
 
     /// <summary>Settings service section.</summary>
     public const string Settings = "settings";
+
+    /// <summary>Save service section.</summary>
+    public const string Save = "save";
+
+    /// <summary>Entity and actor lifecycle section.</summary>
+    public const string Entity = "entity";
 
     /// <summary>UI service section.</summary>
     public const string Ui = "ui";
@@ -50,6 +59,9 @@ public static class RuntimeDebugPanelSectionIds
     /// <summary>Timer service section.</summary>
     public const string Timer = "timer";
 
+    /// <summary>FPS, memory, and managed profiler summary section.</summary>
+    public const string Profiler = "profiler";
+
     /// <summary>Object pool service section.</summary>
     public const string Pool = "pool";
 
@@ -68,18 +80,22 @@ public static class RuntimeDebugPanelSectionIds
             Boot,
             Health,
             Diagnostics,
+            Console,
             Services,
             Procedure,
             Scene,
             Resource,
             Config,
             Settings,
+            Save,
+            Entity,
             Ui,
             Localization,
             Audio,
             Input,
             Camera,
             Timer,
+            Profiler,
             Pool,
             Version,
             Build,

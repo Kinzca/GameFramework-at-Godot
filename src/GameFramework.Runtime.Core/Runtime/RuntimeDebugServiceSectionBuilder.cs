@@ -13,13 +13,16 @@ public static class RuntimeDebugServiceSectionBuilder
             new RuntimeDebugModuleDescriptor(RuntimeDebugPanelSectionIds.Config, "Config", [typeof(IConfigService)]),
             new RuntimeDebugModuleDescriptor(RuntimeDebugPanelSectionIds.Resource, "Resource", [typeof(IResourceService)]),
             new RuntimeDebugModuleDescriptor(RuntimeDebugPanelSectionIds.Ui, "UI", [typeof(IUiService)]),
-            new RuntimeDebugModuleDescriptor(RuntimeDebugPanelSectionIds.Localization, "Localization", []),
+            new RuntimeDebugModuleDescriptor(RuntimeDebugPanelSectionIds.Localization, "Localization", [typeof(ILocalizationService)]),
             new RuntimeDebugModuleDescriptor(RuntimeDebugPanelSectionIds.Audio, "Audio", [typeof(IAudioService)]),
             new RuntimeDebugModuleDescriptor(RuntimeDebugPanelSectionIds.Input, "Input", [typeof(IInputService)]),
             new RuntimeDebugModuleDescriptor(RuntimeDebugPanelSectionIds.Camera, "Camera", [typeof(ICameraService)]),
             new RuntimeDebugModuleDescriptor(RuntimeDebugPanelSectionIds.Timer, "Timer", [typeof(ITimerService)]),
+            new RuntimeDebugModuleDescriptor(RuntimeDebugPanelSectionIds.Profiler, "Profiler", [typeof(IRuntimeProfilerService)]),
             new RuntimeDebugModuleDescriptor(RuntimeDebugPanelSectionIds.Pool, "Pool", [typeof(IObjectPoolService)]),
             new RuntimeDebugModuleDescriptor(RuntimeDebugPanelSectionIds.Settings, "Settings", [typeof(ISettingsService)]),
+            new RuntimeDebugModuleDescriptor(RuntimeDebugPanelSectionIds.Save, "Save", [typeof(ISaveService)]),
+            new RuntimeDebugModuleDescriptor(RuntimeDebugPanelSectionIds.Entity, "Entity", [typeof(IEntityService), typeof(IActorService)]),
             new RuntimeDebugModuleDescriptor(RuntimeDebugPanelSectionIds.Version, "Version", [typeof(IVersionService)]),
             new RuntimeDebugModuleDescriptor(RuntimeDebugPanelSectionIds.Build, "Build", []),
             new RuntimeDebugModuleDescriptor(
@@ -176,11 +179,15 @@ public static class RuntimeDebugServiceSectionBuilder
             RuntimeDebugPanelSectionIds.Scene => SceneStateValues(serviceRegistry, rowId),
             RuntimeDebugPanelSectionIds.Config => ConfigStateValues(serviceRegistry, rowId),
             RuntimeDebugPanelSectionIds.Settings => SettingsStateValues(serviceRegistry, rowId),
+            RuntimeDebugPanelSectionIds.Localization => LocalizationStateValues(serviceRegistry, rowId),
+            RuntimeDebugPanelSectionIds.Save => SaveStateValues(serviceRegistry, rowId),
+            RuntimeDebugPanelSectionIds.Entity => EntityStateValues(serviceRegistry, rowId),
             RuntimeDebugPanelSectionIds.Ui => UiStateValues(serviceRegistry, rowId),
             RuntimeDebugPanelSectionIds.Audio => AudioStateValues(serviceRegistry, rowId),
             RuntimeDebugPanelSectionIds.Input => InputStateValues(serviceRegistry, rowId),
             RuntimeDebugPanelSectionIds.Camera => CameraStateValues(serviceRegistry, rowId),
             RuntimeDebugPanelSectionIds.Timer => TimerStateValues(serviceRegistry, rowId),
+            RuntimeDebugPanelSectionIds.Profiler => ProfilerStateValues(serviceRegistry, rowId),
             RuntimeDebugPanelSectionIds.Pool => PoolStateValues(serviceRegistry, rowId),
             RuntimeDebugPanelSectionIds.Version => VersionStateValues(serviceRegistry, rowId),
             RuntimeDebugPanelSectionIds.Network => NetworkStateValues(serviceRegistry, rowId),
@@ -195,7 +202,7 @@ public static class RuntimeDebugServiceSectionBuilder
         return new RuntimeDebugPanelRow(
             rowId,
             $"{module.Title} State",
-            RuntimeDebugPanelStatus.Visible,
+            MapModuleStateStatus(module.SectionId, serviceRegistry),
             values,
             updatedAtUtc: capturedAtUtc);
     }
@@ -301,6 +308,84 @@ public static class RuntimeDebugServiceSectionBuilder
             StateValue(rowId, "value_count", "Value Count", snapshot.ValueCount.ToString(), RuntimeDebugPanelValueKind.Number),
             StateValue(rowId, "last_load_status", "Last Load", OptionalText(snapshot.LastLoadStatus?.ToString())),
             StateValue(rowId, "last_save_status", "Last Save", OptionalText(snapshot.LastSaveStatus?.ToString()))
+        ];
+    }
+
+    private static IReadOnlyList<RuntimeDebugPanelValue> LocalizationStateValues(
+        IServiceRegistry serviceRegistry,
+        string rowId)
+    {
+        if (!serviceRegistry.TryGet<ILocalizationService>(out var service))
+        {
+            return [];
+        }
+
+        var snapshot = service.GetHealthSnapshot();
+        return
+        [
+            StateValue(rowId, "ready", "Ready", FormatBool(snapshot.Ready), RuntimeDebugPanelValueKind.Boolean),
+            StateValue(rowId, "current_locale", "Current Locale", snapshot.CurrentLocaleId),
+            StateValue(rowId, "default_locale", "Default Locale", snapshot.DefaultLocaleId),
+            StateValue(rowId, "pseudo", "Pseudo", FormatBool(snapshot.IsPseudoLocalizationEnabled), RuntimeDebugPanelValueKind.Boolean),
+            StateValue(rowId, "supported_locale_count", "Supported Locales", snapshot.SupportedLocaleCount.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "text_entry_count", "Text Entries", snapshot.TextEntryCount.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "text_value_count", "Text Values", snapshot.TextValueCount.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "missing_text_count", "Missing Text", snapshot.MissingTextCount.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "last_locale_change", "Last Locale Change", OptionalText(snapshot.LastLocaleChangeStatus?.ToString()))
+        ];
+    }
+
+    private static IReadOnlyList<RuntimeDebugPanelValue> SaveStateValues(
+        IServiceRegistry serviceRegistry,
+        string rowId)
+    {
+        if (!serviceRegistry.TryGet<ISaveService>(out var service))
+        {
+            return [];
+        }
+
+        var snapshot = service.GetHealthSnapshot();
+        return
+        [
+            StateValue(rowId, "ready", "Ready", FormatBool(snapshot.Ready), RuntimeDebugPanelValueKind.Boolean),
+            StateValue(rowId, "uses_store", "Uses Store", FormatBool(snapshot.UsesPersistenceStore), RuntimeDebugPanelValueKind.Boolean),
+            StateValue(rowId, "provider_count", "Providers", snapshot.ProviderCount.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "known_slot_count", "Known Slots", snapshot.KnownSlotCount.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "last_list_status", "Last List", OptionalText(snapshot.LastListStatus?.ToString())),
+            StateValue(rowId, "last_write_status", "Last Write", OptionalText(snapshot.LastWriteStatus?.ToString())),
+            StateValue(rowId, "last_load_status", "Last Load", OptionalText(snapshot.LastLoadStatus?.ToString())),
+            StateValue(rowId, "last_delete_status", "Last Delete", OptionalText(snapshot.LastDeleteStatus?.ToString())),
+            StateValue(rowId, "last_error_code", "Last Error", OptionalText(snapshot.LastErrorCode))
+        ];
+    }
+
+    private static IReadOnlyList<RuntimeDebugPanelValue> EntityStateValues(
+        IServiceRegistry serviceRegistry,
+        string rowId)
+    {
+        if (!serviceRegistry.TryGet<IEntityService>(out var service))
+        {
+            return [];
+        }
+
+        var snapshot = service.GetHealthSnapshot();
+        var actorSnapshot = serviceRegistry.TryGet<IActorService>(out var actorService)
+            ? actorService.GetHealthSnapshot()
+            : null;
+        return
+        [
+            StateValue(rowId, "ready", "Ready", FormatBool(snapshot.Ready), RuntimeDebugPanelValueKind.Boolean),
+            StateValue(rowId, "active_count", "Active", snapshot.ActiveCount.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "recycled_count", "Recycled", snapshot.RecycledCount.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "destroyed_count", "Destroyed", snapshot.DestroyedCount.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "active_actor_count", "Active Actors", snapshot.ActiveActorCount.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "scene_count", "Scenes", snapshot.SceneCount.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "resource_binding_count", "Resource Bindings", snapshot.ResourceBindingCount.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "actor_ready", "Actor Ready", actorSnapshot is null ? "false" : FormatBool(actorSnapshot.Ready), RuntimeDebugPanelValueKind.Boolean),
+            StateValue(rowId, "last_spawn_status", "Last Spawn", OptionalText(snapshot.LastSpawnStatus?.ToString())),
+            StateValue(rowId, "last_release_status", "Last Release", OptionalText(snapshot.LastReleaseStatus?.ToString())),
+            StateValue(rowId, "last_bind_status", "Last Bind", OptionalText(snapshot.LastBindStatus?.ToString())),
+            StateValue(rowId, "last_error_code", "Last Error", OptionalText(snapshot.LastErrorCode))
         ];
     }
 
@@ -413,6 +498,35 @@ public static class RuntimeDebugServiceSectionBuilder
             StateValue(rowId, "rented_count", "Rented", snapshots.Sum(snapshot => snapshot.RentedCount).ToString(), RuntimeDebugPanelValueKind.Number),
             StateValue(rowId, "available_count", "Available", snapshots.Sum(snapshot => snapshot.AvailableCount).ToString(), RuntimeDebugPanelValueKind.Number),
             StateValue(rowId, "leak_candidates", "Leak Candidates", snapshots.Sum(snapshot => snapshot.LeakCandidateCount).ToString(), RuntimeDebugPanelValueKind.Number)
+        ];
+    }
+
+    private static IReadOnlyList<RuntimeDebugPanelValue> ProfilerStateValues(
+        IServiceRegistry serviceRegistry,
+        string rowId)
+    {
+        if (!serviceRegistry.TryGet<IRuntimeProfilerService>(out var service))
+        {
+            return [];
+        }
+
+        var snapshot = service.GetSnapshot();
+        return
+        [
+            StateValue(rowId, "ready", "Ready", FormatBool(snapshot.Ready), RuntimeDebugPanelValueKind.Boolean),
+            StateValue(rowId, "frame_count", "Frame Count", snapshot.FrameCount.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "current_fps", "Current FPS", FormatDecimal(snapshot.CurrentFps), RuntimeDebugPanelValueKind.Number),
+            StateValue(rowId, "average_fps", "Average FPS", FormatDecimal(snapshot.AverageFps), RuntimeDebugPanelValueKind.Number),
+            StateValue(rowId, "last_frame_ms", "Last Frame", FormatMilliseconds(snapshot.LastFrameMilliseconds), RuntimeDebugPanelValueKind.Duration),
+            StateValue(rowId, "minimum_frame_ms", "Min Frame", FormatMilliseconds(snapshot.MinimumFrameMilliseconds), RuntimeDebugPanelValueKind.Duration),
+            StateValue(rowId, "maximum_frame_ms", "Max Frame", FormatMilliseconds(snapshot.MaximumFrameMilliseconds), RuntimeDebugPanelValueKind.Duration),
+            StateValue(rowId, "managed_memory_mb", "Managed Memory MB", FormatMegabytes(snapshot.ManagedMemoryBytes), RuntimeDebugPanelValueKind.Number),
+            StateValue(rowId, "working_set_mb", "Working Set MB", FormatMegabytes(snapshot.WorkingSetBytes), RuntimeDebugPanelValueKind.Number),
+            StateValue(rowId, "gc_gen0", "GC Gen0", snapshot.Gen0Collections.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "gc_gen1", "GC Gen1", snapshot.Gen1Collections.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "gc_gen2", "GC Gen2", snapshot.Gen2Collections.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "thread_count", "Threads", snapshot.ThreadCount.ToString(), RuntimeDebugPanelValueKind.Count),
+            StateValue(rowId, "captured_at_utc", "Captured", snapshot.CapturedAtUtc.ToString("O"), RuntimeDebugPanelValueKind.Timestamp)
         ];
     }
 
@@ -553,6 +667,49 @@ public static class RuntimeDebugServiceSectionBuilder
         };
     }
 
+    private static RuntimeDebugPanelStatus MapModuleStateStatus(
+        string sectionId,
+        IServiceRegistry serviceRegistry)
+    {
+        if (sectionId == RuntimeDebugPanelSectionIds.Save &&
+            serviceRegistry.TryGet<ISaveService>(out var saveService))
+        {
+            var snapshot = saveService.GetHealthSnapshot();
+            return !snapshot.Ready ||
+                IsSaveIssue(snapshot.LastWriteStatus) ||
+                IsSaveIssue(snapshot.LastLoadStatus) ||
+                IsSaveIssue(snapshot.LastDeleteStatus)
+                    ? RuntimeDebugPanelStatus.Degraded
+                    : RuntimeDebugPanelStatus.Visible;
+        }
+
+        if (sectionId == RuntimeDebugPanelSectionIds.Entity &&
+            serviceRegistry.TryGet<IEntityService>(out var entityService))
+        {
+            var snapshot = entityService.GetHealthSnapshot();
+            return !snapshot.Ready ||
+                IsEntityIssue(snapshot.LastSpawnStatus) ||
+                IsEntityIssue(snapshot.LastReleaseStatus) ||
+                IsEntityIssue(snapshot.LastBindStatus)
+                    ? RuntimeDebugPanelStatus.Degraded
+                    : RuntimeDebugPanelStatus.Visible;
+        }
+
+        return RuntimeDebugPanelStatus.Visible;
+    }
+
+    private static bool IsSaveIssue(SaveOperationStatus? status)
+    {
+        return status is SaveOperationStatus.ProviderFailed
+            or SaveOperationStatus.StoreFailed
+            or SaveOperationStatus.Partial;
+    }
+
+    private static bool IsEntityIssue(EntityCommandStatus? status)
+    {
+        return status.HasValue && status.Value != EntityCommandStatus.Succeeded;
+    }
+
     private static RuntimeDebugPanelValue StateValue(
         string rowId,
         string suffix,
@@ -598,6 +755,23 @@ public static class RuntimeDebugServiceSectionBuilder
     private static string FormatBool(bool value)
     {
         return value ? "true" : "false";
+    }
+
+    private static string FormatDecimal(double value)
+    {
+        return double.IsFinite(value)
+            ? value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+            : "0";
+    }
+
+    private static string FormatMilliseconds(double value)
+    {
+        return FormatDecimal(value) + " ms";
+    }
+
+    private static string FormatMegabytes(long bytes)
+    {
+        return (Math.Max(0L, bytes) / 1024d / 1024d).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private static int ModuleContractIndex(RuntimeDebugModuleDescriptor module, Type serviceType)

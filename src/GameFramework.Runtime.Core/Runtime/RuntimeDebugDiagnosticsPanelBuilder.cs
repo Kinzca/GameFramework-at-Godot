@@ -34,7 +34,8 @@ public static class RuntimeDebugDiagnosticsPanelBuilder
             [
                 BuildBootSection(runtimeSnapshot, captured),
                 BuildHealthSection(healthReport, captured),
-                BuildDiagnosticsSection(recentDiagnostics, healthReport.BlockingDiagnostics, captured)
+                BuildDiagnosticsSection(recentDiagnostics, healthReport.BlockingDiagnostics, captured),
+                BuildConsoleSection(recentDiagnostics, captured)
             ],
             "gf-debug.diagnostics");
     }
@@ -356,6 +357,134 @@ public static class RuntimeDebugDiagnosticsPanelBuilder
             capturedAtUtc);
     }
 
+    private static RuntimeDebugPanelSection BuildConsoleSection(
+        IReadOnlyList<FrameworkDiagnosticRecord> recentDiagnostics,
+        DateTimeOffset capturedAtUtc)
+    {
+        var warningCount = recentDiagnostics.Count(record => record.Severity == FrameworkDiagnosticSeverity.Warning);
+        var errorCount = recentDiagnostics.Count(record => record.Severity is FrameworkDiagnosticSeverity.Error or FrameworkDiagnosticSeverity.Critical);
+        var lastRecord = recentDiagnostics.LastOrDefault();
+        var rows = new List<RuntimeDebugPanelRow>
+        {
+            new(
+                "console.summary",
+                "Console Summary",
+                MapConsoleStatus(recentDiagnostics),
+                [
+                    RuntimeDebugPanelValue.Plain(
+                        "console.entry_count",
+                        "Entries",
+                        recentDiagnostics.Count.ToString(),
+                        RuntimeDebugPanelValueKind.Count),
+                    RuntimeDebugPanelValue.Plain(
+                        "console.warning_count",
+                        "Warnings",
+                        warningCount.ToString(),
+                        RuntimeDebugPanelValueKind.Count),
+                    RuntimeDebugPanelValue.Plain(
+                        "console.error_count",
+                        "Errors",
+                        errorCount.ToString(),
+                        RuntimeDebugPanelValueKind.Count),
+                    SafeTextValue(
+                        "console.last_code",
+                        "Last Code",
+                        lastRecord?.Code ?? "none",
+                        RuntimeDebugPanelValueKind.Text),
+                    RuntimeDebugPanelValue.Plain(
+                        "console.captured_at_utc",
+                        "Captured",
+                        capturedAtUtc.ToString("O"),
+                        RuntimeDebugPanelValueKind.Timestamp)
+                ],
+                updatedAtUtc: capturedAtUtc)
+        };
+
+        if (recentDiagnostics.Count == 0)
+        {
+            rows.Add(new RuntimeDebugPanelRow(
+                "console.empty",
+                "Console",
+                RuntimeDebugPanelStatus.Visible,
+                [
+                    RuntimeDebugPanelValue.Plain(
+                        "console.empty.status",
+                        "Status",
+                        "No recent diagnostics.",
+                        RuntimeDebugPanelValueKind.Status)
+                ],
+                updatedAtUtc: capturedAtUtc));
+        }
+        else
+        {
+            for (var index = 0; index < recentDiagnostics.Count; index++)
+            {
+                rows.Add(BuildConsoleRow(recentDiagnostics[index], index, capturedAtUtc));
+            }
+        }
+
+        return new RuntimeDebugPanelSection(
+            RuntimeDebugPanelSectionIds.Console,
+            "Console",
+            MapConsoleStatus(recentDiagnostics),
+            rows,
+            [
+                new RuntimeDebugPanelAction(
+                    "console.inspect_diagnostics",
+                    "Inspect diagnostics",
+                    "Open the read-only diagnostics section for the structured version of these console records.",
+                    RuntimeDebugPanelActionKind.Inspect,
+                    RuntimeDebugPanelSectionIds.Diagnostics)
+            ],
+            $"{recentDiagnostics.Count} recent diagnostic record(s) mirrored as console output.",
+            capturedAtUtc);
+    }
+
+    private static RuntimeDebugPanelRow BuildConsoleRow(
+        FrameworkDiagnosticRecord record,
+        int index,
+        DateTimeOffset fallbackTimestampUtc)
+    {
+        var rowId = $"console.entry.{index + 1}";
+        return new RuntimeDebugPanelRow(
+            rowId,
+            SafeDisplayText(record.Code, "Console Entry"),
+            MapDiagnosticSeverity(record.Severity, record.BlocksBoot),
+            [
+                SafeTextValue(
+                    $"{rowId}.code",
+                    "Code",
+                    record.Code,
+                    RuntimeDebugPanelValueKind.Text),
+                RuntimeDebugPanelValue.Plain(
+                    $"{rowId}.severity",
+                    "Severity",
+                    record.Severity.ToString(),
+                    RuntimeDebugPanelValueKind.Status),
+                SafeTextValue(
+                    $"{rowId}.system",
+                    "System",
+                    record.SystemId,
+                    RuntimeDebugPanelValueKind.Text),
+                SafeTextValue(
+                    $"{rowId}.message",
+                    "Message",
+                    record.Message,
+                    RuntimeDebugPanelValueKind.Text),
+                RuntimeDebugPanelValue.Plain(
+                    $"{rowId}.blocks_boot",
+                    "Blocks Boot",
+                    FormatBoolean(record.BlocksBoot),
+                    RuntimeDebugPanelValueKind.Boolean),
+                RuntimeDebugPanelValue.Plain(
+                    $"{rowId}.timestamp_utc",
+                    "Timestamp",
+                    (record.TimestampUtc == default ? fallbackTimestampUtc : record.TimestampUtc).ToString("O"),
+                    RuntimeDebugPanelValueKind.Timestamp)
+            ],
+            updatedAtUtc: record.TimestampUtc == default ? fallbackTimestampUtc : record.TimestampUtc);
+    }
+
     private static RuntimeDebugPanelRow BuildDiagnosticRow(
         FrameworkDiagnosticRecord record,
         string prefix,
@@ -539,6 +668,23 @@ public static class RuntimeDebugDiagnosticsPanelBuilder
         return severity == FrameworkDiagnosticSeverity.Warning
             ? RuntimeDebugPanelStatus.Degraded
             : RuntimeDebugPanelStatus.Visible;
+    }
+
+    private static RuntimeDebugPanelStatus MapConsoleStatus(
+        IReadOnlyList<FrameworkDiagnosticRecord> recentDiagnostics)
+    {
+        if (recentDiagnostics.Any(record => record.BlocksBoot ||
+                                            record.Severity is FrameworkDiagnosticSeverity.Error or FrameworkDiagnosticSeverity.Critical))
+        {
+            return RuntimeDebugPanelStatus.Failed;
+        }
+
+        if (recentDiagnostics.Any(record => record.Severity == FrameworkDiagnosticSeverity.Warning))
+        {
+            return RuntimeDebugPanelStatus.Degraded;
+        }
+
+        return RuntimeDebugPanelStatus.Visible;
     }
 
     private static string JoinDiagnosticCodes(IReadOnlyList<FrameworkDiagnosticRecord> records)

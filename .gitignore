@@ -38,6 +38,8 @@ coverage/
 # CI-local GF-BUILD matrix artifacts
 /addons/game_framework/generated/version/ci-*.json
 /addons/game_framework/generated/resource/ci-*.json
+/addons/game_framework/generated/version/stage4-*.json
+/addons/game_framework/generated/resource/stage4-*.json
 
 # Local framework/tool installs and caches
 /tools/

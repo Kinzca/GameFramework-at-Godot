@@ -448,7 +448,8 @@ public partial class GameFrameworkManagerDock : Control
 
         try
         {
-            EditorInterface.Singleton.SetPluginEnabled(addon.PluginName, true);
+            var editorInterface = Engine.GetSingleton("EditorInterface");
+            editorInterface.Call("set_plugin_enabled", addon.PluginName, true);
             ProjectSettings.Save();
         }
         catch (Exception ex)

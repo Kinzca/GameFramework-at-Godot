@@ -32,6 +32,12 @@ public sealed class BuildCliCommandResult
     /// <summary>Repository-relative resource manifest path used by the command.</summary>
     public string ResourceManifestPath { get; init; } = string.Empty;
 
+    /// <summary>Repository-relative exported artifact path used by real export commands.</summary>
+    public string ExportedArtifactPath { get; init; } = string.Empty;
+
+    /// <summary>Repository-relative export matrix path used by matrix commands.</summary>
+    public string ExportMatrixPath { get; init; } = string.Empty;
+
     /// <summary>Repository-relative evidence path written by the command.</summary>
     public string EvidencePath { get; init; } = string.Empty;
 

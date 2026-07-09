@@ -108,9 +108,11 @@ public sealed class AiFrameworkService
             ? File.ReadAllLines(ignorePath).ToList()
             : [];
         var existing = new HashSet<string>(
-            existingLines.Select(line => line.Trim()).Where(line => line.Length > 0 && !line.StartsWith('#')),
+            existingLines
+                .Select(line => NormalizeIgnorePattern(line))
+                .Where(line => line.Length > 0 && !line.StartsWith('#')),
             StringComparer.Ordinal);
-        var missing = NormalizeGeneratedPaths(config).Where(pattern => !existing.Contains(pattern)).ToList();
+        var missing = NormalizeGeneratedPaths(config).Where(pattern => !existing.Contains(NormalizeIgnorePattern(pattern))).ToList();
 
         if (missing.Count == 0)
         {
@@ -349,11 +351,13 @@ public sealed class AiFrameworkService
         var ignorePath = Path.Combine(projectRoot, ".gitignore");
         var existing = File.Exists(ignorePath)
             ? new HashSet<string>(
-                File.ReadAllLines(ignorePath).Select(line => line.Trim()).Where(line => line.Length > 0 && !line.StartsWith('#')),
+                File.ReadAllLines(ignorePath)
+                    .Select(line => NormalizeIgnorePattern(line))
+                    .Where(line => line.Length > 0 && !line.StartsWith('#')),
                 StringComparer.Ordinal)
             : [];
 
-        return NormalizeGeneratedPaths(config).Where(pattern => !existing.Contains(pattern));
+        return NormalizeGeneratedPaths(config).Where(pattern => !existing.Contains(NormalizeIgnorePattern(pattern)));
     }
 
     private static IEnumerable<string> NormalizeGeneratedPaths(AiFrameworkConfig config)
@@ -362,6 +366,22 @@ public sealed class AiFrameworkService
             .Select(path => path.Replace('\\', '/').Trim())
             .Where(path => path.Length > 0)
             .Distinct(StringComparer.Ordinal);
+    }
+
+    private static string NormalizeIgnorePattern(string pattern)
+    {
+        var normalized = pattern.Replace('\\', '/').Trim();
+        while (normalized.StartsWith("./", StringComparison.Ordinal))
+        {
+            normalized = normalized[2..];
+        }
+
+        while (normalized.StartsWith("/", StringComparison.Ordinal))
+        {
+            normalized = normalized[1..];
+        }
+
+        return normalized;
     }
 
     private static void Require(string value, string sourceName, string field)

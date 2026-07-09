@@ -16,6 +16,7 @@
     <Compile Include="../integration/core/RuntimeDebugDiagnosticsPanelTests.cs" Link="Integration/Core/RuntimeDebugDiagnosticsPanelTests.cs" />
     <Compile Include="../integration/core/RuntimeDebugServiceSectionTests.cs" Link="Integration/Core/RuntimeDebugServiceSectionTests.cs" />
     <Compile Include="../integration/core/RuntimeDebugProjectDefaultPanelAdapterTests.cs" Link="Integration/Core/RuntimeDebugProjectDefaultPanelAdapterTests.cs" />
+    <Compile Include="../integration/core/RuntimeDebugProductionObservabilityTests.cs" Link="Integration/Core/RuntimeDebugProductionObservabilityTests.cs" />
     <Compile Include="../integration/core/GameFrameworkRootServiceRegistryTests.cs" Link="Integration/Core/GameFrameworkRootServiceRegistryTests.cs" />
     <Compile Include="../integration/core/GameFrameworkRootBootTests.cs" Link="Integration/Core/GameFrameworkRootBootTests.cs" />
     <Compile Include="../integration/core/CoreEventBusIntegrationTests.cs" Link="Integration/Core/CoreEventBusIntegrationTests.cs" />
@@ -70,6 +71,10 @@
     <Compile Include="../integration/core/FairyGuiTemplateUiFormFlowTests.cs" Link="Integration/Core/FairyGuiTemplateUiFormFlowTests.cs" />
     <Compile Include="../integration/core/FairyGuiUiFormDefaultFlowIntegrationTests.cs" Link="Integration/Core/FairyGuiUiFormDefaultFlowIntegrationTests.cs" />
     <Compile Include="../integration/core/CoreSettingsIntegrationTests.cs" Link="Integration/Core/CoreSettingsIntegrationTests.cs" />
+    <Compile Include="../integration/core/CoreLocalizationSaveIntegrationTests.cs" Link="Integration/Core/CoreLocalizationSaveIntegrationTests.cs" />
+    <Compile Include="../integration/core/SaveServiceUserDataFileStoreTests.cs" Link="Integration/Core/SaveServiceUserDataFileStoreTests.cs" />
+    <Compile Include="../integration/core/CoreEntityActorIntegrationTests.cs" Link="Integration/Core/CoreEntityActorIntegrationTests.cs" />
+    <Compile Include="../integration/core/EntityRuntimeAdapterPackedSceneTests.cs" Link="Integration/Core/EntityRuntimeAdapterPackedSceneTests.cs" />
     <Compile Include="../integration/core/SettingsLocalJsonTests.cs" Link="Integration/Core/SettingsLocalJsonTests.cs" />
     <Compile Include="../integration/tools/CoreValidateCliTests.cs" Link="Integration/Tools/CoreValidateCliTests.cs" />
     <Compile Include="../integration/tools/GameFrameworkManagerCoreValidationPanelTests.cs" Link="Integration/Tools/GameFrameworkManagerCoreValidationPanelTests.cs" />
@@ -105,6 +110,8 @@
     <Compile Include="../integration/tools/BuildExportBoundaryTests.cs" Link="Integration/Tools/BuildExportBoundaryTests.cs" />
     <Compile Include="../integration/tools/BuildCliCommandTests.cs" Link="Integration/Tools/BuildCliCommandTests.cs" />
     <Compile Include="../integration/tools/BuildReleaseEvidenceTests.cs" Link="Integration/Tools/BuildReleaseEvidenceTests.cs" />
+    <Compile Include="../integration/tools/BuildRealExportArtifactTests.cs" Link="Integration/Tools/BuildRealExportArtifactTests.cs" />
+    <Compile Include="../integration/tools/BuildRealExportArtifactCiClosureTests.cs" Link="Integration/Tools/BuildRealExportArtifactCiClosureTests.cs" />
     <Compile Include="../integration/tools/FairyGuiRuntimeFlowEvidenceTests.cs" Link="Integration/Tools/FairyGuiRuntimeFlowEvidenceTests.cs" />
     <Compile Include="../integration/tools/FairyGuiGodotSourceDecisionTests.cs" Link="Integration/Tools/FairyGuiGodotSourceDecisionTests.cs" />
     <Compile Include="../integration/tools/FairyGuiAddonLayoutTests.cs" Link="Integration/Tools/FairyGuiAddonLayoutTests.cs" />

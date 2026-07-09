@@ -15,6 +15,11 @@ public sealed class FrameworkRootRuntime
     private readonly ISceneService _sceneService;
     private readonly IConfigService _configService;
     private readonly ISettingsService _settingsService;
+    private readonly ILocalizationService _localizationService;
+    private readonly ISaveService _saveService;
+    private IEntityRuntimeAdapter _entityRuntimeAdapter;
+    private readonly IEntityService _entityService;
+    private readonly IActorService _actorService;
     private readonly IVersionService _versionService;
     private IResourceLoadAdapter _resourceLoadAdapter;
     private IResourceService _resourceService;
@@ -28,6 +33,7 @@ public sealed class FrameworkRootRuntime
     private readonly INetworkHealthService _networkHealthService;
     private ICameraService _cameraService;
     private ITimerService _timerService;
+    private readonly IRuntimeProfilerService _runtimeProfilerService;
     private IObjectPoolService _objectPoolService;
     private bool _timerTicksEnabled;
     private readonly IProcedureService _procedureService;
@@ -53,6 +59,11 @@ public sealed class FrameworkRootRuntime
     public FrameworkRootRuntime(
         IFrameworkContext context,
         ISettingsService? settingsService = null,
+        ILocalizationService? localizationService = null,
+        ISaveService? saveService = null,
+        IEntityService? entityService = null,
+        IActorService? actorService = null,
+        IEntityRuntimeAdapter? entityRuntimeAdapter = null,
         Func<IProcedureService, FrameworkExtensionRegistrationResult?>? configureStartupProcedures = null,
         IEnumerable<IFrameworkStartupExtension>? startupExtensions = null,
         IConfigService? configService = null,
@@ -69,7 +80,8 @@ public sealed class FrameworkRootRuntime
         INetworkHealthService? networkHealthService = null,
         ICameraService? cameraService = null,
         ITimerService? timerService = null,
-        IObjectPoolService? objectPoolService = null)
+        IObjectPoolService? objectPoolService = null,
+        IRuntimeProfilerService? runtimeProfilerService = null)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -84,6 +96,11 @@ public sealed class FrameworkRootRuntime
         _sceneService = new SceneService();
         _configService = configService ?? CreateDefaultConfigService();
         _settingsService = settingsService ?? new SettingsService();
+        _localizationService = localizationService ?? new LocalizationService();
+        _saveService = saveService ?? new SaveService();
+        _entityRuntimeAdapter = entityRuntimeAdapter ?? new InMemoryEntityRuntimeAdapter();
+        _entityService = entityService ?? new EntityService();
+        _actorService = actorService ?? new ActorService();
         _versionService = versionService ?? CreateDefaultVersionService();
         _resourceLoadAdapter = resourceLoadAdapter ?? new LocalResourceLoadAdapter();
         _resourceService = resourceService ?? new ResourceService(ResourceCatalog.CreateDefault());
@@ -97,6 +114,7 @@ public sealed class FrameworkRootRuntime
         _networkHealthService = networkHealthService ?? new NetworkHealthService();
         _cameraService = cameraService ?? new FallbackCameraService();
         _timerService = timerService ?? new TimerService();
+        _runtimeProfilerService = runtimeProfilerService ?? new RuntimeProfilerService();
         _objectPoolService = objectPoolService ?? new FallbackObjectPoolService();
         _procedureService = new ProcedureService();
         _configureStartupProcedures = configureStartupProcedures;
@@ -141,7 +159,8 @@ public sealed class FrameworkRootRuntime
         IRealtimeConnectionService? realtimeConnectionService = null,
         ICameraService? cameraService = null,
         ITimerService? timerService = null,
-        IObjectPoolService? objectPoolService = null)
+        IObjectPoolService? objectPoolService = null,
+        IEntityRuntimeAdapter? entityRuntimeAdapter = null)
     {
         if (BootState != FrameworkBootState.NotBooted)
         {
@@ -207,6 +226,11 @@ public sealed class FrameworkRootRuntime
         {
             _objectPoolService = objectPoolService;
         }
+
+        if (entityRuntimeAdapter is not null)
+        {
+            _entityRuntimeAdapter = entityRuntimeAdapter;
+        }
     }
 
     /// <summary>Runs optional startup-extension drivers after Core boot.</summary>
@@ -250,6 +274,7 @@ public sealed class FrameworkRootRuntime
             return;
         }
 
+        _runtimeProfilerService.RecordFrame(delta);
         await _timerService.TickAsync(FrameworkClock.RealtimeUnscaled, delta, cancellationToken).ConfigureAwait(false);
         await _timerService.TickAsync(FrameworkClock.GameplayScaled, delta, cancellationToken).ConfigureAwait(false);
     }
@@ -287,6 +312,8 @@ public sealed class FrameworkRootRuntime
         RegisterOptionalCoreService<ISceneService>(_sceneService);
         RegisterRequiredCoreService<IConfigService>(_configService);
         RegisterRequiredCoreService<ISettingsService>(_settingsService);
+        RegisterRequiredCoreService<ILocalizationService>(_localizationService);
+        RegisterRequiredCoreService<ISaveService>(_saveService);
         RegisterRequiredCoreService<IVersionService>(_versionService);
         RegisterOptionalCoreAdapterSlot<INetworkRequestService>(_networkRequestService);
         RegisterOptionalCoreAdapterSlot<IDownloadService>(_downloadService);
@@ -297,7 +324,11 @@ public sealed class FrameworkRootRuntime
         RegisterOptionalCoreAdapterSlot<IInputService>(_inputService);
         RegisterOptionalCoreAdapterSlot<ICameraService>(_cameraService);
         RegisterOptionalCoreAdapterSlot<ITimerService>(_timerService);
+        RegisterRequiredCoreService<IRuntimeProfilerService>(_runtimeProfilerService);
         RegisterOptionalCoreAdapterSlot<IObjectPoolService>(_objectPoolService);
+        RegisterOptionalCoreAdapterSlot<IEntityRuntimeAdapter>(_entityRuntimeAdapter);
+        RegisterRequiredCoreService<IEntityService>(_entityService);
+        RegisterRequiredCoreService<IActorService>(_actorService);
         if (_sceneTransitionAdapter is not null)
         {
             RegisterOptionalCoreAdapterSlot<ISceneTransitionAdapter>(_sceneTransitionAdapter);

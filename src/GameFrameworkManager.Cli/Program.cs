@@ -219,10 +219,12 @@ static BuildCliCommandRequest CreateBuildRequest(string projectRoot, string comm
     var buildInfoOutputPath = BuildInfoGenerationOptions.DefaultOutputPath;
     var resourceManifestOutputPath = ResourceManifestGenerationOptions.DefaultOutputPath;
     var exportPresetsPath = "export_presets.cfg";
+    var exportPresetName = string.Empty;
+    var exportMatrixPath = string.Empty;
     var frameworkVersion = "0.1.0-dev";
     var configBuildId = "local-config-placeholder";
     string? buildId = null;
-    var dryRun = true;
+    var dryRun = !command.Equals("gf-build-export", StringComparison.OrdinalIgnoreCase);
     var exportedArtifactPath = string.Empty;
     var allowReleaseAuthoritative = false;
     var godotBin = Environment.GetEnvironmentVariable("GODOT_BIN") ?? string.Empty;
@@ -249,6 +251,12 @@ static BuildCliCommandRequest CreateBuildRequest(string projectRoot, string comm
             case "--export-presets":
                 exportPresetsPath = RequireBuildOptionValue(commandArgs, ref index, arg);
                 break;
+            case "--preset":
+                exportPresetName = RequireBuildOptionValue(commandArgs, ref index, arg);
+                break;
+            case "--matrix":
+                exportMatrixPath = RequireBuildOptionValue(commandArgs, ref index, arg);
+                break;
             case "--framework-version":
                 frameworkVersion = RequireBuildOptionValue(commandArgs, ref index, arg);
                 break;
@@ -265,6 +273,7 @@ static BuildCliCommandRequest CreateBuildRequest(string projectRoot, string comm
                 dryRun = true;
                 break;
             case "--export-artifact":
+            case "--artifact":
                 dryRun = false;
                 exportedArtifactPath = RequireBuildOptionValue(commandArgs, ref index, arg);
                 break;
@@ -294,6 +303,8 @@ static BuildCliCommandRequest CreateBuildRequest(string projectRoot, string comm
         BuildInfoOutputPath = buildInfoOutputPath,
         ResourceManifestOutputPath = resourceManifestOutputPath,
         ExportPresetsPath = exportPresetsPath,
+        ExportPresetName = exportPresetName,
+        ExportMatrixPath = exportMatrixPath,
         FrameworkVersion = frameworkVersion,
         ConfigBuildId = configBuildId,
         BuildId = buildId,
@@ -301,11 +312,79 @@ static BuildCliCommandRequest CreateBuildRequest(string projectRoot, string comm
         DryRun = dryRun,
         ExportedArtifactPath = exportedArtifactPath,
         Godot = ProbeGodotAvailability(godotBin),
+        DotNet = ProbeDotNetAvailability(),
         ApprovedPlatformSdkPackages = approvedPlatformSdkPackages,
         SigningContext = signingContext,
         DiagnosticContext = diagnosticContext,
         ArgumentLabels = commandArgs.Select(BuildProfileValidator.SanitizeDiagnosticValue).ToArray()
     };
+}
+
+static BuildToolAvailability ProbeDotNetAvailability()
+{
+    try
+    {
+        using var process = new Process
+        {
+            StartInfo = new ProcessStartInfo
+            {
+                FileName = "dotnet",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            }
+        };
+        process.StartInfo.ArgumentList.Add("--version");
+        if (!process.Start())
+        {
+            return BuildToolAvailability.Missing(
+                "dotnet",
+                "8.0",
+                ".NET version probe could not be started.",
+                "dotnet");
+        }
+
+        var stdoutTask = process.StandardOutput.ReadToEndAsync();
+        var stderrTask = process.StandardError.ReadToEndAsync();
+        if (!process.WaitForExit(5000))
+        {
+            process.Kill(entireProcessTree: true);
+            return BuildToolAvailability.Missing(
+                "dotnet",
+                "8.0",
+                ".NET version probe timed out.",
+                "dotnet");
+        }
+
+        process.WaitForExit();
+        var actualVersion = (stdoutTask.GetAwaiter().GetResult() + " " + stderrTask.GetAwaiter().GetResult()).Trim();
+        if (process.ExitCode != 0)
+        {
+            return BuildToolAvailability.Missing(
+                "dotnet",
+                "8.0",
+                ".NET version probe exited with a non-zero code.",
+                "dotnet");
+        }
+
+        return actualVersion.StartsWith("8.", StringComparison.Ordinal)
+            ? BuildToolAvailability.Available("dotnet", "8.0", actualVersion, "dotnet")
+            : BuildToolAvailability.VersionMismatch(
+                "dotnet",
+                "8.0",
+                actualVersion,
+                ".NET SDK version does not match the pinned 8.0 baseline.",
+                "dotnet");
+    }
+    catch (Exception ex) when (ex is not OperationCanceledException)
+    {
+        return BuildToolAvailability.Missing(
+            "dotnet",
+            "8.0",
+            ".NET version probe failed: " + ex.GetType().Name,
+            "dotnet");
+    }
 }
 
 static BuildToolAvailability ProbeGodotAvailability(string executablePath)

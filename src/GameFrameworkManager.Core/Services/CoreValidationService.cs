@@ -916,7 +916,8 @@ public sealed class CoreValidationService
             string fileName,
             IReadOnlyList<string> arguments,
             string workingDirectory,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            bool redirectOutput = true)
         {
             throw new NotSupportedException("Core validation only reads local AI tooling status and must not run processes.");
         }

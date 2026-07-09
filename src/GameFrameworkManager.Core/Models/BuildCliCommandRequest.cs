@@ -26,6 +26,12 @@ public sealed class BuildCliCommandRequest
     /// <summary>Repository-relative Godot export presets path.</summary>
     public string ExportPresetsPath { get; init; } = "export_presets.cfg";
 
+    /// <summary>Godot export preset name used by real export commands.</summary>
+    public string ExportPresetName { get; init; } = string.Empty;
+
+    /// <summary>Repository-relative export matrix path used by batch export commands.</summary>
+    public string ExportMatrixPath { get; init; } = string.Empty;
+
     /// <summary>Framework version stamped into generated build metadata.</summary>
     public string FrameworkVersion { get; init; } = "0.1.0-dev";
 

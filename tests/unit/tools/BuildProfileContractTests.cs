@@ -285,22 +285,26 @@ internal static class BuildProfileContractTests
             "android",
             "ios"
         };
-        var profileFiles = Directory.GetFiles(profilesRoot, "*-debug.json", SearchOption.TopDirectoryOnly)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
-        TestAssert.Equal(expectedTargets.Count, profileFiles.Length);
-
         var parser = new BuildProfileSchemaParser();
-        var actualTargets = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var profileFile in profileFiles)
+        var profiles = new List<(string RelativePath, BuildProfile Profile, BuildProfileValidationStatus Status, bool Succeeded)>();
+        foreach (var profileFile in Directory.GetFiles(profilesRoot, "*-debug.json", SearchOption.TopDirectoryOnly).Order(StringComparer.Ordinal))
         {
-            var relativePath = Path.GetRelativePath(root, profileFile).Replace(Path.DirectorySeparatorChar, '/');
             var result = parser.ParseJson(File.ReadAllText(profileFile));
+            if (result.Profile is not null &&
+                result.Profile.ProfileId.EndsWith("-debug", StringComparison.Ordinal) &&
+                !string.IsNullOrWhiteSpace(result.Profile.TargetPlatform))
+            {
+                profiles.Add((Path.GetRelativePath(root, profileFile).Replace(Path.DirectorySeparatorChar, '/'), result.Profile, result.Report.Status, result.Succeeded));
+            }
+        }
 
-            TestAssert.True(result.Succeeded, "Committed debug profile should be schema-valid: " + relativePath);
-            TestAssert.Equal(BuildProfileValidationStatus.Valid, result.Report.Status);
-            TestAssert.True(result.Profile is not null, "Committed debug profile should parse: " + relativePath);
-            var profile = result.Profile!;
+        TestAssert.Equal(expectedTargets.Count, profiles.Count);
+
+        var actualTargets = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (relativePath, profile, status, succeeded) in profiles)
+        {
+            TestAssert.True(succeeded, "Committed debug profile should be schema-valid: " + relativePath);
+            TestAssert.Equal(BuildProfileValidationStatus.Valid, status);
             TestAssert.True(profile.ProfileId.EndsWith("-debug", StringComparison.Ordinal), "Debug profile id should end with -debug: " + relativePath);
             TestAssert.Equal("dev", profile.Channel);
             TestAssert.Equal("local", profile.Environment);
