@@ -4,5 +4,5 @@
     <component id="g6564" name="learnButton.xml" path="/" exported="true"/>
     <component id="qrio0" name="framework_home_main.xml" path="/" exported="true"/>
   </resources>
-  <publish name="" path="/Users/chengyibo/Documents/XZQ/GameFramework-at-Godot/addons/game_framework/fairygui/FrameworkHome" packageCount="2"/>
+  <publish name="" path="" packageCount="2"/>
 </packageDescription>

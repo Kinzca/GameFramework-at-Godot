@@ -8,5 +8,5 @@
     <component id="hesp5" name="MainContent.xml" path="/" exported="true"/>
     <component id="hesp6" name="rightInfo.xml" path="/" exported="true"/>
   </resources>
-  <publish name="" path="/Users/chengyibo/Documents/XZQ/GameFramework-at-Godot/addons/game_framework/fairygui/FrameworkGuide" packageCount="2"/>
+  <publish name="" path="" packageCount="2"/>
 </packageDescription>

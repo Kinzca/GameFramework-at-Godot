@@ -188,6 +188,83 @@ internal static class LubanDefaultStartupConfigGenerationTests
         RequireContains(evidence, "No `IConfigService`, GF-RESOURCE, Loading UI adapter, FairyGUI, or runtime table access service was implemented in Story 003.", "Evidence should keep runtime bridge out of Story 003.");
     }
 
+    public static void GameFrameworkPanelExposesLubanGenerationWorkbench()
+    {
+        var plugin = ReadRepositoryFile("addons/game_framework_manager/plugin.gd");
+
+        RequireContains(plugin, "const BUILD_EXPORT_TAB_NAME = \"Build Export Preflight\"", "Build/Export internal tab id should avoid NodePath separators.");
+        RequireContains(plugin, "const LUBAN_TAB_NAME = \"Luban Config\"", "Luban internal tab id should avoid NodePath separators.");
+        RequireContains(plugin, "{\"type\": \"group\", \"title\": \"Data Pipeline\"}", "Luban should live under Data Pipeline, not Add-ons.");
+        RequireContains(plugin, "\"label\": \"Luban / Config\"", "Navigation should keep the user-facing Luban / Config label in English.");
+        RejectContains(plugin, "const LUBAN_TAB_NAME = \"Luban / Config\"", "Internal tab names must not contain slash separators.");
+        RejectContains(plugin, "const BUILD_EXPORT_TAB_NAME = \"Build/Export Preflight\"", "Internal tab names must not contain slash separators.");
+        RequireContains(plugin, "\"Generate Tables\"", "Panel should expose the primary one-click conversion action.");
+        RequireContains(plugin, "Luban/gen_client_bin.sh", "Panel should expose the macOS/Linux generation script.");
+        RequireContains(plugin, "Luban\\\\gen_client_bin.bat", "Panel should expose the Windows generation script.");
+        RequireContains(plugin, "_run_luban_generate", "Panel should route confirmed generation through a dedicated handler.");
+        RequireContains(plugin, "_run_luban_print_paths", "Panel should support a non-mutating path dry run.");
+        RequireContains(plugin, "_collect_project_files", "Panel should dynamically scan source and generated files.");
+        RequireContains(plugin, "_luban_runtime_table_definitions", "Panel should compare generated outputs with runtime declarations.");
+        RequireContains(plugin, "_luban_loader_table_definitions", "Panel should compare generated outputs with the runtime loader switch.");
+        RequireContains(plugin, "Generated Only", "Panel should identify generated tables that are not wired to runtime.");
+        RequireContains(plugin, "not wired to runtime", "Panel should avoid treating generated-only outputs as runtime-loaded tables.");
+        RequireContains(plugin, "Runtime Loaded is not claimed by this panel", "Panel should not claim runtime ConfigService proof from file presence.");
+    }
+
+    public static void GameFrameworkPanelExposesBilingualLanguageSwitch()
+    {
+        var plugin = ReadRepositoryFile("addons/game_framework_manager/plugin.gd");
+
+        RequireContains(plugin, "const PANEL_LANGUAGE_ZH = \"zh\"", "Panel should define a Chinese language mode.");
+        RequireContains(plugin, "const PANEL_LANGUAGE_EN = \"en\"", "Panel should define an English language mode.");
+        RequireContains(plugin, "var panel_language = PANEL_LANGUAGE_ZH", "Panel should default to Chinese for local readability.");
+        RequireContains(plugin, "OptionButton.new()", "Panel should expose a visible language selector.");
+        RequireContains(plugin, "language_selector.add_item(\"Chinese\")", "Language selector should expose Chinese mode without showing Chinese text on the control.");
+        RequireContains(plugin, "language_selector.add_item(\"English\")", "Language selector should expose English mode.");
+        RejectContains(plugin, "language_selector.add_item(\"中文\")", "Language selector control text should remain English-only.");
+        RequireContains(plugin, "func _ui_text(english_text, chinese_text):", "Visible text should go through the bilingual helper.");
+        RequireContains(plugin, "{\"type\": \"group\", \"title\": \"Framework Console\"}", "Left navigation group titles should remain English.");
+        RequireContains(plugin, "{\"type\": \"group\", \"title\": \"Data Pipeline\"}", "Left navigation group titles should remain English.");
+        RequireContains(plugin, "{\"type\": \"group\", \"title\": \"Add-ons\"}", "Left navigation group titles should remain English.");
+        RequireContains(plugin, "{\"type\": \"group\", \"title\": \"Local Tools\"}", "Left navigation group titles should remain English.");
+        RejectContains(plugin, "{\"type\": \"group\", \"title\": _ui_text(\"Framework Console\", \"Framework 控制台\")}", "Left navigation group titles should not switch to Chinese.");
+        RejectContains(plugin, "{\"type\": \"group\", \"title\": _ui_text(\"Data Pipeline\", \"Data Pipeline 数据管线\")}", "Left navigation group titles should not switch to Chinese.");
+        RejectContains(plugin, "{\"type\": \"group\", \"title\": _ui_text(\"Add-ons\", \"Add-ons 插件\")}", "Left navigation group titles should not switch to Chinese.");
+        RejectContains(plugin, "{\"type\": \"group\", \"title\": _ui_text(\"Local Tools\", \"Local Tools 本机工具\")}", "Left navigation group titles should not switch to Chinese.");
+        RequireContains(plugin, "\"label\": \"Dashboard\"", "Left navigation button labels should remain English.");
+        RequireContains(plugin, "\"label\": \"Core Validation\"", "Left navigation button labels should remain English.");
+        RequireContains(plugin, "\"label\": \"Luban / Config\"", "Left navigation button labels should remain English.");
+        RejectContains(plugin, "\"label\": _ui_text(\"Dashboard\", \"Dashboard 总览\")", "Left navigation button labels should not switch to Chinese.");
+        RejectContains(plugin, "\"label\": _ui_text(\"Core Validation\", \"Core Validation 核心验证\")", "Left navigation button labels should not switch to Chinese.");
+        RejectContains(plugin, "\"label\": _ui_text(\"Luban / Config\", \"Luban / Config 转表配置\")", "Left navigation button labels should not switch to Chinese.");
+        RequireContains(plugin, "_ui_text(\"Framework Dashboard\", \"Framework Dashboard 总览\")", "Dashboard content should still support Chinese mode.");
+        RequireContains(plugin, "_ui_text(\"Core Validation\", \"Core Validation 核心验证\")", "Core Validation content should still support Chinese mode.");
+        RequireContains(plugin, "_ui_text(\"Luban / Config Workbench\", \"Luban / Config 转表工作台\")", "Luban content should still support Chinese mode.");
+        RequireContains(plugin, "generate.text = \"Generate Tables\"", "Primary Luban action button should remain English-only.");
+        RequireContains(plugin, "run.text = \"Run Core Validation\"", "Core Validation action button should remain English-only.");
+        RequireContains(plugin, "run.text = \"Run Linux Preflight\"", "Build preflight action button should remain English-only.");
+        RequireContains(plugin, "refresh_button.text = \"Refresh\"", "Header Refresh button should remain English-only.");
+        RejectContains(plugin, ".text = _ui_text(\"Generate Tables\", \"一键转表 Generate Tables\")", "Button text should not switch to Chinese.");
+        RejectContains(plugin, ".text = _ui_text(\"Run Core Validation\", \"运行 Core Validation\")", "Button text should not switch to Chinese.");
+        RejectContains(plugin, ".text = _ui_text(\"Refresh\", \"刷新 Refresh\")", "Button text should not switch to Chinese.");
+        RequireContains(plugin, "_ui_text(\"Build / Export\", \"Build / Export 构建导出\")", "Build/Export should keep the English proper noun in Chinese mode.");
+        RequireContains(plugin, "Generated Only", "Status vocabulary should remain stable for diagnostic evidence.");
+        RequireContains(plugin, "Raw CLI Output", "Raw command output should remain available without translation loss.");
+    }
+
+    public static void GameFrameworkDashboardAvoidsHorizontalOverflowSources()
+    {
+        var plugin = ReadRepositoryFile("addons/game_framework_manager/plugin.gd");
+
+        RequireContains(plugin, "func _create_dashboard_status_grid(snapshot):", "Dashboard should expose a dedicated status grid builder.");
+        RequireContains(plugin, "grid.columns = 2", "Dashboard status grid should avoid the previous three-column minimum width.");
+        RequireContains(plugin, "func _create_dashboard_status_tile(title, value, detail, kind, minimum_width = 260):", "Status tiles should support per-call minimum width overrides.");
+        RequireContains(plugin, "str(snapshot.get(\"core_kind\", \"info\")),\n\t\t0", "Dashboard tiles should opt out of the shared 260px minimum width.");
+        RequireContains(plugin, "var actions = HFlowContainer.new()", "Dashboard quick actions should wrap instead of forcing a horizontal row.");
+        RequireContains(plugin, "actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL", "Dashboard quick actions should fit the available panel width.");
+        RejectContains(plugin, "func _create_dashboard_status_grid(snapshot):\n\tvar grid = GridContainer.new()\n\tgrid.columns = 3", "Dashboard should not use the old three-column layout.");
+    }
+
     private static Luban.ByteBuf LoadGeneratedByteBuf(string file)
     {
         var root = TestRepository.FindRepositoryRoot();

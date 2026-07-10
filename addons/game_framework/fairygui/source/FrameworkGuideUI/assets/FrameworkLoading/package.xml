@@ -4,5 +4,5 @@
     <component id="g6562" name="progressBar.xml" path="/" exported="true"/>
     <component id="g6563" name="framework_load_main.xml" path="/" exported="true"/>
   </resources>
-  <publish name="" path="/Users/chengyibo/Documents/XZQ/GameFramework-at-Godot/addons/game_framework/fairygui/FrameworkLoading" packageCount="2"/>
+  <publish name="" path="" packageCount="2"/>
 </packageDescription>
