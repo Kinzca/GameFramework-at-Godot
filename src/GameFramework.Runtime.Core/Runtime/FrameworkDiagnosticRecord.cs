@@ -54,8 +54,8 @@ public sealed record FrameworkDiagnosticRecord
         Severity = severity;
         Code = code;
         SystemId = systemId;
-        Title = title;
-        Message = message;
+        Title = SanitizePublicText(title);
+        Message = SanitizePublicText(message);
         Actions = CopyActions(actions);
         Context = SanitizeContext(context);
         RelatedAdrIds = CopyStrings(relatedAdrIds, nameof(relatedAdrIds));
@@ -133,7 +133,32 @@ public sealed record FrameworkDiagnosticRecord
             throw new ArgumentException("Diagnostic actions cannot contain null entries.", nameof(actions));
         }
 
-        return Array.AsReadOnly(actions.ToArray());
+        return Array.AsReadOnly(actions.Select(SanitizeAction).ToArray());
+    }
+
+    private static FrameworkDiagnosticAction SanitizeAction(FrameworkDiagnosticAction action)
+    {
+        var command = IsUnsafePublicText(action.Command) ? "[redacted]" : action.Command;
+        var documentPath = IsUnsafePublicText(action.DocumentPath) ? "[redacted]" : action.DocumentPath;
+        return new FrameworkDiagnosticAction(
+            SanitizePublicText(action.Label),
+            SanitizePublicText(action.Description),
+            command,
+            documentPath);
+    }
+
+    private static string SanitizePublicText(string value)
+    {
+        var sanitized = value.Trim();
+        return IsUnsafePublicText(sanitized) ? "[redacted]" : sanitized;
+    }
+
+    private static bool IsUnsafePublicText(string? value)
+    {
+        return !string.IsNullOrWhiteSpace(value) &&
+               (ContainsLocalGeneratedState(value) ||
+                ContainsMachineLocalAbsolutePath(value) ||
+                ContainsAny(value, "save payload", "save_payload", "save data payload", "local ai content"));
     }
 
     private static IReadOnlyList<string> CopyStrings(IReadOnlyList<string>? values, string argumentName)
@@ -203,12 +228,74 @@ public sealed record FrameworkDiagnosticRecord
             sanitized = "~" + sanitized[home.Length..];
         }
 
+        if (ContainsMachineLocalAbsolutePath(sanitized))
+        {
+            return "[redacted]";
+        }
+
         return sanitized;
+    }
+
+    private static bool ContainsMachineLocalAbsolutePath(string value)
+    {
+        for (var index = 0; index < value.Length; index++)
+        {
+            if (!IsPathBoundary(value, index))
+            {
+                continue;
+            }
+
+            if (value[index] == '/' &&
+                index + 1 < value.Length &&
+                value[index + 1] != '/')
+            {
+                return true;
+            }
+
+            if (index + 2 < value.Length &&
+                char.IsAsciiLetter(value[index]) &&
+                value[index + 1] == ':' &&
+                value[index + 2] is '/' or '\\')
+            {
+                return true;
+            }
+
+            if (index + 1 < value.Length &&
+                value[index] == '\\' &&
+                value[index + 1] == '\\')
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsPathBoundary(string value, int index)
+    {
+        return index == 0 ||
+               char.IsWhiteSpace(value[index - 1]) ||
+               value[index - 1] is '"' or '\'' or '(' or '[' or '{' or '=';
     }
 
     private static bool IsSensitiveKey(string key)
     {
-        return ContainsAny(key, "token", "secret", "password", "credential", "cookie", "authorization", "api_key", "apikey");
+        return ContainsAny(
+            key,
+            "token",
+            "secret",
+            "password",
+            "credential",
+            "cookie",
+            "authorization",
+            "api_key",
+            "apikey",
+            "save_payload",
+            "save_data",
+            "save_content",
+            "local_ai",
+            "prompt_history",
+            "absolute_path");
     }
 
     private static bool LooksLikeObjectReferenceContext(string key)

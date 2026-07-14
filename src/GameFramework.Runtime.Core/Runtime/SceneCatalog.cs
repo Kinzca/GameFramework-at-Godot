@@ -109,22 +109,12 @@ public sealed class SceneCatalog
             Array.AsReadOnly(diagnostics.ToArray()));
     }
 
-    /// <summary>Creates the framework's static local baseline scene catalog.</summary>
+    /// <summary>
+    /// Creates the Core-only scene catalog. Ready-to-use sample scenes are supplied by Project Default.
+    /// </summary>
     public static SceneCatalog CreateDefault()
     {
-        return new SceneCatalog(
-        [
-            new SceneCatalogEntry(
-                "scene.default.loading",
-                "res://scenes/default/Loading.tscn",
-                diagnosticName: "default-loading",
-                displayName: "Default Loading"),
-            new SceneCatalogEntry(
-                "scene.default.main_menu",
-                "res://scenes/default/MainMenu.tscn",
-                diagnosticName: "default-main-menu",
-                displayName: "Default Main Menu")
-        ]);
+        return new SceneCatalog([]);
     }
 
     /// <summary>Attempts to get a catalog entry by stable scene key.</summary>

@@ -401,7 +401,7 @@ internal static class GodotLoadingUiAdapterTests
     {
         diagnostics = new DiagnosticsService();
         eventBus = new EventBus();
-        resourceService = new ResourceService(ResourceCatalog.CreateDefault(), resourceAdapter);
+        resourceService = new ResourceService(ProjectDefaultRuntimeCatalog.CreateResourceCatalog(), resourceAdapter);
         var adapter = new GodotLoadingUiAdapter(host, instanceIdFactory: CreateSequentialGuidFactory());
         var registry = new ServiceRegistry();
         registry.Register<IDiagnosticsService>(

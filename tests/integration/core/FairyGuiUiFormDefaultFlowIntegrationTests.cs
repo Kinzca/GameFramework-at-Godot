@@ -15,6 +15,8 @@ internal static class FairyGuiUiFormDefaultFlowIntegrationTests
 
         runtime.BootAsync().GetAwaiter().GetResult();
         runtime.RunPostBootRuntimeDriversAsync().GetAwaiter().GetResult();
+        var inputFrame = runtime.UpdateInputFrame(1);
+        TestAssert.True(inputFrame?.Succeeded == true, inputFrame?.Message ?? "Selected input updater was unavailable.");
 
         var procedure = runtime.GetService<IProcedureService>();
         var diagnostics = runtime.GetService<IDiagnosticsService>();
@@ -27,17 +29,21 @@ internal static class FairyGuiUiFormDefaultFlowIntegrationTests
             resourceAdapter.Requests.Any(request => request.ResourceKey == DefaultStartupSettingsKeys.DefaultLoadingUiKey),
             "Default Flow should still be able to open the generated default Loading UI key as a FairyGUI alias.");
         TestAssert.True(
-            resourceAdapter.Requests.Any(request => request.ResourceKey == FrameworkLoadingBinding.UiKey),
-            "UIForm route should load the generated FairyGUI Loading key through GF-RESOURCE.");
+            !resourceAdapter.Requests.Any(request => request.ResourceKey == FrameworkLoadingBinding.UiKey),
+            "EnterMain UIForm routing must reuse the completed startup Loading stage instead of loading a second Loading UIForm.");
         TestAssert.True(
             resourceAdapter.Requests.Any(request => request.ResourceKey == FrameworkHomeBinding.UiKey),
             "UIForm route should load Home through GF-RESOURCE.");
         TestAssert.True(
             resourceAdapter.Requests.Any(request => request.ResourceKey == FrameworkGuideBinding.UiKey),
             "UIForm route should load Guide through GF-RESOURCE.");
-        TestAssert.Equal(2, host.LoadingRequests.Count);
+        TestAssert.Equal(
+            1,
+            resourceAdapter.Requests.Count(request => request.ResourceKey == ProjectDefaultAudioCatalog.UiReadyResourceKey));
+        TestAssert.Equal(3, host.LoadingRequests.Count);
         TestAssert.Equal("0%", host.LoadingRequests[0].Status.PercentText);
-        TestAssert.Equal("100%", host.LoadingRequests[1].Status.PercentText);
+        TestAssert.Equal("65%", host.LoadingRequests[1].Status.PercentText);
+        TestAssert.Equal("100%", host.LoadingRequests[2].Status.PercentText);
         TestAssert.Equal(2, host.HomeNavigationRequests.Count);
         TestAssert.Equal(1, host.GuideContentRequests.Count);
         TestAssert.Equal(1, host.GuideBackNavigationRequests.Count);
@@ -55,6 +61,25 @@ internal static class FairyGuiUiFormDefaultFlowIntegrationTests
         TestAssert.Equal("Loading -> Home -> Guide -> Home", completed.Context["visual_path"]);
         TestAssert.Equal("NONE", completed.Context["fallback_decision"]);
         TestAssert.True(!completed.BlocksBoot, "FairyGUI UIForm route completion must not block Core boot.");
+        var capabilityOperations = runtime.GetService<IProjectDefaultCapabilityOperationStore>().Recent.ToList();
+        var uiReady = capabilityOperations.Last(operation => operation.Capability == "UI" && operation.Operation == "open_home_route");
+        var audioReady = capabilityOperations.Last(operation => operation.Capability == "Audio" && operation.Operation == "play_ui");
+        var inputReady = capabilityOperations.Last(operation => operation.Capability == "Input" && operation.Operation == "update_frame");
+        TestAssert.True(uiReady.Succeeded, uiReady.Message);
+        TestAssert.True(audioReady.Succeeded, audioReady.Message);
+        TestAssert.True(inputReady.Succeeded, inputReady.Message);
+        TestAssert.True(capabilityOperations.IndexOf(uiReady) < capabilityOperations.IndexOf(audioReady), "UI-ready audio must be requested only after the Home route completes.");
+
+        var audioOperationsBeforeReentry = capabilityOperations.Count(operation =>
+            operation.Capability == "Audio" && operation.Operation == "play_ui");
+        TestAssert.Equal(1, audioOperationsBeforeReentry);
+        var homeOpensBeforeReentry = host.OpenRequests.Count(request => request.UiKey == FrameworkHomeBinding.UiKey);
+        runtime.RunPostBootRuntimeDriversAsync().GetAwaiter().GetResult();
+        TestAssert.Equal(
+            audioOperationsBeforeReentry,
+            runtime.GetService<IProjectDefaultCapabilityOperationStore>().Recent.Count(operation =>
+                operation.Capability == "Audio" && operation.Operation == "play_ui"));
+        TestAssert.Equal(homeOpensBeforeReentry, host.OpenRequests.Count(request => request.UiKey == FrameworkHomeBinding.UiKey));
 
         var nativeFallback = new FallbackUiService();
         nativeFallback
@@ -98,6 +123,54 @@ internal static class FairyGuiUiFormDefaultFlowIntegrationTests
         var routeCatalog = FairyGuiUiFormResourceCatalog.CreateUiFormRouteCatalog();
         TestAssert.True(routeCatalog.TryGet(DefaultStartupSettingsKeys.DefaultLoadingUiKey, out var alias), "Explicit UIForm route catalog should add the generated default Loading alias.");
         TestAssert.Equal(ResourceCatalogEntry.BytesExpectedType, alias!.ExpectedType);
+    }
+
+    public static void UiReadyAudioRunsOnlyAfterCompletedHomeRoute()
+    {
+        var completedHost = new RecordingIntegratedFairyGuiHost();
+        var completedRuntime = CreateRuntime(
+            completedHost,
+            new DefaultFlowUiFormRouteOptions(DefaultFlowUiFormRouteMode.FairyGuiUiForm),
+            out _,
+            out var completedResources);
+        completedRuntime.BootAsync().GetAwaiter().GetResult();
+        completedRuntime.RunPostBootRuntimeDriversAsync().GetAwaiter().GetResult();
+        TestAssert.Equal(
+            1,
+            completedRuntime.GetService<IProjectDefaultCapabilityOperationStore>().Recent.Count(operation =>
+                operation.Capability == "Audio" && operation.Operation == "play_ui"));
+        completedRuntime.RunPostBootRuntimeDriversAsync().GetAwaiter().GetResult();
+        TestAssert.Equal(
+            1,
+            completedRuntime.GetService<IProjectDefaultCapabilityOperationStore>().Recent.Count(operation =>
+                operation.Capability == "Audio" && operation.Operation == "play_ui"));
+        TestAssert.Equal(
+            1,
+            completedResources.Requests.Count(request => request.ResourceKey == ProjectDefaultAudioCatalog.UiReadyResourceKey));
+        TestAssert.Equal(1, completedHost.OpenRequests.Count(request => request.UiKey == FrameworkHomeBinding.UiKey));
+
+        var degradedHost = new RecordingIntegratedFairyGuiHost();
+        degradedHost.NextOpenResults[FrameworkHomeBinding.UiKey] = FairyGuiUiFormSurfaceResult.MissingPackage(FrameworkHomeBinding.PackageName);
+        var degradedRuntime = CreateRuntime(
+            degradedHost,
+            new DefaultFlowUiFormRouteOptions(DefaultFlowUiFormRouteMode.FairyGuiUiForm),
+            out _,
+            out var degradedResources);
+        degradedRuntime.BootAsync().GetAwaiter().GetResult();
+        degradedRuntime.RunPostBootRuntimeDriversAsync().GetAwaiter().GetResult();
+        TestAssert.Equal(
+            0,
+            degradedResources.Requests.Count(request => request.ResourceKey == ProjectDefaultAudioCatalog.UiReadyResourceKey));
+        TestAssert.Equal(
+            0,
+            degradedRuntime.GetService<IProjectDefaultCapabilityOperationStore>().Recent.Count(operation =>
+                operation.Capability == "Audio" && operation.Operation == "play_ui"));
+        TestAssert.True(
+            degradedRuntime.GetService<IProjectDefaultCapabilityOperationStore>().Recent.Any(operation =>
+                operation.Capability == "UI" &&
+                operation.Operation == "open_home_route" &&
+                !operation.Succeeded),
+            "A degraded Home route must be recorded without an Audio operation.");
     }
 
     public static void FailureScenariosProduceActionableFallbackDiagnostics()
@@ -179,10 +252,10 @@ internal static class FairyGuiUiFormDefaultFlowIntegrationTests
         nativeRuntime.RunPostBootRuntimeDriversAsync().GetAwaiter().GetResult();
 
         TestAssert.Equal(FrameworkBootState.Booted, nativeRuntime.BootState);
-        TestAssert.Equal(DefaultFlowProcedureIds.EnterMain, nativeRuntime.GetService<IProcedureService>().CurrentProcedureId);
+        TestAssert.Equal(FrameworkProcedureIds.Idle, nativeRuntime.GetService<IProcedureService>().CurrentProcedureId);
         TestAssert.True(
-            nativeRuntime.GetService<IDiagnosticsService>().Recent().Any(record => record.Code == DefaultFlowStartupExtension.LoadingUiObservationUnavailableCode),
-            "Native fallback route should report unavailable visual UI as non-blocking when the fallback service is active.");
+            nativeRuntime.GetService<IDiagnosticsService>().Recent().Any(record => record.Code == DefaultFlowStartupExtension.CompositionNotReadyCode),
+            "Core fallback must keep the Project Default route non-Ready without blocking Core boot.");
 
         var fallbackResourceAdapter = new RecordingResourceLoadAdapter();
         var fallbackHost = new RecordingLoadingUiSurfaceHost();
@@ -265,7 +338,8 @@ internal static class FairyGuiUiFormDefaultFlowIntegrationTests
         var context = CreateInitializedContext(host, out _);
         var controller = new DefaultFlowUiFormRouteController(
             host,
-            new DefaultFlowUiFormRouteOptions(DefaultFlowUiFormRouteMode.FairyGuiUiForm, runAutomatedNavigation: true));
+            new DefaultFlowUiFormRouteOptions(DefaultFlowUiFormRouteMode.FairyGuiUiForm, runAutomatedNavigation: true),
+            uiThreadDispatcher: new ImmediateDefaultUiThreadDispatcher());
 
         var result = controller
             .RunAsync(context, DefaultStartupSettings.CreateDefault(), CancellationToken.None)
@@ -293,22 +367,36 @@ internal static class FairyGuiUiFormDefaultFlowIntegrationTests
         sceneAdapter = new RecordingSceneTransitionAdapter();
         var registry = FairyGuiUiFormRegistry.Create(FairyGuiUiFormResourceCatalog.CreateUiFormRouteDescriptors());
         var uiService = new FairyGuiUiFormAdapter(registry, host, CreateSequentialGuidFactory());
-        var resourceService = new ResourceService(FairyGuiUiFormResourceCatalog.CreateUiFormRouteCatalog(), resourceAdapter);
-        var routeController = new DefaultFlowUiFormRouteController(host, options);
+        var resourceService = new ResourceService(
+            ProjectDefaultAudioCatalog.AddTo(FairyGuiUiFormResourceCatalog.CreateUiFormRouteCatalog()),
+            resourceAdapter);
+        var routeController = new DefaultFlowUiFormRouteController(
+            host,
+            options,
+            uiThreadDispatcher: new ImmediateDefaultUiThreadDispatcher());
 
-        return new FrameworkRootRuntime(
+        var runtime = new FrameworkRootRuntime(
             new FrameworkContext(new ServiceRegistry(), new BufferedFrameworkDiagnostics()),
             startupExtensions:
             [
                 new DefaultFlowStartupExtension(
                     new DefaultLoadingUiObservabilityOptions(),
                     new NoOpLoadingVisibilityDelay(),
-                    routeController)
+                    routeController,
+                    ProjectDefaultCompositionTestFactory.Create(uiService))
             ],
             configService: new ConfigService(new GeneratedConfigTablesLoader(new ConfigGeneratedTablesLoadOptions(TestRepository.FindRepositoryRoot()))),
             resourceService: resourceService,
             sceneTransitionAdapter: sceneAdapter,
             uiService: uiService);
+        runtime.ConfigureInputFrameResultObserver(result =>
+        {
+            if (runtime.Context.Services.TryGet<IProjectDefaultCapabilityOperationStore>(out var store))
+            {
+                store.Record(ProjectDefaultCapabilityOperationResult.FromInputFrame(result));
+            }
+        });
+        return runtime;
     }
 
     private static IFrameworkContext CreateInitializedContext(

@@ -47,6 +47,7 @@ var tests = new List<(string Name, Action Test)>
     ("Build preflight manual package is blocked", BuildPreflightValidationTests.ManualSelectedPackageIsBlockedAsNonReproducible),
     ("Build preflight Platform SDK needs ADR", BuildPreflightValidationTests.PlatformSdkSelectionRequiresTargetPlatformAdrBeforeSdkFiles),
     ("Build preflight release diagnostics are safe", BuildPreflightValidationTests.ReleaseDiagnosticsPolicyBlocksDebugSurfacesAndRedactsContext),
+    ("Build preflight release diagnostics inspect MCPRuntime autoload", BuildPreflightValidationTests.ReleaseDiagnosticsInspectMcpRuntimeAutoloadInsteadOfTrustingOptionFlags),
     ("Build preflight evidence documents boundaries", BuildPreflightValidationTests.EvidenceDocumentsPreflightBoundariesAndStoryStatus),
     ("Resource manifest generator writes baseline artifact", ResourceManifestBaselineGenerationTests.ValidProfileGeneratesBaselineResourceManifest),
     ("Resource manifest committed artifact matches resources", ResourceManifestBaselineGenerationTests.RepositoryBaselineManifestMatchesCommittedResources),
@@ -97,6 +98,51 @@ var tests = new List<(string Name, Action Test)>
     ("Build real export CI closure records smoke QA gate verdicts", BuildRealExportArtifactCiClosureTests.PostSaveEntitySmokeQaAndGateReportsRecordExactVerdicts),
     ("Build real export CI closure syncs story epic index", BuildRealExportArtifactCiClosureTests.EvidenceStoryEpicAndIndexStatusesStaySynchronized),
     ("Core validation report exposes stable sections", CoreValidationReportTests.ReportModelExposesStableCoreValidationSections),
+    ("Project Default composition lifecycle order", ProjectDefaultRuntimeCompositionTests.CompositionRunsOnceBetweenRequiredCoreReadyAndProcedureStart),
+    ("Project Default composition selects defaults", ProjectDefaultRuntimeCompositionTests.DefaultDescriptorsSelectProjectDefaultImplementationsWithoutFallbackCalls),
+    ("Project Default composition degrades safely", ProjectDefaultRuntimeCompositionTests.MissingFactoriesAndPrevalidationFailuresDegradeWithoutBlockingCore),
+    ("Project Default composition failure skips default flow", ProjectDefaultRuntimeCompositionTests.FailedCompositionSkipsDefaultFlowAndDoesNotInvokeFallback),
+    ("Project Default composition observes lifecycle and InputMap failures", ProjectDefaultRuntimeCompositionTests.AdapterInitializationFailureAndMissingInputActionsStayFailed),
+    ("Project Default composition preserves replacements", ProjectDefaultRuntimeCompositionTests.ExplicitReplacementsArePreservedAndNotReportedMissing),
+    ("Project Default production flow accepts custom replacement", ProjectDefaultRuntimeCompositionTests.ProductionDefaultFlowAcceptsLegalCustomFlowReplacement),
+    ("Project Default composition enforces boundaries", ProjectDefaultRuntimeCompositionTests.CoreBoundaryAndCompositionInventoryExcludeConcreteAndGameplayBindings),
+    ("Project Default startup chain uses one graph and configured scenes", ProjectDefaultStartupChainWiringTests.StartupChainUsesOneProcedureGraphAndConfiguredSceneRequests),
+    ("Project Default startup chain uses service contracts", ProjectDefaultStartupChainWiringTests.StartupChainUsesConfigResourceSceneAndUiContractsOnly),
+    ("Project Default Loading progress is ordered and idempotent", ProjectDefaultStartupChainWiringTests.LoadingProgressIsZeroSixtyFiveHundredBeforeCloseAndDoesNotRepeat),
+    ("Project Default startup failures stay non-blocking diagnostics", ProjectDefaultStartupChainWiringTests.StartupFailuresAreNonBlockingDiagnosticsAndNeverEnterFailedProcedure),
+    ("Project Default settings and save round-trip", ProjectDefaultPersistenceLocalizationTests.SettingsAndProjectDefaultSaveRoundTripThroughIsolatedLocalStores),
+    ("Project Default settings recover from backup", ProjectDefaultPersistenceLocalizationTests.SettingsStoreRecoversBackupAfterInterruptedOrCorruptPrimary),
+    ("Project Default generated localization uses one authority", ProjectDefaultPersistenceLocalizationTests.LocaleMappingGeneratedCatalogAndUiFacadeUseOneCanonicalService),
+    ("Project Default locale requests are idempotent and sanitized", ProjectDefaultPersistenceLocalizationTests.RepeatedAndInvalidLocalesDoNotWriteOrLeakUnsafeRequestedValues),
+    ("Project Default locale persistence failure can retry", ProjectDefaultPersistenceLocalizationTests.LocalePersistenceFailureCanRetryWithoutDuplicateChangeEvent),
+    ("Project Default locale changes serialize persistence and events", ProjectDefaultPersistenceLocalizationTests.ConcurrentLocaleChangesSerializeStatePersistenceAndEvents),
+    ("Project Default canceled locale persistence stays atomic", ProjectDefaultPersistenceLocalizationTests.CanceledLocalePersistenceDoesNotPartiallyCommitLocaleState),
+    ("Project Default external locale events refresh visible Home", ProjectDefaultPersistenceLocalizationTests.ExternalLocaleEventRefreshesVisibleHomeAndCloseDisposesRefreshSubscription),
+    ("Project Default locale event refresh requires UI dispatcher", ProjectDefaultPersistenceLocalizationTests.LocaleEventRefreshRequiresExplicitUiThreadDispatcher),
+    ("Project Default background locale refresh returns to UI thread", ProjectDefaultPersistenceLocalizationTests.BackgroundLocaleEventRefreshesHomeOnCapturedUiThread),
+    ("Project Default queued locale refresh invalidates on close", ProjectDefaultPersistenceLocalizationTests.QueuedLocaleRefreshIsInvalidatedWhenHomeClosesBeforeDispatch),
+    ("Project Default invalid persisted locale fallback is non-mutating", ProjectDefaultPersistenceLocalizationTests.InvalidPersistedLocaleFallsBackWithoutSilentRewriteAndStateUpdateIsAtomic),
+    ("Project Default Godot user data wiring precedes headless gate", ProjectDefaultPersistenceLocalizationTests.ProductionGodotWiringGlobalizesUserDataBeforeHeadlessDisplayGate),
+    ("Project Default async settings keep lifecycle on captured context", ProjectDefaultPersistenceLocalizationTests.AsyncSettingsLoadKeepsRemainingServiceInitializationOnCapturedContext),
+    ("Project Default settings diagnostics hide physical roots", ProjectDefaultPersistenceLocalizationTests.SettingsDiagnosticsExposeLogicalRootWithoutAbsoluteFilesystemPath),
+    ("Project Default UI reuses Loading and opens one Home", ProjectDefaultUiAudioInputWiringTests.DefaultFlowUsesStory002LoadingAndOneHomeUiForm),
+    ("Project Default input events drive existing Home Guide route", ProjectDefaultUiAudioInputWiringTests.DefaultInputEventsDriveExistingHomeGuideRoute),
+    ("Project Default input samples once per frame", ProjectDefaultUiAudioInputWiringTests.InputSamplingIsOncePerFrameAndKeepsOneSnapshotVersion),
+    ("Project Default audio uses bundled resource and UI settings", ProjectDefaultUiAudioInputWiringTests.DefaultAudioUsesBundledStableResourceAndUiSettings),
+    ("Project Default UI-ready audio requires completed Home", FairyGuiUiFormDefaultFlowIntegrationTests.UiReadyAudioRunsOnlyAfterCompletedHomeRoute),
+    ("Project Default capability failures stay isolated and structured", ProjectDefaultUiAudioInputWiringTests.CapabilityFailuresNormalizeWithoutCrossCapabilityPollution),
+    ("Project Default diagnostics snapshot is plain and complete", ProjectDefaultRemovalDiagnosticsTests.ProjectDefaultSnapshotProjectsCapabilitiesAndRuntimeStateAsPlainValues),
+    ("Project Default diagnostics are actionable and scoped", ProjectDefaultRemovalDiagnosticsTests.FailureDiagnosticsCarryActionableFieldsAndSeparateBlockerScopes),
+    ("Project Default removal leaves a valid Core-only runtime", ProjectDefaultRemovalDiagnosticsTests.CoreOnlyRuntimeReachesIdleAndHasNoProjectDefaultResidue),
+    ("Project Default Release diagnostics stay gated and on demand", ProjectDefaultRemovalDiagnosticsTests.ReleaseGateBlocksPanelRedactsOutputAndCaptureStaysOnDemand),
+    ("Godot MCP runtime Autoload uses tracked Release gate", GodotMcpRuntimeReleaseGateTests.ProjectAutoloadUsesTrackedReleaseGateInsteadOfVendorRuntime),
+    ("Godot MCP runtime Release gate fails closed", GodotMcpRuntimeReleaseGateTests.ReleaseGateFailsClosedBeforeLoadingOrProcessingVendorRuntime),
+    ("Godot MCP manager repairs only known ungated Autoload", GodotMcpRuntimeReleaseGateTests.ManagerRepairsOnlyTheKnownUngatedVendorAutoload),
+    ("Project Default closure inventory maps every prior Story AC", ProjectDefaultRuntimeClosureSmokeTests.FixedInventoryFilesCompileAndMapEveryStoryAcceptanceCriterionToOneRunner),
+    ("Project Default closure validation rejects false evidence", ProjectDefaultRuntimeClosureSmokeTests.ClosureValidationRejectsDuplicateMissingZeroDiscoverySkippedAndFailedEvidence),
+    ("Project Default closure story requires isolated bounded evidence", ProjectDefaultRuntimeClosureSmokeTests.StoryRequiresIsolatedBoundedGodotEvidenceAndIsComplete),
+    ("Project Default closure probe stays out of exports", ProjectDefaultRuntimeClosureSmokeTests.ProbeCompileItemStaysOutOfEveryExportConfiguration),
+    ("Project Default closure harness enforces durable isolation", ProjectDefaultRuntimeClosureSmokeTests.RuntimeHarnessEnforcesIsolationTimeoutAndDurableEvidence),
     ("Core validation report keeps concepts separate", CoreValidationReportTests.ReportKeepsValidationConceptsSeparate),
     ("Core validation missing locked tool target does not block boot", CoreValidationReportTests.MissingLockedToolTargetsDoNotBlockRuntimeCoreBoot),
     ("Core validation findings are actionable and stable", CoreValidationReportTests.FindingsAreActionableAndStableForBootFailures),
@@ -218,6 +264,8 @@ var tests = new List<(string Name, Action Test)>
     ("Godot native input adapter missing actions are degraded", GodotNativeInputAdapterTests.GodotNativeInputAdapterReportsMissingInputMapActionsWithoutBootFailure),
     ("Godot native input adapter evidence separates coverage", GodotNativeInputAdapterTests.GodotNativeInputAdapterEvidenceSeparatesAutomatedCoverage),
     ("Default Flow input navigation drives Home Guide Home", DefaultFlowInputNavigationTests.InputActionsDriveHomeGuideHomeRoute),
+    ("Default Flow runtime input events drive open Home Guide route", DefaultFlowInputNavigationTests.RuntimeInputEventsDriveAlreadyOpenHomeGuideRoute),
+    ("Default Flow runtime input shutdown waits and discards queued navigation", DefaultFlowInputNavigationTests.RuntimeInputShutdownWaitsAndDiscardsQueuedNavigation),
     ("Default Flow input navigation falls back without adapter", DefaultFlowInputNavigationTests.MissingInputAdapterFallsBackToGeneratedButtonRoute),
     ("Default Flow input navigation reports unpressed action", DefaultFlowInputNavigationTests.AvailableInputActionWithoutPressRecordsClearFailure),
     ("Default Flow input navigation keeps boundaries", DefaultFlowInputNavigationTests.InputNavigationPayloadsAndSourceKeepBoundaries),
@@ -708,6 +756,7 @@ var tests = new List<(string Name, Action Test)>
     ("FairyGUI UIForm registry failure preserves fallback boot", FairyGuiUiFormRegistryTests.MissingFairyGuiRegistryDoesNotBlockFallbackUiOrCoreBoot),
     ("FairyGUI UIForm adapter opens through registry resource", FairyGuiUiFormAdapterLifecycleTests.AdapterOpensRegisteredUiFormThroughRegistryAndResourceService),
     ("FairyGUI UIForm adapter close cleanup is idempotent", FairyGuiUiFormAdapterLifecycleTests.AdapterCloseRetryShutdownAndFailedOpenCleanupAreIdempotent),
+    ("FairyGUI UIForm adapter failed-open rollback ignores cancellation", FairyGuiUiFormAdapterLifecycleTests.AdapterFailedOpenRollbackIgnoresCanceledRequestToken),
     ("FairyGUI UIForm adapter reports actionable failure boundaries", FairyGuiUiFormAdapterLifecycleTests.AdapterReportsActionableFailureBoundaries),
     ("FairyGUI UIForm adapter preserves fallback route", FairyGuiUiFormAdapterLifecycleTests.AdapterKeepsFallbackUiUsableWhenFairyGuiFailsOrAbsent),
     ("FairyGUI UIForm adapter payloads stay plain", FairyGuiUiFormAdapterLifecycleTests.AdapterPayloadsStayPlainAndCoreContractsRemainFairyGuiFree),
@@ -1072,12 +1121,19 @@ var tests = new List<(string Name, Action Test)>
     ("Service registry dependency cycle fails before initialization", ServiceRegistryLifecycleTests.DependencyCycleFailsBeforeAnyInitialization),
     ("Service registry initializes in deterministic topological order", ServiceRegistryLifecycleTests.InitializationUsesDeterministicTopologicalOrder),
     ("Service registry readiness waits for InitializeAsync completion", ServiceRegistryLifecycleTests.ServiceReachesReadyOnlyAfterInitializationCompletes),
+    ("Service registry initialization cancellation propagates and rolls back", ServiceRegistryLifecycleTests.InitializationCancellationPropagatesAndRollsBackReadyServices),
+    ("Service registry initialization failure rollback ignores concurrent cancellation", ServiceRegistryLifecycleTests.InitializationFailureRollbackIgnoresConcurrentCancellation),
     ("Service registry rejects repeated initialization", ServiceRegistryLifecycleTests.RepeatedInitializationIsRejectedWithoutReinvokingServices),
+    ("Service registry rejects restart after shutdown without partial state", ServiceRegistryLifecycleTests.InitializationAfterShutdownIsRejectedWithoutPartialRestart),
     ("Service registry rolls back ready services on required initialization failure", ServiceRegistryLifecycleTests.RequiredInitializationFailureMarksFailedAndRollsBackReadyServices),
     ("Service registry preserves initialization failure when rollback shutdown fails", ServiceRegistryLifecycleTests.RollbackShutdownFailurePreservesOriginalInitializationFailure),
     ("Service registry shutdown uses reverse order and is idempotent", ServiceRegistryLifecycleTests.ShutdownUsesReverseInitializationOrderAndIsIdempotent),
-    ("Service registry shutdown continues after individual service failure", ServiceRegistryLifecycleTests.ShutdownContinuesAfterServiceFailureAndRecordsDiagnostics)
+    ("Service registry shutdown cancellation preserves retry order", ServiceRegistryLifecycleTests.ShutdownCancellationPreservesRemainingOrderForRetry),
+    ("Service registry shutdown continues after individual service failure", ServiceRegistryLifecycleTests.ShutdownContinuesAfterServiceFailureAndRecordsDiagnostics),
+    (ProjectDefaultRuntimeClosureSmokeTests.CompletionRunnerName, ProjectDefaultRuntimeClosureSmokeTests.VerifyClosureRunContainsOnePassingStoryInventory)
 };
+
+ProjectDefaultRuntimeClosureSmokeTests.BeginClosureRun(tests.Select(item => item.Name));
 
 var failures = 0;
 foreach (var (name, test) in tests)
@@ -1085,11 +1141,13 @@ foreach (var (name, test) in tests)
     try
     {
         test();
+        ProjectDefaultRuntimeClosureSmokeTests.RecordRunnerResult(name, passed: true);
         Console.WriteLine($"PASS {name}");
     }
     catch (Exception ex)
     {
         failures++;
+        ProjectDefaultRuntimeClosureSmokeTests.RecordRunnerResult(name, passed: false);
         Console.WriteLine($"FAIL {name}: {ex.Message}");
     }
 }

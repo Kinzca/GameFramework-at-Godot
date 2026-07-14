@@ -6,7 +6,7 @@ namespace GameFrameworkAtGodot.ProjectDefault;
 /// <summary>
 /// Project Default UI adapter that opens and binds the Godot-native Loading UI by stable resource key.
 /// </summary>
-public sealed class GodotLoadingUiAdapter : IUiService
+public sealed class GodotLoadingUiAdapter : IUiService, IDefaultLoadingStatusSink
 {
     /// <summary>Default Loading UI resource key used by Project Default.</summary>
     public const string DefaultLoadingUiKey = "ui.default.loading";
@@ -17,6 +17,7 @@ public sealed class GodotLoadingUiAdapter : IUiService
     private readonly string _loadingUiKey;
     private readonly Dictionary<Guid, UiHandle> _openHandlesById = new();
     private readonly Dictionary<Guid, GodotLoadingUiStatusSnapshot> _lastStatusById = new();
+    private readonly List<DefaultLoadingStatusModel> _loadingStatusHistory = [];
     private IFrameworkDiagnostics _diagnostics = new NoOpFrameworkDiagnostics();
     private IResourceService? _resourceService;
     private IEventBus? _eventBus;
@@ -58,6 +59,18 @@ public sealed class GodotLoadingUiAdapter : IUiService
     public int ActiveHostConnectionCount => _surfaceHost.ActiveConnectionCount;
 
     /// <inheritdoc />
+    public IReadOnlyList<DefaultLoadingStatusModel> LoadingStatusHistory
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return Array.AsReadOnly(_loadingStatusHistory.ToArray());
+            }
+        }
+    }
+
+    /// <inheritdoc />
     public Task InitializeAsync(IFrameworkContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -96,6 +109,7 @@ public sealed class GodotLoadingUiAdapter : IUiService
         {
             _openHandlesById.Clear();
             _lastStatusById.Clear();
+            _loadingStatusHistory.Clear();
         }
     }
 
@@ -486,6 +500,28 @@ public sealed class GodotLoadingUiAdapter : IUiService
         }
 
         return GodotLoadingUiStatusBindingResult.Bound(snapshot);
+    }
+
+    /// <inheritdoc />
+    public async Task<DefaultLoadingStatusBindingResult> BindLoadingStatusAsync(
+        UiHandle handle,
+        DefaultLoadingStatusModel model,
+        CancellationToken cancellationToken)
+    {
+        var result = await BindStatusAsync(handle, model, cancellationToken).ConfigureAwait(false);
+        if (!result.Succeeded)
+        {
+            return DefaultLoadingStatusBindingResult.Failed(
+                result.ErrorCode ?? "gf.ui.loading.status_bind_failed",
+                result.Message);
+        }
+
+        lock (_sync)
+        {
+            _loadingStatusHistory.Add(model);
+        }
+
+        return DefaultLoadingStatusBindingResult.Bound(result.Message);
     }
 
     /// <summary>Attempts to get the last plain status snapshot bound to a Loading UI handle.</summary>

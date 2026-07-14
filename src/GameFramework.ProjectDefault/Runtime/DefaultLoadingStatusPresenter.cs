@@ -128,6 +128,28 @@ public static class DefaultLoadingStatusPresenter
             maxLineLength);
     }
 
+    /// <summary>Creates a status model with an explicit adapter-neutral startup-stage progress percentage.</summary>
+    public static DefaultLoadingStatusModel PresentProgress(
+        DefaultLoadingStatusPhase phase,
+        int progressPercent,
+        int maxLineLength = DefaultMaxLineLength)
+    {
+        var model = Present(phase, diagnostic: null, maxLineLength);
+        return new DefaultLoadingStatusModel(
+            model.Phase,
+            model.TitleKey,
+            model.MessageKey,
+            model.Title,
+            model.Message,
+            model.DetailLines,
+            model.ActionLines,
+            model.DiagnosticCode,
+            model.Severity,
+            model.BlocksStartup,
+            model.MaxLineLength,
+            progressPercent);
+    }
+
     /// <summary>Creates a status model for the Project Default startup procedure id.</summary>
     public static DefaultLoadingStatusModel PresentProcedure(
         string procedureId,

@@ -117,8 +117,8 @@ public static class FairyGuiRuntimeTemplateContentBinding
     [
         new FairyGuiRuntimeGuideChapter(
             "启动闭环",
-            "从 BootScene 到 MainMenu",
-            "项目入口是 project.godot 的 BootScene 和 GameFrameworkRoot Autoload。Root 先启动 Core，再由 ProjectDefault 扩展注册默认流程。当前模板会先显示 Loading，再进入 MainMenu，最后由 FairyGUI walkthrough 打开 Home。"),
+            "从 CoreBootstrap 到 MainMenu",
+            "项目入口是 project.godot 的 CoreBootstrap 和 GameFrameworkRoot Autoload。Root 先启动 Core，再由 ProjectDefault 扩展注册默认流程。当前模板会先显示 Loading，再进入 MainMenu，最后由 FairyGUI walkthrough 打开 Home。"),
         new FairyGuiRuntimeGuideChapter(
             "服务注册",
             "核心服务怎样工作",

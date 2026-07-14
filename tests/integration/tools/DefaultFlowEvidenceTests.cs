@@ -111,7 +111,9 @@ internal static class DefaultFlowEvidenceTests
                 registration = result;
                 return result;
             },
-            configService: CreateGeneratedConfigService());
+            configService: CreateGeneratedConfigService(),
+            resourceService: new ResourceService(ProjectDefaultRuntimeCatalog.CreateResourceCatalog()),
+            sceneKeyResolver: new SceneKeyResolver(ProjectDefaultRuntimeCatalog.CreateSceneCatalog()));
 
         var stopwatch = Stopwatch.StartNew();
         root.BootAsync().GetAwaiter().GetResult();

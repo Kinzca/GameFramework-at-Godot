@@ -23,7 +23,9 @@ public sealed class LocalizationService : ILocalizationService, IDiagnosticRepor
     public const string MissingArgumentCode = "gf.localization.format.missing_argument";
 
     private readonly object _sync = new();
-    private readonly LocalizationCatalog _catalog;
+    private readonly SemaphoreSlim _localeChangeGate = new(1, 1);
+    private LocalizationCatalog _catalog;
+    private readonly Func<IConfigService, LocalizationCatalog>? _catalogFactory;
     private IFrameworkDiagnostics _diagnostics = new NoOpFrameworkDiagnostics();
     private ISettingsService? _settingsService;
     private IEventBus? _eventBus;
@@ -33,6 +35,7 @@ public sealed class LocalizationService : ILocalizationService, IDiagnosticRepor
     private bool _reporterRegistered;
     private int _missingTextCount;
     private LocaleChangeResult? _lastLocaleChangeResult;
+    private bool _localePersistencePending;
 
     /// <summary>Creates a localization service with an empty English catalog.</summary>
     public LocalizationService()
@@ -45,6 +48,17 @@ public sealed class LocalizationService : ILocalizationService, IDiagnosticRepor
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _currentLocaleId = catalog.DefaultLocaleId;
+    }
+
+    /// <summary>
+    /// Creates a localization service whose immutable catalog is built after GF-CONFIG reaches Ready.
+    /// This keeps generated table access behind <see cref="IConfigService"/> without loading config twice.
+    /// </summary>
+    public LocalizationService(Func<IConfigService, LocalizationCatalog> catalogFactory)
+    {
+        _catalogFactory = catalogFactory ?? throw new ArgumentNullException(nameof(catalogFactory));
+        _catalog = LocalizationCatalog.Empty();
+        _currentLocaleId = _catalog.DefaultLocaleId;
     }
 
     /// <inheritdoc />
@@ -107,6 +121,12 @@ public sealed class LocalizationService : ILocalizationService, IDiagnosticRepor
         _diagnostics = context.Diagnostics;
         _settingsService = context.Services.Get<ISettingsService>();
         _eventBus = context.Services.Get<IEventBus>();
+        if (_catalogFactory is not null)
+        {
+            _catalog = _catalogFactory(context.Services.Get<IConfigService>())
+                ?? throw new InvalidOperationException("Localization catalog factory returned null.");
+        }
+
         RegisterReporter(context.Diagnostics);
         ApplyInitialLocaleFromSettings();
 
@@ -166,6 +186,22 @@ public sealed class LocalizationService : ILocalizationService, IDiagnosticRepor
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        await _localeChangeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await SetLocaleCoreAsync(localeId, options, cancellationToken);
+        }
+        finally
+        {
+            _localeChangeGate.Release();
+        }
+    }
+
+    private async Task<LocaleChangeResult> SetLocaleCoreAsync(
+        string localeId,
+        LocaleChangeOptions? options,
+        CancellationToken cancellationToken)
+    {
         var previousLocale = CurrentLocaleId;
         string requestedLocale;
 
@@ -182,17 +218,30 @@ public sealed class LocalizationService : ILocalizationService, IDiagnosticRepor
                 LocaleRejectedCode);
             CaptureLastChange(rejected);
             ReportLocaleRejected(localeId, previousLocale);
-            _eventBus?.Publish(new LocaleChangeFailedEvent(previousLocale, localeId, LocaleRejectedCode));
+            _eventBus?.Publish(new LocaleChangeFailedEvent(previousLocale, "[invalid-locale]", LocaleRejectedCode));
             return rejected;
         }
 
         var effectiveOptions = options ?? LocaleChangeOptions.Default;
-        _eventBus?.Publish(new LocaleChangingEvent(previousLocale, requestedLocale));
-
-        lock (_sync)
+        if (string.Equals(previousLocale, requestedLocale, StringComparison.Ordinal))
         {
-            _currentLocaleId = requestedLocale;
+            if (effectiveOptions.Persist && IsLocalePersistencePending())
+            {
+                return await RetryLocalePersistenceAsync(requestedLocale, cancellationToken);
+            }
+
+            var unchanged = new LocaleChangeResult(
+                LocaleChangeStatus.Succeeded,
+                previousLocale,
+                requestedLocale,
+                previousLocale,
+                persisted: false,
+                "Requested locale is already active; no event or settings write was required.");
+            CaptureLastChange(unchanged);
+            return unchanged;
         }
+
+        _eventBus?.Publish(new LocaleChangingEvent(previousLocale, requestedLocale));
 
         var persisted = false;
         var status = LocaleChangeStatus.Succeeded;
@@ -200,14 +249,34 @@ public sealed class LocalizationService : ILocalizationService, IDiagnosticRepor
         if (effectiveOptions.Persist && _settingsService is not null)
         {
             _settingsService.Set(LocalizationValidation.CurrentLocaleSettingsKey, requestedLocale);
-            var saveResult = await _settingsService.SaveAsync(cancellationToken).ConfigureAwait(false);
+            SettingsSaveResult saveResult;
+            try
+            {
+                saveResult = await _settingsService.SaveAsync(cancellationToken);
+            }
+            catch
+            {
+                _settingsService.Set(LocalizationValidation.CurrentLocaleSettingsKey, previousLocale);
+                _eventBus?.Publish(new LocaleChangeFailedEvent(
+                    previousLocale,
+                    requestedLocale,
+                    PersistenceFailedCode));
+                throw;
+            }
+
             persisted = saveResult.Succeeded;
+            SetLocalePersistencePending(!persisted);
             if (!saveResult.Succeeded)
             {
                 status = LocaleChangeStatus.PersistenceFailed;
                 errorCode = saveResult.ErrorCode ?? PersistenceFailedCode;
                 ReportPersistenceFailure(requestedLocale, errorCode);
             }
+        }
+
+        lock (_sync)
+        {
+            _currentLocaleId = requestedLocale;
         }
 
         var result = new LocaleChangeResult(
@@ -223,6 +292,51 @@ public sealed class LocalizationService : ILocalizationService, IDiagnosticRepor
         CaptureLastChange(result);
         _eventBus?.Publish(new LocaleChangedEvent(previousLocale, requestedLocale, persisted));
         return result;
+    }
+
+    private async Task<LocaleChangeResult> RetryLocalePersistenceAsync(
+        string localeId,
+        CancellationToken cancellationToken)
+    {
+        _settingsService!.Set(LocalizationValidation.CurrentLocaleSettingsKey, localeId);
+        var saveResult = await _settingsService.SaveAsync(cancellationToken);
+        var persisted = saveResult.Succeeded;
+        SetLocalePersistencePending(!persisted);
+        var status = persisted ? LocaleChangeStatus.Succeeded : LocaleChangeStatus.PersistenceFailed;
+        var errorCode = persisted ? null : saveResult.ErrorCode ?? PersistenceFailedCode;
+        if (!persisted)
+        {
+            ReportPersistenceFailure(localeId, errorCode!);
+        }
+
+        var result = new LocaleChangeResult(
+            status,
+            localeId,
+            localeId,
+            localeId,
+            persisted,
+            persisted
+                ? "Pending locale persistence completed without a locale change."
+                : "Locale remains active but settings persistence is still pending.",
+            errorCode);
+        CaptureLastChange(result);
+        return result;
+    }
+
+    private bool IsLocalePersistencePending()
+    {
+        lock (_sync)
+        {
+            return _localePersistencePending;
+        }
+    }
+
+    private void SetLocalePersistencePending(bool pending)
+    {
+        lock (_sync)
+        {
+            _localePersistencePending = pending;
+        }
     }
 
     /// <inheritdoc />

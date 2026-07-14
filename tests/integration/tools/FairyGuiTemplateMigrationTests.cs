@@ -1,4 +1,5 @@
 using GameFrameworkAtGodot.Core;
+using GameFrameworkAtGodot.ProjectDefault;
 using System.Text.Json;
 
 internal static class FairyGuiTemplateMigrationTests
@@ -62,7 +63,7 @@ internal static class FairyGuiTemplateMigrationTests
 
     public static void ResourceCatalogDefinesFairyGuiKeysSeparatelyFromDefaultLoading()
     {
-        var catalog = ResourceCatalog.CreateDefault();
+        var catalog = ProjectDefaultRuntimeCatalog.CreateResourceCatalog();
         var templateEntries = ReadTemplateCatalogEntries();
 
         TestAssert.True(catalog.TryGet("ui.default.loading", out var defaultLoading), "Default Godot-native Loading UI should remain in catalog.");
@@ -73,7 +74,7 @@ internal static class FairyGuiTemplateMigrationTests
 
         foreach (var package in Packages)
         {
-            TestAssert.True(!catalog.TryGet(package.ResourceKey, out _), "Core default catalog should not include optional FairyGUI keys: " + package.ResourceKey);
+            TestAssert.True(!catalog.TryGet(package.ResourceKey, out _), "Project Default fallback catalog should not include optional FairyGUI keys: " + package.ResourceKey);
             var entry = templateEntries.Single(item => item.ResourceKey == package.ResourceKey);
             TestAssert.Equal(package.PackageName, entry.PackageName);
             TestAssert.Equal("ui_package_bytes", entry.Category);

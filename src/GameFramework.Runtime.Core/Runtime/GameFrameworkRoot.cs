@@ -8,12 +8,22 @@ namespace GameFrameworkAtGodot.Core;
 /// </summary>
 public partial class GameFrameworkRoot : Node
 {
+    /// <summary>Project setting that enables automatic Project Default startup-extension discovery.</summary>
+    public const string ProjectDefaultEnabledSetting = "game_framework/project_default_enabled";
+
+    /// <summary>Environment override that starts the reusable template without Project Default extensions.</summary>
+    public const string CoreOnlyEnvironmentVariable = "GF_CORE_ONLY";
+
+    /// <summary>Command-line override that starts the reusable template without Project Default extensions.</summary>
+    public const string CoreOnlyCommandLineArgument = "--gf-core-only";
+
     private readonly FrameworkRootRuntime _runtime;
     private Task? _runtimeBootTask;
     private bool _processTimerTickInFlight;
     private bool _physicsTimerTickInFlight;
     private bool _invalidProcessDeltaWarned;
     private bool _invalidPhysicsDeltaWarned;
+    private long _processFrameId;
 
     /// <summary>Creates the framework root with the default Core runtime.</summary>
     public GameFrameworkRoot()
@@ -42,7 +52,43 @@ public partial class GameFrameworkRoot : Node
 
     private static IReadOnlyList<IFrameworkStartupExtension> CreateStartupExtensions()
     {
-        return FrameworkStartupExtensionDiscovery.Discover();
+        var projectDefaultEnabled = ProjectSettings
+            .GetSetting(ProjectDefaultEnabledSetting, true)
+            .AsBool();
+        var coreOnlyOverride = OS.GetEnvironment(CoreOnlyEnvironmentVariable);
+        if (string.Equals(coreOnlyOverride, "1", StringComparison.Ordinal) ||
+            string.Equals(coreOnlyOverride, "true", StringComparison.OrdinalIgnoreCase) ||
+            OS.GetCmdlineUserArgs().Contains(CoreOnlyCommandLineArgument, StringComparer.Ordinal))
+        {
+            projectDefaultEnabled = false;
+        }
+
+        return FrameworkStartupExtensionDiscovery.Discover(type =>
+            ShouldInstantiateStartupExtension(type, projectDefaultEnabled));
+    }
+
+    /// <summary>Checks package metadata before a discovered startup extension is instantiated.</summary>
+    public static bool ShouldInstantiateStartupExtension(Type extensionType, bool projectDefaultEnabled)
+    {
+        ArgumentNullException.ThrowIfNull(extensionType);
+        if (projectDefaultEnabled)
+        {
+            return true;
+        }
+
+        return FrameworkStartupExtensionDiscovery.TryGetDeclaredCategory(extensionType, out var category) &&
+               category != FrameworkPackageCategory.ProjectDefault;
+    }
+
+    /// <summary>Selects discovered extensions for the configured Core-only or Project Default startup mode.</summary>
+    public static IReadOnlyList<IFrameworkStartupExtension> SelectStartupExtensions(
+        IEnumerable<IFrameworkStartupExtension> extensions,
+        bool projectDefaultEnabled)
+    {
+        ArgumentNullException.ThrowIfNull(extensions);
+        return extensions
+            .Where(extension => projectDefaultEnabled || extension.Category != FrameworkPackageCategory.ProjectDefault)
+            .ToArray();
     }
 
     /// <summary>Gets the active root instance for bootstrap and diagnostics convenience.</summary>
@@ -81,6 +127,9 @@ public partial class GameFrameworkRoot : Node
     /// <inheritdoc />
     public override void _Process(double delta)
     {
+        _processFrameId++;
+        _runtime.UpdateInputFrame(_processFrameId);
+
         if (_processTimerTickInFlight ||
             !TryCreateTimerTickDelta(delta, "process", ref _invalidProcessDeltaWarned, out var tickDelta))
         {

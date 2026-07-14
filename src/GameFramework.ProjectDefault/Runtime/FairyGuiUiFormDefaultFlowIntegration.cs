@@ -8,10 +8,10 @@ namespace GameFrameworkAtGodot.ProjectDefault;
 /// </summary>
 public static class FairyGuiUiFormResourceCatalog
 {
-    /// <summary>Creates a fallback-safe catalog that combines Core default resources with Project Default FairyGUI package bytes.</summary>
+    /// <summary>Creates a fallback-safe catalog that combines Project Default resources with FairyGUI package bytes.</summary>
     public static ResourceCatalog CreateDefaultCatalog(bool includeDefaultLoadingAlias = false)
     {
-        var defaultEntries = ResourceCatalog.CreateDefault().Entries
+        var defaultEntries = ProjectDefaultRuntimeCatalog.CreateResourceCatalog().Entries
             .Where(entry => !includeDefaultLoadingAlias ||
                 !string.Equals(entry.ResourceKey, DefaultStartupSettingsKeys.DefaultLoadingUiKey, StringComparison.Ordinal));
         return new ResourceCatalog(defaultEntries.Concat(CreatePackageEntries(includeDefaultLoadingAlias)));
@@ -246,7 +246,7 @@ public sealed record DefaultFlowUiFormRouteResult
 /// <summary>
 /// Project Default controller that can run the FairyGUI UIForm route after Default Flow reaches EnterMain.
 /// </summary>
-public sealed class DefaultFlowUiFormRouteController
+public sealed class DefaultFlowUiFormRouteController : IFrameworkService
 {
     /// <summary>Diagnostic emitted when the UIForm route is selected.</summary>
     public const string RouteSelectedCode = "gf.default_flow.uiform.route_selected";
@@ -260,38 +260,76 @@ public sealed class DefaultFlowUiFormRouteController
     /// <summary>Diagnostic emitted when the UIForm route degrades after a concrete failure point.</summary>
     public const string RouteDegradedCode = "gf.default_flow.uiform.route_degraded";
 
+    /// <summary>Stable failure code used when locale events lack a UI-thread dispatcher.</summary>
+    public const string UiThreadDispatcherMissingCode = "gf.default_flow.uiform.ui_thread_dispatcher_missing";
+
     private const string RouteId = "fairygui-uiform";
     private readonly IFairyGuiTemplateUiFormBindingHost _bindingHost;
     private readonly DefaultFlowUiFormRouteOptions _options;
     private readonly Action<string> _probeSink;
+    private readonly IDefaultUiThreadDispatcher? _uiThreadDispatcher;
     private DefaultFlowUiFormTimerIntegration? _timerIntegration;
+    private DefaultFlowInputNavigationRuntimeConsumer? _inputNavigationConsumer;
 
     /// <summary>Creates a UIForm route controller.</summary>
     public DefaultFlowUiFormRouteController(
         IFairyGuiTemplateUiFormBindingHost bindingHost,
         DefaultFlowUiFormRouteOptions? options = null,
-        Action<string>? probeSink = null)
+        Action<string>? probeSink = null,
+        IDefaultUiThreadDispatcher? uiThreadDispatcher = null)
     {
         _bindingHost = bindingHost ?? throw new ArgumentNullException(nameof(bindingHost));
         _options = options ?? new DefaultFlowUiFormRouteOptions();
         _probeSink = probeSink ?? Console.WriteLine;
+        _uiThreadDispatcher = uiThreadDispatcher;
     }
 
     /// <summary>Gets the latest Default Flow object-pool consumer report, when GF-POOL was available.</summary>
     public DefaultFlowObjectPoolConsumerReport? LastObjectPoolConsumerReport { get; private set; }
 
+    /// <inheritdoc />
+    public string ServiceName => "GF-PROJECT-DEFAULT-UI-ROUTE";
+
+    /// <inheritdoc />
+    public IReadOnlyList<Type> RequiredServices => [];
+
+    /// <inheritdoc />
+    public IReadOnlyList<Type> OptionalServices => [typeof(IEventBus), typeof(IUiService), typeof(IResourceService)];
+
+    /// <inheritdoc />
+    public Task InitializeAsync(IFrameworkContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public async Task ShutdownAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_inputNavigationConsumer is not null)
+        {
+            await _inputNavigationConsumer.StopAsync();
+            _inputNavigationConsumer = null;
+        }
+
+        _timerIntegration?.DisposeLifecycleSubscriptions();
+        _timerIntegration = null;
+    }
+
     /// <summary>Runs the selected route or returns a fallback decision.</summary>
     public async Task<DefaultFlowUiFormRouteResult> RunAsync(
         IFrameworkContext context,
         DefaultStartupSettings settings,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool loadingAlreadyCompleted = false)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(settings);
         cancellationToken.ThrowIfCancellationRequested();
 
-        _timerIntegration?.DisposeLifecycleSubscriptions();
-        _timerIntegration = null;
+        await ShutdownAsync(CancellationToken.None);
         LastObjectPoolConsumerReport = null;
 
         if (!_options.ShouldRun(settings))
@@ -334,8 +372,29 @@ public sealed class DefaultFlowUiFormRouteController
                 "Project Default could not resolve IResourceService; FairyGUI UIForm route cannot validate package keys.");
         }
 
-        context.Services.TryGet<IConfigService>(out var configService);
-        var localizationCatalog = new DefaultTemplateLocalizationCatalog(configService, settings.LocaleKey);
+        DefaultTemplateLocalizationCatalog localizationCatalog;
+        if (!context.Services.TryGet<ILocalizationService>(out var localizationService))
+        {
+            context.Diagnostics.Warn(
+                "gf.localization.service_missing_degraded",
+                "Project Default is using explicit built-in localization degradation because ILocalizationService is absent; production Core boot always supplies the canonical service.");
+            localizationCatalog = new DefaultTemplateLocalizationCatalog(configService: null, settings.LocaleKey);
+        }
+        else
+        {
+            localizationCatalog = new DefaultTemplateLocalizationCatalog(localizationService);
+        }
+
+        if (_uiThreadDispatcher is null && context.Services.TryGet<IEventBus>(out _))
+        {
+            return Fallback(
+                context.Diagnostics,
+                settings,
+                "ui-thread-dispatcher",
+                UiThreadDispatcherMissingCode,
+                "FairyGUI locale refresh requires an explicit UI-thread dispatcher; Godot-native fallback remains selected.");
+        }
+
         DefaultFlowUiFormTimerIntegration? timerIntegration = null;
         FairyGuiUiFormTemplateStackIntegration? flow = null;
         Func<CancellationToken, Task<FairyGuiTemplateUiFormNavigationResult>>? guideBackNavigationOverride = null;
@@ -370,10 +429,12 @@ public sealed class DefaultFlowUiFormRouteController
             context.Diagnostics,
             navigationProbeSink: _probeSink,
             localizationCatalog: localizationCatalog,
-            guideBackNavigationOverride: guideBackNavigationOverride);
+            guideBackNavigationOverride: guideBackNavigationOverride,
+            eventBus: context.Services.TryGet<IEventBus>(out var localizationEventBus) ? localizationEventBus : null,
+            uiThreadDispatcher: _uiThreadDispatcher);
         var stackResult = await flow
-            .RunAsync(_options.RunAutomatedNavigation, cancellationToken)
-            .ConfigureAwait(false);
+            .RunAsync(_options.RunAutomatedNavigation, cancellationToken, loadingAlreadyCompleted)
+            ;
         if (!stackResult.Succeeded)
         {
             return Degraded(
@@ -385,11 +446,23 @@ public sealed class DefaultFlowUiFormRouteController
                 stackResult.VisualPath);
         }
 
+        if (context.Services.TryGet<IEventBus>(out var inputEventBus) &&
+            _uiThreadDispatcher is not null)
+        {
+            context.Services.TryGet<IProjectDefaultCapabilityOperationStore>(out var operationStore);
+            _inputNavigationConsumer = new DefaultFlowInputNavigationRuntimeConsumer(
+                flow,
+                inputEventBus,
+                _uiThreadDispatcher,
+                context.Diagnostics,
+                operationStore);
+        }
+
         LastObjectPoolConsumerReport = await TryRunObjectPoolConsumerAsync(
             context,
             stackResult.VisualPath,
             cancellationToken)
-            .ConfigureAwait(false);
+            ;
 
         var result = new DefaultFlowUiFormRouteResult(
             DefaultFlowUiFormRouteStatus.Completed,
@@ -424,7 +497,7 @@ public sealed class DefaultFlowUiFormRouteController
             objectPoolService,
             context.Diagnostics,
             _probeSink);
-        return await consumer.RunAsync(visualPath, cancellationToken).ConfigureAwait(false);
+        return await consumer.RunAsync(visualPath, cancellationToken);
     }
 
     private static DefaultFlowUiFormRouteResult Fallback(

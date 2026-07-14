@@ -9,7 +9,7 @@ internal static class ResourceConfigCatalogIntegrationTests
         var config = CreateConfigService(repositoryRoot);
         var configLoad = config.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
         var startup = DefaultStartupSettingsReader.Read(config, new BufferedFrameworkDiagnostics());
-        var catalog = ResourceCatalog.CreateDefault();
+        var catalog = ProjectDefaultRuntimeCatalog.CreateResourceCatalog();
         var resourceService = CreateInitializedResourceService(catalog);
 
         var validation = ResourceConfigCatalogValidator.ValidateSceneKeys(
@@ -43,7 +43,7 @@ internal static class ResourceConfigCatalogIntegrationTests
     public static void ConfigBackedCatalogValidationRunsAfterIndependentResourceBoot()
     {
         var repositoryRoot = TestRepository.FindRepositoryRoot();
-        var catalog = ResourceCatalog.CreateDefault();
+        var catalog = ProjectDefaultRuntimeCatalog.CreateResourceCatalog();
         var resourceService = CreateInitializedResourceService(catalog);
         var preConfigResolution = resourceService.Resolve(DefaultStartupSettingsKeys.DefaultLoadingSceneKey);
         var config = CreateConfigService(repositoryRoot);
@@ -68,7 +68,7 @@ internal static class ResourceConfigCatalogIntegrationTests
     public static void MissingGeneratedSceneKeyIsDiagnosticAndDoesNotBlockCoreBoot()
     {
         var repositoryRoot = TestRepository.FindRepositoryRoot();
-        var catalog = ResourceCatalog.CreateDefault();
+        var catalog = ProjectDefaultRuntimeCatalog.CreateResourceCatalog();
         var resourceService = CreateInitializedResourceService(catalog);
 
         var validation = ResourceConfigCatalogValidator.ValidateSceneKeys(
@@ -86,7 +86,12 @@ internal static class ResourceConfigCatalogIntegrationTests
         var root = new FrameworkRootRuntime();
         root.BootAsync(CancellationToken.None).GetAwaiter().GetResult();
         TestAssert.Equal(FrameworkBootState.Booted, root.BootState);
-        TestAssert.True(root.GetService<IResourceService>().Resolve(DefaultStartupSettingsKeys.DefaultLoadingSceneKey).Succeeded, "Core GF-RESOURCE boot remains valid when a Project Default proof key is missing outside boot.");
+        TestAssert.Equal(
+            ResourceResolveStatus.UnknownKey,
+            root.GetService<IResourceService>().Resolve(DefaultStartupSettingsKeys.DefaultLoadingSceneKey).Status);
+        TestAssert.True(
+            !root.Context.Services.Descriptors.Any(descriptor => descriptor.Category == FrameworkPackageCategory.ProjectDefault),
+            "Core GF-RESOURCE boot remains valid and free of Project Default registrations when a Project Default proof key is missing outside boot.");
         root.ShutdownFrameworkAsync(CancellationToken.None).GetAwaiter().GetResult();
     }
 

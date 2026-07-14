@@ -1,12 +1,13 @@
 using System.Diagnostics;
 using GameFrameworkAtGodot.Core;
+using GameFrameworkAtGodot.ProjectDefault.Generated.FairyGui;
 
 namespace GameFrameworkAtGodot.ProjectDefault;
 
 /// <summary>
 /// Project Default FairyGUI UIForm adapter behind the Core <see cref="IUiService"/> contract.
 /// </summary>
-public sealed class FairyGuiUiFormAdapter : IUiService
+public sealed class FairyGuiUiFormAdapter : IUiService, IDefaultLoadingStatusSink
 {
     private readonly object _sync = new();
     private readonly FairyGuiUiFormRegistry _registry;
@@ -15,6 +16,7 @@ public sealed class FairyGuiUiFormAdapter : IUiService
     private readonly Dictionary<Guid, UiHandle> _openHandlesById = new();
     private readonly Dictionary<Guid, FairyGuiUiFormDescriptor> _descriptorsByInstanceId = new();
     private readonly List<FairyGuiUiFormLifecycleSnapshot> _lifecycleSnapshots = [];
+    private readonly List<DefaultLoadingStatusModel> _loadingStatusHistory = [];
     private IFrameworkDiagnostics _diagnostics = new NoOpFrameworkDiagnostics();
     private IResourceService? _resourceService;
     private IEventBus? _eventBus;
@@ -68,6 +70,18 @@ public sealed class FairyGuiUiFormAdapter : IUiService
     }
 
     /// <inheritdoc />
+    public IReadOnlyList<DefaultLoadingStatusModel> LoadingStatusHistory
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return Array.AsReadOnly(_loadingStatusHistory.ToArray());
+            }
+        }
+    }
+
+    /// <inheritdoc />
     public Task InitializeAsync(IFrameworkContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -98,14 +112,15 @@ public sealed class FairyGuiUiFormAdapter : IUiService
 
         foreach (var handle in handles)
         {
-            await CloseFormDuringShutdownAsync(handle, cancellationToken).ConfigureAwait(false);
+            await CloseFormDuringShutdownAsync(handle, cancellationToken);
         }
 
-        await ShutdownHostBestEffortAsync(cancellationToken).ConfigureAwait(false);
+        await ShutdownHostBestEffortAsync(cancellationToken);
         lock (_sync)
         {
             _openHandlesById.Clear();
             _descriptorsByInstanceId.Clear();
+            _loadingStatusHistory.Clear();
         }
     }
 
@@ -152,7 +167,8 @@ public sealed class FairyGuiUiFormAdapter : IUiService
             return missingDescriptor;
         }
 
-        var effectiveOptions = options ?? new UiOpenOptions(descriptor!.Layer);
+        var resolvedDescriptor = descriptor!;
+        var effectiveOptions = options ?? new UiOpenOptions(resolvedDescriptor.Layer);
         if (!effectiveOptions.AllowDuplicate && TryGetOpenHandle(normalizedKey, out var existingHandle))
         {
             var alreadyOpen = UiOpenResult.AlreadyOpen(existingHandle!, Elapsed(started));
@@ -160,7 +176,7 @@ public sealed class FairyGuiUiFormAdapter : IUiService
             return alreadyOpen;
         }
 
-        var loadedPackage = await LoadPackageAsync(descriptor!, effectiveOptions.Layer, started, cancellationToken).ConfigureAwait(false);
+        var loadedPackage = await LoadPackageAsync(resolvedDescriptor, effectiveOptions.Layer, started, cancellationToken);
         if (!loadedPackage.Succeeded)
         {
             return loadedPackage.Result!;
@@ -173,7 +189,7 @@ public sealed class FairyGuiUiFormAdapter : IUiService
         }
         catch (Exception ex)
         {
-            ReleaseLoadedResourceAfterOpenFailure(descriptor.PackageResourceKey);
+            ReleaseLoadedResourceAfterOpenFailure(resolvedDescriptor.PackageResourceKey);
             var failed = UiOpenResult.Failed(
                 normalizedKey,
                 effectiveOptions.Layer,
@@ -188,22 +204,36 @@ public sealed class FairyGuiUiFormAdapter : IUiService
         RecordLifecycle(normalizedKey, handle.InstanceId, handle.Layer, FairyGuiUiFormLifecycleState.Opening, errorCode: null, "FairyGUI UIForm opening.");
         var surfaceRequest = new FairyGuiUiFormSurfaceRequest(
             handle,
-            descriptor,
+            resolvedDescriptor,
             loadedPackage.Resource!,
             loadedPackage.ResourcePath!,
             effectiveOptions);
-        var hostResult = await OpenHostAsync(surfaceRequest, started, cancellationToken).ConfigureAwait(false);
+        var hostResult = await OpenHostAsync(surfaceRequest, started, cancellationToken);
         if (!hostResult.Succeeded)
         {
-            await CloseSurfaceAfterOpenFailureAsync(handle, cancellationToken).ConfigureAwait(false);
-            ReleaseLoadedResourceAfterOpenFailure(descriptor.PackageResourceKey);
+            try
+            {
+                await CloseSurfaceAfterOpenFailureAsync(handle);
+            }
+            finally
+            {
+                ReleaseLoadedResourceAfterOpenFailure(resolvedDescriptor.PackageResourceKey);
+            }
+
             return hostResult.Result!;
         }
 
-        if (!TryAddOwnedHandle(handle, descriptor))
+        if (!TryAddOwnedHandle(handle, resolvedDescriptor))
         {
-            await CloseSurfaceAfterOpenFailureAsync(handle, cancellationToken).ConfigureAwait(false);
-            ReleaseLoadedResourceAfterOpenFailure(descriptor.PackageResourceKey);
+            try
+            {
+                await CloseSurfaceAfterOpenFailureAsync(handle);
+            }
+            finally
+            {
+                ReleaseLoadedResourceAfterOpenFailure(resolvedDescriptor.PackageResourceKey);
+            }
+
             var failed = UiOpenResult.Failed(
                 normalizedKey,
                 effectiveOptions.Layer,
@@ -241,7 +271,7 @@ public sealed class FairyGuiUiFormAdapter : IUiService
         }
 
         RecordLifecycle(ownedHandle!.UiKey, ownedHandle.InstanceId, ownedHandle.Layer, FairyGuiUiFormLifecycleState.Closing, errorCode: null, "FairyGUI UIForm closing.");
-        var hostResult = await CloseHostAsync(ownedHandle, started, cancellationToken).ConfigureAwait(false);
+        var hostResult = await CloseHostAsync(ownedHandle, started, cancellationToken);
         if (!hostResult.Succeeded)
         {
             return hostResult.Result!;
@@ -284,6 +314,80 @@ public sealed class FairyGuiUiFormAdapter : IUiService
         return UiKey.TryNormalize(uiKey, out var normalizedKey) && TryGetOpenHandle(normalizedKey, out _);
     }
 
+    /// <inheritdoc />
+    public async Task<DefaultLoadingStatusBindingResult> BindLoadingStatusAsync(
+        UiHandle handle,
+        DefaultLoadingStatusModel model,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(handle);
+        ArgumentNullException.ThrowIfNull(model);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (!TryGetOwnedHandle(handle, out var ownedHandle))
+        {
+            return DefaultLoadingStatusBindingResult.Failed(
+                "gf.ui.fairygui.uiform.loading_status_unknown_handle",
+                "FairyGUI Loading status binding requires an open adapter-owned handle.");
+        }
+
+        if (_surfaceHost is not IFairyGuiTemplateUiFormBindingHost bindingHost)
+        {
+            return DefaultLoadingStatusBindingResult.Failed(
+                "gf.ui.fairygui.uiform.loading_status_binding_unavailable",
+                "The selected FairyGUI UIForm host does not expose the generated Loading binding boundary.");
+        }
+
+        if (model.ProgressPercent is not { } progressPercent)
+        {
+            return DefaultLoadingStatusBindingResult.Failed(
+                "gf.ui.fairygui.uiform.loading_status_progress_missing",
+                "FairyGUI Loading status binding requires an explicit startup-stage progress percentage.");
+        }
+
+        FairyGuiTemplateUiFormBindingResult result;
+        try
+        {
+            result = await bindingHost
+                .BindLoadingAsync(
+                    new FairyGuiTemplateLoadingBindingRequest(
+                        ownedHandle!,
+                        FrameworkLoadingBinding.TitleTextName,
+                        FrameworkLoadingBinding.LoadingTextName,
+                        FrameworkLoadingBinding.ProgressBarName,
+                        FrameworkLoadingBinding.PercentTextName,
+                        model.Title,
+                        model.Message,
+                        new FairyGuiTemplateLoadingStatus(progressPercent, model.Message)),
+                    cancellationToken)
+                ;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            return DefaultLoadingStatusBindingResult.Failed(
+                "gf.ui.fairygui.uiform.loading_status_bind_exception",
+                $"FairyGUI Loading status binding threw {ex.GetType().Name}.");
+        }
+
+        if (!result.Succeeded)
+        {
+            return DefaultLoadingStatusBindingResult.Failed(
+                result.ErrorCode ?? "gf.ui.fairygui.uiform.loading_status_bind_failed",
+                result.Message);
+        }
+
+        lock (_sync)
+        {
+            _loadingStatusHistory.Add(model);
+        }
+
+        return DefaultLoadingStatusBindingResult.Bound(result.Message);
+    }
+
     private async Task<PackageLoadOutcome> LoadPackageAsync(
         FairyGuiUiFormDescriptor descriptor,
         UiLayer layer,
@@ -316,7 +420,7 @@ public sealed class FairyGuiUiFormAdapter : IUiService
         {
             var package = await resourceService
                 .LoadAsync<object>(descriptor.PackageResourceKey, new ResourceLoadOptions(reportProgress: true), cancellationToken)
-                .ConfigureAwait(false);
+                ;
             return PackageLoadOutcome.Loaded(package, resolution.ResourcePath!);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -390,7 +494,7 @@ public sealed class FairyGuiUiFormAdapter : IUiService
         FairyGuiUiFormSurfaceResult surfaceResult;
         try
         {
-            surfaceResult = await _surfaceHost.OpenAsync(request, cancellationToken).ConfigureAwait(false);
+            surfaceResult = await _surfaceHost.OpenAsync(request, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -453,7 +557,7 @@ public sealed class FairyGuiUiFormAdapter : IUiService
         FairyGuiUiFormSurfaceResult hostResult;
         try
         {
-            hostResult = await _surfaceHost.CloseAsync(handle, cancellationToken).ConfigureAwait(false);
+            hostResult = await _surfaceHost.CloseAsync(handle, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -508,7 +612,7 @@ public sealed class FairyGuiUiFormAdapter : IUiService
         RecordLifecycle(handle.UiKey, handle.InstanceId, handle.Layer, FairyGuiUiFormLifecycleState.Closing, errorCode: null, "FairyGUI UIForm shutdown close started.");
         try
         {
-            var hostResult = await _surfaceHost.CloseAsync(handle, cancellationToken).ConfigureAwait(false);
+            var hostResult = await _surfaceHost.CloseAsync(handle, cancellationToken);
             if (hostResult.Succeeded)
             {
                 _eventBus?.Publish(new UiClosedEvent(handle.UiKey, handle.InstanceId, handle.Layer, TimeSpan.Zero));
@@ -541,15 +645,11 @@ public sealed class FairyGuiUiFormAdapter : IUiService
         RecordLifecycle(handle.UiKey, handle.InstanceId, handle.Layer, FairyGuiUiFormLifecycleState.Disposed, errorCode: null, "FairyGUI UIForm disposed during shutdown.");
     }
 
-    private async Task CloseSurfaceAfterOpenFailureAsync(UiHandle handle, CancellationToken cancellationToken)
+    private async Task CloseSurfaceAfterOpenFailureAsync(UiHandle handle)
     {
         try
         {
-            await _surfaceHost.CloseAsync(handle, cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
+            await _surfaceHost.CloseAsync(handle, CancellationToken.None);
         }
         catch (Exception ex)
         {
@@ -568,7 +668,7 @@ public sealed class FairyGuiUiFormAdapter : IUiService
     {
         try
         {
-            await _surfaceHost.ShutdownAsync(cancellationToken).ConfigureAwait(false);
+            await _surfaceHost.ShutdownAsync(cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

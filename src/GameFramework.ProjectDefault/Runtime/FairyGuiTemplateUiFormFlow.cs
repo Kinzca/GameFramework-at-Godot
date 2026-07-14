@@ -373,6 +373,14 @@ public sealed class FairyGuiTemplateUiFormFlow
     private readonly IReadOnlyList<FairyGuiTemplateGuideSection>? _guideSectionsOverride;
     private readonly Func<CancellationToken, Task<FairyGuiTemplateUiFormNavigationResult>>? _homeToGuideNavigation;
     private readonly Func<CancellationToken, Task<FairyGuiTemplateUiFormNavigationResult>>? _guideToHomeNavigation;
+    private readonly IEventBus? _eventBus;
+    private readonly IDefaultUiThreadDispatcher _uiThreadDispatcher;
+    private readonly object _localeRefreshSync = new();
+    private IEventSubscription? _localeChangedSubscription;
+    private IEventSubscription? _homeClosedSubscription;
+    private UiHandle? _visibleHomeHandle;
+    private Task _lastLocaleRefreshTask = Task.CompletedTask;
+    private int _homeLocaleGeneration;
 
     /// <summary>Creates a template UIForm flow controller.</summary>
     public FairyGuiTemplateUiFormFlow(
@@ -382,7 +390,9 @@ public sealed class FairyGuiTemplateUiFormFlow
         IReadOnlyList<FairyGuiTemplateGuideSection>? guideSections = null,
         DefaultTemplateLocalizationCatalog? localizationCatalog = null,
         Func<CancellationToken, Task<FairyGuiTemplateUiFormNavigationResult>>? homeToGuideNavigation = null,
-        Func<CancellationToken, Task<FairyGuiTemplateUiFormNavigationResult>>? guideToHomeNavigation = null)
+        Func<CancellationToken, Task<FairyGuiTemplateUiFormNavigationResult>>? guideToHomeNavigation = null,
+        IEventBus? eventBus = null,
+        IDefaultUiThreadDispatcher? uiThreadDispatcher = null)
     {
         _uiService = uiService ?? throw new ArgumentNullException(nameof(uiService));
         _bindingHost = bindingHost ?? throw new ArgumentNullException(nameof(bindingHost));
@@ -391,6 +401,15 @@ public sealed class FairyGuiTemplateUiFormFlow
         _guideSectionsOverride = guideSections is null ? null : Array.AsReadOnly(guideSections.ToArray());
         _homeToGuideNavigation = homeToGuideNavigation;
         _guideToHomeNavigation = guideToHomeNavigation;
+        _eventBus = eventBus;
+        if (eventBus is not null && uiThreadDispatcher is null)
+        {
+            throw new ArgumentNullException(
+                nameof(uiThreadDispatcher),
+                "A UI-thread dispatcher is required when locale events can refresh FairyGUI bindings.");
+        }
+
+        _uiThreadDispatcher = uiThreadDispatcher ?? new ImmediateDefaultUiThreadDispatcher();
     }
 
     /// <summary>Gets the default generated-binding descriptors for Loading, Home, and Guide.</summary>
@@ -430,8 +449,8 @@ public sealed class FairyGuiTemplateUiFormFlow
             new FairyGuiTemplateGuideSection(
                 FrameworkGuideBinding.NavigationButton1Name,
                 "启动闭环",
-                "从 BootScene 到 MainMenu",
-                "Godot 项目入口是 BootScene 与 GameFrameworkRoot Autoload。Root 先启动 Core，再由 ProjectDefault 扩展注册默认流程：Loading、配置读取、资源解析、场景切换和 UI adapter。",
+                "从 CoreBootstrap 到 MainMenu",
+                "Godot 项目入口是 CoreBootstrap 与 GameFrameworkRoot Autoload。Root 先启动 Core，再由 ProjectDefault 扩展注册默认流程：Loading、配置读取、资源解析、场景切换和 UI adapter。",
                 "当前章节",
                 "先确认入口、Autoload、Default Flow 三层都在工作，再替换具体场景或 UI。"),
             new FairyGuiTemplateGuideSection(
@@ -473,7 +492,7 @@ public sealed class FairyGuiTemplateUiFormFlow
         ArgumentNullException.ThrowIfNull(status);
         var opened = await _uiService
             .OpenAsync(FrameworkLoadingBinding.UiKey, new UiOpenOptions(UiLayer.Loading), cancellationToken)
-            .ConfigureAwait(false);
+            ;
         if (opened.Handle is null)
         {
             var failed = FairyGuiTemplateUiFormBindingResult.OpenFailed(
@@ -501,7 +520,7 @@ public sealed class FairyGuiTemplateUiFormFlow
             FrameworkLoadingBinding.UiKey,
             UiLayer.Loading,
             "FairyGUI Loading binding failed",
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken);
         return binding.WithOpenResult(opened);
     }
 
@@ -510,7 +529,7 @@ public sealed class FairyGuiTemplateUiFormFlow
     {
         var opened = await _uiService
             .OpenAsync(FrameworkHomeBinding.UiKey, new UiOpenOptions(UiLayer.Screen), cancellationToken)
-            .ConfigureAwait(false);
+            ;
         if (opened.Handle is null)
         {
             var failed = FairyGuiTemplateUiFormBindingResult.OpenFailed(
@@ -529,7 +548,7 @@ public sealed class FairyGuiTemplateUiFormFlow
             FrameworkHomeBinding.UiKey,
             UiLayer.Screen,
             "FairyGUI Home localized text binding failed",
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken);
         var request = new FairyGuiTemplateNavigationBindingRequest(
             opened.Handle,
             FrameworkHomeBinding.LearnButtonName,
@@ -540,7 +559,7 @@ public sealed class FairyGuiTemplateUiFormFlow
             FrameworkHomeBinding.UiKey,
             UiLayer.Screen,
             "FairyGUI Home navigation binding failed",
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken);
         var language = await BindAndDiagnoseAsync(
             () => _bindingHost.BindHomeLanguageSwitchAsync(
                 new FairyGuiTemplateLanguageSwitchBindingRequest(
@@ -551,11 +570,17 @@ public sealed class FairyGuiTemplateUiFormFlow
             FrameworkHomeBinding.UiKey,
             UiLayer.Screen,
             "FairyGUI Home language switch binding failed",
-            cancellationToken).ConfigureAwait(false);
-        return FirstBindingFailureOrBound(
+            cancellationToken);
+        var result = FirstBindingFailureOrBound(
             [text, navigation, language],
             "FairyGUI Home text, navigation, and locale switch binding applied.")
             .WithOpenResult(opened);
+        if (result.Succeeded)
+        {
+            ActivateHomeLocaleRefresh(opened.Handle);
+        }
+
+        return result;
     }
 
     /// <summary>Opens Guide and binds content plus the generated back button.</summary>
@@ -576,7 +601,7 @@ public sealed class FairyGuiTemplateUiFormFlow
         var close = await CloseIfOpenAsync(
             FrameworkHomeBinding.UiKey,
             reason: "home-to-guide",
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken);
         if (IsBlockingCloseFailure(close))
         {
             return NavigationCloseFailed(
@@ -589,7 +614,7 @@ public sealed class FairyGuiTemplateUiFormFlow
         return await OpenGuideFromSourceAsync(
             FrameworkHomeBinding.UiKey,
             closeHomeFirst: false,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken);
     }
 
     /// <summary>Navigates from Guide back to Home through Core UI lifecycle calls.</summary>
@@ -598,7 +623,7 @@ public sealed class FairyGuiTemplateUiFormFlow
         var close = await CloseIfOpenAsync(
             FrameworkGuideBinding.UiKey,
             reason: "guide-to-home",
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken);
         if (IsBlockingCloseFailure(close))
         {
             return NavigationCloseFailed(
@@ -608,7 +633,7 @@ public sealed class FairyGuiTemplateUiFormFlow
                 "FairyGUI Guide close failed before Home navigation");
         }
 
-        var binding = await OpenHomeAsync(cancellationToken).ConfigureAwait(false);
+        var binding = await OpenHomeAsync(cancellationToken);
         if (!binding.Succeeded)
         {
             return NavigationBindingFailed(
@@ -642,7 +667,7 @@ public sealed class FairyGuiTemplateUiFormFlow
             close = await CloseIfOpenAsync(
                 FrameworkHomeBinding.UiKey,
                 reason: "home-to-guide",
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken);
             if (IsBlockingCloseFailure(close))
             {
                 return NavigationCloseFailed(
@@ -655,7 +680,7 @@ public sealed class FairyGuiTemplateUiFormFlow
 
         var opened = await _uiService
             .OpenAsync(FrameworkGuideBinding.UiKey, new UiOpenOptions(UiLayer.Screen), cancellationToken)
-            .ConfigureAwait(false);
+            ;
         if (opened.Handle is null)
         {
             EmitNavigationDiagnostic(
@@ -680,7 +705,7 @@ public sealed class FairyGuiTemplateUiFormFlow
             FrameworkGuideBinding.UiKey,
             UiLayer.Screen,
             "FairyGUI Guide content binding failed",
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken);
         var back = await BindAndDiagnoseAsync(
             () => _bindingHost.BindGuideBackNavigationAsync(
                 new FairyGuiTemplateNavigationBindingRequest(
@@ -692,16 +717,16 @@ public sealed class FairyGuiTemplateUiFormFlow
             FrameworkGuideBinding.UiKey,
             UiLayer.Screen,
             "FairyGUI Guide back navigation binding failed",
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken);
 
         if (!content.Succeeded || !back.Succeeded)
         {
             var rollbackClose = await CloseIfOpenAsync(
                 FrameworkGuideBinding.UiKey,
                 reason: "guide-binding-failed",
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken);
             var restoreHome = closeHomeFirst
-                ? await OpenHomeAsync(cancellationToken).ConfigureAwait(false)
+                ? await OpenHomeAsync(cancellationToken)
                 : FairyGuiTemplateUiFormBindingResult.Bound(
                     "FairyGUI Home remained open after Guide binding rollback.");
 
@@ -762,17 +787,146 @@ public sealed class FairyGuiTemplateUiFormFlow
         UiHandle handle,
         CancellationToken cancellationToken)
     {
-        _localizationCatalog.CycleLocale();
-        var refresh = await BindAndDiagnoseAsync(
-            () => _bindingHost.BindHomeTextAsync(CreateHomeTextRequest(handle), cancellationToken),
-            FrameworkHomeBinding.UiKey,
-            UiLayer.Screen,
-            "FairyGUI Home localized text refresh failed",
-            cancellationToken).ConfigureAwait(false);
-        if (!refresh.Succeeded)
+        var localeChange = await _localizationCatalog
+            .CycleLocaleAsync(cancellationToken);
+        if (!localeChange.Succeeded)
+        {
+            _diagnostics.Warn(
+                localeChange.ErrorCode ?? LocalizationService.LocaleRejectedCode,
+                "FairyGUI Home locale refresh was skipped because GF-LOCALIZATION rejected the locale change.");
+            return;
+        }
+
+        if (_eventBus is null)
+        {
+            await RefreshVisibleHomeTextAsync(handle);
+            return;
+        }
+
+        Task refreshTask;
+        lock (_localeRefreshSync)
+        {
+            refreshTask = _lastLocaleRefreshTask;
+        }
+
+        if (!refreshTask.IsCompleted)
+        {
+            await refreshTask;
+        }
+    }
+
+    private void ActivateHomeLocaleRefresh(UiHandle handle)
+    {
+        DeactivateHomeLocaleRefresh();
+        lock (_localeRefreshSync)
+        {
+            _visibleHomeHandle = handle;
+        }
+
+        if (_eventBus is null)
         {
             return;
         }
+
+        _localeChangedSubscription = _eventBus.Subscribe<LocaleChangedEvent>(
+            this,
+            _ => QueueVisibleHomeLocaleRefresh(),
+            new EventSubscriptionOptions(diagnosticName: "project-default-home-locale-refresh"));
+        _homeClosedSubscription = _eventBus.Subscribe<UiClosedEvent>(
+            this,
+            closed =>
+            {
+                bool closesVisibleHome;
+                lock (_localeRefreshSync)
+                {
+                    closesVisibleHome = _visibleHomeHandle is { } visible &&
+                        closed.InstanceId == visible.InstanceId;
+                }
+
+                if (closesVisibleHome)
+                {
+                    DeactivateHomeLocaleRefresh();
+                }
+            },
+            new EventSubscriptionOptions(diagnosticName: "project-default-home-close-cleanup"));
+    }
+
+    private void QueueVisibleHomeLocaleRefresh()
+    {
+        lock (_localeRefreshSync)
+        {
+            if (_visibleHomeHandle is not { } visibleHandle)
+            {
+                return;
+            }
+
+            var generation = _homeLocaleGeneration;
+            var previousRefresh = _lastLocaleRefreshTask;
+            _lastLocaleRefreshTask = RunQueuedHomeLocaleRefreshAsync(
+                previousRefresh,
+                visibleHandle,
+                generation);
+        }
+    }
+
+    private async Task RunQueuedHomeLocaleRefreshAsync(
+        Task previousRefresh,
+        UiHandle handle,
+        int generation)
+    {
+        try
+        {
+            await previousRefresh;
+            await _uiThreadDispatcher.DispatchAsync(
+                () => RefreshHomeTextIfCurrentAsync(handle, generation));
+        }
+        catch (Exception ex)
+        {
+            _diagnostics.Warn(
+                "gf.ui.fairygui.uiform.locale_refresh_exception",
+                $"FairyGUI Home locale refresh failed with {ex.GetType().Name}.");
+        }
+    }
+
+    private Task RefreshHomeTextIfCurrentAsync(UiHandle handle, int generation)
+    {
+        lock (_localeRefreshSync)
+        {
+            if (generation != _homeLocaleGeneration ||
+                _visibleHomeHandle is not { } visibleHandle ||
+                visibleHandle.InstanceId != handle.InstanceId)
+            {
+                return Task.CompletedTask;
+            }
+        }
+
+        return _uiService.IsOpen(handle.UiKey)
+            ? RefreshVisibleHomeTextAsync(handle)
+            : Task.CompletedTask;
+    }
+
+    private async Task RefreshVisibleHomeTextAsync(UiHandle handle)
+    {
+        await BindAndDiagnoseAsync(
+            () => _bindingHost.BindHomeTextAsync(CreateHomeTextRequest(handle), CancellationToken.None),
+            FrameworkHomeBinding.UiKey,
+            UiLayer.Screen,
+            "FairyGUI Home localized text refresh failed",
+            CancellationToken.None);
+    }
+
+    private void DeactivateHomeLocaleRefresh()
+    {
+        lock (_localeRefreshSync)
+        {
+            _homeLocaleGeneration++;
+            _visibleHomeHandle = null;
+        }
+
+        _localeChangedSubscription?.Dispose();
+        _localeChangedSubscription = null;
+        _homeClosedSubscription?.Dispose();
+        _homeClosedSubscription = null;
     }
 
     private static FairyGuiTemplateUiFormBindingResult FirstBindingFailureOrBound(
@@ -795,7 +949,7 @@ public sealed class FairyGuiTemplateUiFormFlow
         FairyGuiTemplateUiFormBindingResult result;
         try
         {
-            result = await bind().ConfigureAwait(false);
+            result = await bind();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -826,9 +980,16 @@ public sealed class FairyGuiTemplateUiFormFlow
             return null;
         }
 
-        return await _uiService
+        var result = await _uiService
             .CloseByKeyAsync(uiKey, new UiCloseOptions(immediate: true, reason), cancellationToken)
-            .ConfigureAwait(false);
+            ;
+        if (string.Equals(uiKey, FrameworkHomeBinding.UiKey, StringComparison.Ordinal) &&
+            (result.Succeeded || result.Status == UiCloseStatus.NotOpen))
+        {
+            DeactivateHomeLocaleRefresh();
+        }
+
+        return result;
     }
 
     private static bool IsBlockingCloseFailure(UiCloseResult? result)

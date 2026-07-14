@@ -14,6 +14,10 @@
     <Compile Remove=".godot/**/*.cs" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(GF_ENABLE_PD_CLOSURE_PROBE)' == 'true' And '$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'">
+    <Compile Include="tests/integration/godot/ProjectDefaultRuntimeClosureProbeBridge.cs" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(Configuration)' == 'ExportDebug' Or '$(Configuration)' == 'ExportRelease'">
     <Compile Remove="addons/game_framework_manager/**/*.cs" />
   </ItemGroup>

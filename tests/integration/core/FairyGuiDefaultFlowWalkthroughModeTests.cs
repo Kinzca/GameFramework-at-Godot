@@ -149,10 +149,13 @@ internal static class FairyGuiDefaultFlowWalkthroughModeTests
             [
                 new DefaultFlowStartupExtension(
                     new DefaultLoadingUiObservabilityOptions(),
-                    new NoOpLoadingVisibilityDelay()),
+                    new NoOpLoadingVisibilityDelay(),
+                    runtimeComposition: ProjectDefaultCompositionTestFactory.Create(uiService)),
                 FairyGuiRuntimeWalkthroughStartupExtension.CreateForLegacyWalkthrough()
             ],
             configService: new ConfigService(new GeneratedConfigTablesLoader(new ConfigGeneratedTablesLoadOptions(TestRepository.FindRepositoryRoot()))),
+            resourceService: new ResourceService(ProjectDefaultRuntimeCatalog.CreateResourceCatalog()),
+            sceneKeyResolver: new SceneKeyResolver(ProjectDefaultRuntimeCatalog.CreateSceneCatalog()),
             resourceLoadAdapter: resourceAdapter,
             sceneTransitionAdapter: sceneAdapter,
             uiService: uiService);

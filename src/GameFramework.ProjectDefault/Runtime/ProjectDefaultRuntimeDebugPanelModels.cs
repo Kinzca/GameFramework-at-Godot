@@ -59,19 +59,12 @@ public sealed record ProjectDefaultRuntimeDebugPanelOptions
     public ProjectDefaultRuntimeDebugPanelOptions(
         bool enabled = true,
         string? panelTitle = null,
-        VersionBuildMode buildMode = VersionBuildMode.Development,
         bool allowReleaseDebugPanel = false)
     {
-        if (!Enum.IsDefined(buildMode))
-        {
-            throw new ArgumentOutOfRangeException(nameof(buildMode), "Version build mode must be defined.");
-        }
-
         Enabled = enabled;
         PanelTitle = string.IsNullOrWhiteSpace(panelTitle)
             ? "GameFramework Runtime Debug"
             : panelTitle.Trim();
-        BuildMode = buildMode;
         AllowReleaseDebugPanel = allowReleaseDebugPanel;
     }
 
@@ -80,9 +73,6 @@ public sealed record ProjectDefaultRuntimeDebugPanelOptions
 
     /// <summary>Display title used by host implementations.</summary>
     public string PanelTitle { get; }
-
-    /// <summary>Build mode used for release-gating the debug panel surface.</summary>
-    public VersionBuildMode BuildMode { get; }
 
     /// <summary>Whether a controlled release build may expose the panel.</summary>
     public bool AllowReleaseDebugPanel { get; }

@@ -12,7 +12,8 @@ internal static class RuntimeDebugPanelReleaseGateTests
         var host = new RecordingRuntimeDebugPanelHost();
         var adapter = CreateAdapter(
             host,
-            new ProjectDefaultRuntimeDebugPanelOptions(buildMode: VersionBuildMode.Release));
+            new ProjectDefaultRuntimeDebugPanelOptions(),
+            VersionBuildMode.Release);
 
         var result = adapter.OpenAsync(CancellationToken.None).GetAwaiter().GetResult();
 
@@ -156,7 +157,8 @@ internal static class RuntimeDebugPanelReleaseGateTests
 
     private static ProjectDefaultRuntimeDebugPanelAdapter CreateAdapter(
         IProjectDefaultRuntimeDebugPanelHost host,
-        ProjectDefaultRuntimeDebugPanelOptions options)
+        ProjectDefaultRuntimeDebugPanelOptions options,
+        VersionBuildMode buildMode)
     {
         var diagnostics = new DiagnosticsService();
         var registry = new ServiceRegistry();
@@ -164,7 +166,11 @@ internal static class RuntimeDebugPanelReleaseGateTests
             diagnostics,
             new ServiceRegistrationOptions(FrameworkPackageCategory.Core, requiredForCoreBoot: true));
         var source = new ProjectDefaultRuntimeDebugPanelReportSource(diagnostics, registry);
-        return new ProjectDefaultRuntimeDebugPanelAdapter(source, host, options);
+        return new ProjectDefaultRuntimeDebugPanelAdapter(
+            source,
+            host,
+            new TestVersionService(buildMode),
+            options);
     }
 
     private static void RequireValue(RuntimeDebugPanelRow row, string key, string expectedValue)

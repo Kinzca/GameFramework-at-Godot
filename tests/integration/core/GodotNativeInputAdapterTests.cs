@@ -81,13 +81,14 @@ internal static class GodotNativeInputAdapterTests
         host.Set("godot_confirm", new GodotNativeInputHostActionState(false, false, true, 0f));
         var beforeResample = fixture.Input.GetActionState(InputDefaultActionKeys.Confirm);
 
+        fixture.Input.UpdateFrame(2);
         var sampled = fixture.Input.SampleSnapshot();
         var afterResample = fixture.Input.GetActionState(InputDefaultActionKeys.Confirm);
         var glyphFound = fixture.Input.TryGetPromptGlyphKey(InputDefaultActionKeys.Confirm, out var glyphKey);
 
         TestAssert.True(initial.Pressed, "Initial sample should read the host's first state.");
-        TestAssert.True(beforeResample.Pressed, "Reads should come from the cached snapshot until SampleSnapshot is called.");
-        TestAssert.True(afterResample.ReleasedThisFrame, "Resampling should expose the latest host state.");
+        TestAssert.True(beforeResample.Pressed, "Reads should come from the cached snapshot until the next engine-frame update.");
+        TestAssert.True(afterResample.ReleasedThisFrame, "The next engine-frame update should expose the latest host state.");
         TestAssert.True(glyphFound, "Adapter should expose prompt glyph keys from the plain profile.");
         TestAssert.Equal("glyph.keyboard.enter", glyphKey);
         TestAssert.True(sampled.Any(state => state.ActionKey == InputDefaultActionKeys.Confirm), "Snapshot should expose plain action states.");
@@ -186,6 +187,8 @@ internal static class GodotNativeInputAdapterTests
                 requiredForCoreBoot: false,
                 replaceableAdapterSlot: true));
         registry.InitializeAsync(context, CancellationToken.None).GetAwaiter().GetResult();
+        TestAssert.Equal(0, host.ReadActionNames.Count);
+        input.UpdateFrame(1);
         return new GodotInputFixture(input, diagnostics);
     }
 

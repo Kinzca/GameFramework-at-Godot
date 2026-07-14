@@ -4,6 +4,10 @@ const EXPECTED_SCENE_PATH := "res://scenes/default/MainMenu.tscn"
 const EXPECTED_PROCEDURE := "current_procedure_id=default.enter_main"
 const EXPECTED_ROUTE := "recent_diagnostic_routes=fairygui-uiform"
 const EXPECTED_VISUAL_PATH := "Loading -> Home -> Guide -> Home"
+const EXPECTED_HEADLESS_PROCEDURE := "current_procedure_id=framework.idle"
+const EXPECTED_HEADLESS_PROCEDURE_COUNT := "project_default_procedure_count=0"
+const EXPECTED_COMPOSITION_DIAGNOSTIC := "gf.project_default.composition.default_flow_not_ready"
+const FORBIDDEN_FALLBACK_DIAGNOSTIC := "gf.ui.adapter.unavailable"
 
 
 func _initialize() -> void:
@@ -34,18 +38,25 @@ func _run_probe() -> void:
 			scene_path = str(current_scene.scene_file_path)
 
 		if snapshot.find(EXPECTED_PROCEDURE) >= 0 and scene_path == EXPECTED_SCENE_PATH:
-			if is_headless or _snapshot_has_uiform_route(snapshot):
+			if not is_headless and _snapshot_has_uiform_route(snapshot):
 				break
+		if is_headless and _snapshot_has_expected_headless_degradation(snapshot, scene_path):
+			break
+
+	if is_headless:
+		if _snapshot_has_expected_headless_degradation(snapshot, scene_path):
+			_print_result("PASS_WITH_WARNINGS", true, "headless_composition_degraded_without_fallback", snapshot, scene_path)
+			quit(0)
+			return
+
+		_print_result("FAIL", true, "headless_degradation_contract_missing", snapshot, scene_path)
+		quit(4)
+		return
 
 	var core_ready := snapshot.find(EXPECTED_PROCEDURE) >= 0 and scene_path == EXPECTED_SCENE_PATH
 	if not core_ready:
 		_print_result("FAIL", is_headless, "default_flow_not_ready", snapshot, scene_path)
 		quit(4)
-		return
-
-	if is_headless:
-		_print_result("PASS_WITH_WARNINGS", is_headless, "skipped_headless_uiform_visual", snapshot, scene_path)
-		quit(0)
 		return
 
 	if _snapshot_has_uiform_route(snapshot):
@@ -59,6 +70,15 @@ func _run_probe() -> void:
 
 func _snapshot_has_uiform_route(snapshot: String) -> bool:
 	return snapshot.find(EXPECTED_ROUTE) >= 0 and snapshot.find(EXPECTED_VISUAL_PATH) >= 0
+
+
+func _snapshot_has_expected_headless_degradation(snapshot: String, scene_path: String) -> bool:
+	return snapshot.find("boot_state=Booted") >= 0 \
+		and snapshot.find(EXPECTED_HEADLESS_PROCEDURE) >= 0 \
+		and snapshot.find(EXPECTED_HEADLESS_PROCEDURE_COUNT) >= 0 \
+		and snapshot.find(EXPECTED_COMPOSITION_DIAGNOSTIC) >= 0 \
+		and snapshot.find(FORBIDDEN_FALLBACK_DIAGNOSTIC) < 0 \
+		and scene_path.is_empty()
 
 
 func _print_result(status: String, is_headless: bool, reason: String, snapshot: String, scene_path: String) -> void:

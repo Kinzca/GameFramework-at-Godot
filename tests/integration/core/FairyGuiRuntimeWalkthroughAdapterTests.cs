@@ -71,7 +71,7 @@ internal static class FairyGuiRuntimeWalkthroughAdapterTests
             FairyGuiRuntimeTemplateContentBinding.GuideChapters.Select(chapter =>
                 chapter.NavigationTitle + "\n" + chapter.ContentTitle + "\n" + chapter.Body));
 
-        TestAssert.True(combined.Contains("BootScene", StringComparison.Ordinal), "Guide should teach the Godot BootScene entry.");
+        TestAssert.True(combined.Contains("CoreBootstrap", StringComparison.Ordinal), "Guide should teach the removable CoreBootstrap entry.");
         TestAssert.True(combined.Contains("GameFrameworkRoot Autoload", StringComparison.Ordinal), "Guide should teach the Godot Autoload root.");
         TestAssert.True(combined.Contains("ServiceRegistry", StringComparison.Ordinal), "Guide should teach service registration.");
         TestAssert.True(combined.Contains("Luban", StringComparison.Ordinal), "Guide should teach generated config usage.");

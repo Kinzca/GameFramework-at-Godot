@@ -10,11 +10,17 @@ namespace GameFrameworkAtGodot.Core;
 /// </summary>
 public sealed class LocalJsonSettingsStore : ISettingsPersistenceStore
 {
+    /// <summary>Approved logical Godot root for runtime settings files.</summary>
+    public const string GodotUserSettingsRoot = "user://game_framework/";
+
     /// <summary>Current v1 settings envelope format version.</summary>
     public const int CurrentFormatVersion = 1;
 
     /// <summary>Stable file name used by the local JSON settings store.</summary>
     public const string SettingsFileName = "settings.json";
+
+    /// <summary>Stable backup file name used for crash recovery.</summary>
+    public const string BackupFileName = "settings.bak.json";
 
     /// <summary>Stable temporary directory name used for replace-oriented writes.</summary>
     public const string TempDirectoryName = "tmp";
@@ -34,6 +40,9 @@ public sealed class LocalJsonSettingsStore : ISettingsPersistenceStore
     /// <summary>Diagnostic code emitted when the store cannot read or write settings.</summary>
     public const string IoFailureCode = "gf.settings.store.io_failure";
 
+    /// <summary>Diagnostic code emitted when settings are recovered from the backup file.</summary>
+    public const string RecoveredFromBackupCode = "gf.settings.store.recovered_from_backup";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true
@@ -41,15 +50,23 @@ public sealed class LocalJsonSettingsStore : ISettingsPersistenceStore
 
     private readonly string _storageRoot;
     private readonly string _settingsPath;
+    private readonly string _backupPath;
     private readonly string _tempRoot;
+    private readonly string _diagnosticRoot;
     private readonly string _frameworkVersion;
     private readonly string? _configBuildId;
+    private readonly SemaphoreSlim _ioGate = new(1, 1);
 
     /// <summary>Creates a local JSON settings store rooted in an explicit filesystem directory.</summary>
-    public LocalJsonSettingsStore(string storageRoot, string frameworkVersion = "0.1.0", string? configBuildId = null)
+    public LocalJsonSettingsStore(
+        string storageRoot,
+        string frameworkVersion = "0.1.0",
+        string? configBuildId = null,
+        string diagnosticRoot = "[test-settings-root]")
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(storageRoot);
         ArgumentException.ThrowIfNullOrWhiteSpace(frameworkVersion);
+        ArgumentException.ThrowIfNullOrWhiteSpace(diagnosticRoot);
 
         if (storageRoot.Contains("://", StringComparison.Ordinal))
         {
@@ -59,15 +76,44 @@ public sealed class LocalJsonSettingsStore : ISettingsPersistenceStore
         _storageRoot = Path.GetFullPath(storageRoot.Trim());
         RejectForbiddenStorageRoot(_storageRoot);
         _settingsPath = EnsureInside(_storageRoot, Path.Combine(_storageRoot, SettingsFileName));
+        _backupPath = EnsureInside(_storageRoot, Path.Combine(_storageRoot, BackupFileName));
         _tempRoot = EnsureInside(_storageRoot, Path.Combine(_storageRoot, TempDirectoryName));
+        _diagnosticRoot = SanitizeDiagnosticRoot(diagnosticRoot);
         _frameworkVersion = frameworkVersion.Trim();
         _configBuildId = string.IsNullOrWhiteSpace(configBuildId) ? null : configBuildId.Trim();
+    }
+
+    /// <summary>Creates a store using a caller-provided Godot user path globalizer.</summary>
+    public static LocalJsonSettingsStore CreateForGodotUserData(
+        Func<string, string> globalizePath,
+        string frameworkVersion = "0.1.0",
+        string? configBuildId = null)
+    {
+        ArgumentNullException.ThrowIfNull(globalizePath);
+        return new LocalJsonSettingsStore(
+            globalizePath(GodotUserSettingsRoot),
+            frameworkVersion,
+            configBuildId,
+            GodotUserSettingsRoot);
     }
 
     /// <inheritdoc />
     public async Task<SettingsStoreLoadResult> LoadAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        await _ioGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await LoadCoreAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _ioGate.Release();
+        }
+    }
+
+    private async Task<SettingsStoreLoadResult> LoadCoreAsync(CancellationToken cancellationToken)
+    {
         var started = Stopwatch.GetTimestamp();
 
         if (!File.Exists(_settingsPath))
@@ -78,6 +124,17 @@ public sealed class LocalJsonSettingsStore : ISettingsPersistenceStore
                 FrameworkDiagnosticSeverity.Warning,
                 "Create settings file",
                 "Call SaveAsync after defaults are selected to create the local settings file.");
+            if (File.Exists(_backupPath))
+            {
+                var recovered = await TryReadSettingsFileAsync(_backupPath, started, cancellationToken).ConfigureAwait(false);
+                if (recovered.Succeeded)
+                {
+                    return MarkRecoveredFromBackup(recovered, [diagnostic], started);
+                }
+
+                return recovered;
+            }
+
             return new SettingsStoreLoadResult(
                 new SettingsLoadResult(
                     SettingsOperationStatus.Succeeded,
@@ -88,10 +145,27 @@ public sealed class LocalJsonSettingsStore : ISettingsPersistenceStore
                 missingFile: true);
         }
 
+        var primary = await TryReadSettingsFileAsync(_settingsPath, started, cancellationToken).ConfigureAwait(false);
+        if (primary.Succeeded || !File.Exists(_backupPath))
+        {
+            return primary;
+        }
+
+        var backup = await TryReadSettingsFileAsync(_backupPath, started, cancellationToken).ConfigureAwait(false);
+        return backup.Succeeded
+            ? MarkRecoveredFromBackup(backup, primary.Result.Diagnostics, started)
+            : primary;
+    }
+
+    private async Task<SettingsStoreLoadResult> TryReadSettingsFileAsync(
+        string path,
+        long started,
+        CancellationToken cancellationToken)
+    {
         try
         {
-            await using var stream = File.OpenRead(_settingsPath);
-            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+            await using var stream = File.OpenRead(path);
+            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
             return ReadEnvelope(document.RootElement, ElapsedSince(started));
         }
         catch (FormatException)
@@ -128,6 +202,21 @@ public sealed class LocalJsonSettingsStore : ISettingsPersistenceStore
     {
         ArgumentNullException.ThrowIfNull(values);
         cancellationToken.ThrowIfCancellationRequested();
+        await _ioGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await SaveCoreAsync(values, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _ioGate.Release();
+        }
+    }
+
+    private async Task<SettingsSaveResult> SaveCoreAsync(
+        IReadOnlyDictionary<string, object?> values,
+        CancellationToken cancellationToken)
+    {
         var started = Stopwatch.GetTimestamp();
         string? tempPath = null;
 
@@ -149,12 +238,19 @@ public sealed class LocalJsonSettingsStore : ISettingsPersistenceStore
             var envelope = CreateEnvelope(normalizedValues);
             await using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                await JsonSerializer.SerializeAsync(stream, envelope, JsonOptions, cancellationToken);
+                await JsonSerializer.SerializeAsync(stream, envelope, JsonOptions, cancellationToken).ConfigureAwait(false);
+                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                stream.Flush(flushToDisk: true);
             }
 
             if (File.Exists(_settingsPath))
             {
-                File.Delete(_settingsPath);
+                if (File.Exists(_backupPath))
+                {
+                    File.Delete(_backupPath);
+                }
+
+                File.Move(_settingsPath, _backupPath);
             }
 
             File.Move(tempPath, _settingsPath);
@@ -167,6 +263,7 @@ public sealed class LocalJsonSettingsStore : ISettingsPersistenceStore
         }
         catch (Exception ex) when (IsIoException(ex))
         {
+            TryRestorePrimaryFromBackup();
             var ioDiagnostic = CreateStoreDiagnostic(
                 IoFailureCode,
                 "Settings file could not be written.",
@@ -182,6 +279,51 @@ public sealed class LocalJsonSettingsStore : ISettingsPersistenceStore
         finally
         {
             TryDeleteTempFile(tempPath);
+        }
+    }
+
+    private SettingsStoreLoadResult MarkRecoveredFromBackup(
+        SettingsStoreLoadResult backup,
+        IReadOnlyList<SettingsValidationDiagnostic> precedingDiagnostics,
+        long started)
+    {
+        var recovery = CreateStoreDiagnostic(
+            RecoveredFromBackupCode,
+            "Settings were recovered from the backup file.",
+            FrameworkDiagnosticSeverity.Warning,
+            "Inspect settings storage",
+            "Verify the primary settings file and keep the backup until the next successful save.");
+        var diagnostics = precedingDiagnostics.Concat(backup.Result.Diagnostics).Append(recovery).ToArray();
+        return new SettingsStoreLoadResult(
+            new SettingsLoadResult(
+                SettingsOperationStatus.Succeeded,
+                "Settings loaded from backup.",
+                null,
+                ElapsedSince(started),
+                diagnostics),
+            backup.Values,
+            backup.FormatVersion,
+            backup.FrameworkVersion,
+            backup.ConfigBuildId,
+            backup.UpdatedAtUtc);
+    }
+
+    private void TryRestorePrimaryFromBackup()
+    {
+        if (File.Exists(_settingsPath) || !File.Exists(_backupPath))
+        {
+            return;
+        }
+
+        try
+        {
+            File.Copy(_backupPath, _settingsPath, overwrite: false);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
         }
     }
 
@@ -437,7 +579,7 @@ public sealed class LocalJsonSettingsStore : ISettingsPersistenceStore
         var diagnosticContext = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["settings_file"] = SettingsFileName,
-            ["storage_root"] = _storageRoot
+            ["storage_root"] = _diagnosticRoot
         };
 
         if (context is not null)
@@ -455,6 +597,14 @@ public sealed class LocalJsonSettingsStore : ISettingsPersistenceStore
             FrameworkDiagnosticAudience.Developer,
             new FrameworkDiagnosticAction(actionLabel, actionDescription),
             diagnosticContext);
+    }
+
+    private static string SanitizeDiagnosticRoot(string diagnosticRoot)
+    {
+        var trimmed = diagnosticRoot.Trim();
+        return trimmed.StartsWith("user://", StringComparison.Ordinal)
+            ? trimmed
+            : "[test-settings-root]";
     }
 
     private static string EnsureInside(string root, string candidate)

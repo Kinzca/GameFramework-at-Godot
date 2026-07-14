@@ -10,7 +10,8 @@ public sealed class ServiceRegistry : IServiceRegistry
     private readonly Dictionary<Type, object> _services = [];
     private readonly List<ServiceDescriptor> _descriptors = [];
     private readonly List<Type> _successfulInitializationOrder = [];
-    private bool _initializationStarted;
+    private bool _requiredCoreInitialized;
+    private bool _registrationSealed;
 
     /// <inheritdoc />
     public void Register<TService>(TService service, ServiceRegistrationOptions? options = null) where TService : class
@@ -20,6 +21,12 @@ public sealed class ServiceRegistry : IServiceRegistry
         var serviceType = typeof(TService);
         var registrationOptions = options ?? ServiceRegistrationOptions.Default;
         var lifecycleService = service as IFrameworkService;
+
+        if (_registrationSealed)
+        {
+            throw new InvalidOperationException(
+                $"Service registration is sealed after Runtime Ready: {serviceType.FullName}.");
+        }
 
         if (_services.ContainsKey(serviceType))
         {
@@ -73,44 +80,186 @@ public sealed class ServiceRegistry : IServiceRegistry
     /// <inheritdoc />
     public async Task InitializeAsync(IFrameworkContext context, CancellationToken cancellationToken = default)
     {
+        await InitializeRequiredCoreAsync(context, cancellationToken);
+        await InitializeRemainingAsync(
+                context,
+                continueOnNonRequiredFailure: false,
+                cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task InitializeRequiredCoreAsync(
+        IFrameworkContext context,
+        CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(context);
         cancellationToken.ThrowIfCancellationRequested();
-        _initializationStarted = true;
-
         EnsureServicesCanInitialize(context.Diagnostics);
+        if (_registrationSealed || _requiredCoreInitialized)
+        {
+            FrameworkDiagnosticsEmitter.Emit(
+                context.Diagnostics,
+                FrameworkDiagnosticSeverity.Error,
+                "gf.services.initialization_restart_blocked",
+                "Service registry cannot restart initialization",
+                "The service registry uses a single registration and initialization lifetime; create a new registry for a new framework runtime.",
+                blocksBoot: true);
+            throw new InvalidOperationException(
+                "Service registry initialization has already started or completed and cannot be restarted.");
+        }
+
         ValidatePackageBoundaries(context.Diagnostics);
 
         var orderedDescriptors = ValidateAndOrder(context.Diagnostics);
-        ReportMissingOptionalDependencies(orderedDescriptors, context.Diagnostics);
         _successfulInitializationOrder.Clear();
+        var requiredCoreClosure = BuildRequiredCoreDependencyClosure();
 
-        foreach (var descriptor in orderedDescriptors)
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            await InitializeDescriptorsAsync(
+                    orderedDescriptors.Where(descriptor => requiredCoreClosure.Contains(descriptor.ServiceType)),
+                    context,
+                    failOnInitializationError: true,
+                    cancellationToken);
+            _requiredCoreInitialized = true;
+        }
+        catch
+        {
+            _registrationSealed = true;
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task InitializeRemainingAsync(
+        IFrameworkContext context,
+        bool continueOnNonRequiredFailure = false,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!_requiredCoreInitialized)
+        {
+            throw new InvalidOperationException(
+                "Required Core services must initialize before remaining services.");
+        }
+
+        if (_registrationSealed)
+        {
+            throw new InvalidOperationException("Remaining services have already initialized.");
+        }
+
+        ValidatePackageBoundaries(context.Diagnostics);
+        var orderedDescriptors = ValidateAndOrder(context.Diagnostics);
+        ReportMissingOptionalDependencies(orderedDescriptors, context.Diagnostics);
+        _registrationSealed = true;
+
+        await InitializeDescriptorsAsync(
+                orderedDescriptors.Where(descriptor => descriptor.State == ServiceLifecycleState.Registered),
+                context,
+                failOnInitializationError: !continueOnNonRequiredFailure,
+                cancellationToken);
+    }
+
+    private async Task InitializeDescriptorsAsync(
+        IEnumerable<ServiceDescriptor> descriptors,
+        IFrameworkContext context,
+        bool failOnInitializationError,
+        CancellationToken cancellationToken)
+    {
+        foreach (var descriptor in descriptors)
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                await ShutdownReadyServicesAsync(
+                        context.Diagnostics,
+                        CancellationToken.None,
+                        isRollback: true);
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            var failedDependency = descriptor.RequiredServices
+                .Select(GetDescriptor)
+                .FirstOrDefault(required => required.State == ServiceLifecycleState.Failed);
+            if (failedDependency is not null)
+            {
+                SetState(descriptor.ServiceType, ServiceLifecycleState.Failed);
+                ReportDependencyInitializationFailure(context.Diagnostics, descriptor, failedDependency);
+                if (failOnInitializationError || descriptor.RequiredForCoreBoot)
+                {
+                    await ShutdownReadyServicesAsync(
+                            context.Diagnostics,
+                            CancellationToken.None,
+                            isRollback: true);
+                    throw new InvalidOperationException(
+                        $"Service {FormatType(descriptor.ServiceType)} depends on failed service {FormatType(failedDependency.ServiceType)}.");
+                }
+
+                continue;
+            }
+
             SetState(descriptor.ServiceType, ServiceLifecycleState.Initializing);
 
             if (_services[descriptor.ServiceType] is IFrameworkService lifecycleService)
             {
                 try
                 {
-                    await lifecycleService.InitializeAsync(context, cancellationToken).ConfigureAwait(false);
+                    await lifecycleService.InitializeAsync(context, cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    SetState(descriptor.ServiceType, ServiceLifecycleState.Failed);
+                    await ShutdownReadyServicesAsync(
+                            context.Diagnostics,
+                            CancellationToken.None,
+                            isRollback: true);
+                    throw;
                 }
                 catch (Exception ex)
                 {
                     SetState(descriptor.ServiceType, ServiceLifecycleState.Failed);
                     ReportInitializationFailure(context.Diagnostics, descriptor, ex);
-                    await ShutdownReadyServicesAsync(
-                            context.Diagnostics,
-                            cancellationToken,
-                            isRollback: true)
-                        .ConfigureAwait(false);
-                    throw;
+                    if (failOnInitializationError || descriptor.RequiredForCoreBoot)
+                    {
+                        await ShutdownReadyServicesAsync(
+                                context.Diagnostics,
+                                CancellationToken.None,
+                                isRollback: true);
+                        throw;
+                    }
+
+                    continue;
                 }
             }
 
             SetState(descriptor.ServiceType, ServiceLifecycleState.Ready);
             _successfulInitializationOrder.Add(descriptor.ServiceType);
         }
+    }
+
+    private HashSet<Type> BuildRequiredCoreDependencyClosure()
+    {
+        var descriptorsByType = _descriptors.ToDictionary(descriptor => descriptor.ServiceType);
+        var closure = new HashSet<Type>();
+        var pending = new Stack<Type>(_descriptors
+            .Where(descriptor => descriptor.RequiredForCoreBoot)
+            .Select(descriptor => descriptor.ServiceType));
+
+        while (pending.Count > 0)
+        {
+            var serviceType = pending.Pop();
+            if (!closure.Add(serviceType) || !descriptorsByType.TryGetValue(serviceType, out var descriptor))
+            {
+                continue;
+            }
+
+            foreach (var dependency in descriptor.RequiredServices)
+            {
+                pending.Push(dependency);
+            }
+        }
+
+        return closure;
     }
 
     /// <inheritdoc />
@@ -304,7 +453,10 @@ public sealed class ServiceRegistry : IServiceRegistry
 
         foreach (var descriptor in _descriptors)
         {
-            foreach (var dependency in descriptor.RequiredServices.Distinct())
+            var orderingDependencies = descriptor.RequiredServices
+                .Concat(descriptor.OptionalServices.Where(registeredTypes.Contains))
+                .Distinct();
+            foreach (var dependency in orderingDependencies)
             {
                 if (!descriptorsByType.ContainsKey(dependency))
                 {
@@ -415,7 +567,6 @@ public sealed class ServiceRegistry : IServiceRegistry
             .AsEnumerable()
             .Reverse()
             .ToArray();
-        _successfulInitializationOrder.Clear();
 
         foreach (var serviceType in shutdownOrder)
         {
@@ -424,6 +575,7 @@ public sealed class ServiceRegistry : IServiceRegistry
             var descriptor = GetDescriptor(serviceType);
             if (descriptor.State != ServiceLifecycleState.Ready)
             {
+                _successfulInitializationOrder.Remove(serviceType);
                 continue;
             }
 
@@ -433,15 +585,22 @@ public sealed class ServiceRegistry : IServiceRegistry
             {
                 if (_services[serviceType] is IFrameworkService lifecycleService)
                 {
-                    await lifecycleService.ShutdownAsync(cancellationToken).ConfigureAwait(false);
+                    await lifecycleService.ShutdownAsync(cancellationToken);
                 }
 
                 SetState(serviceType, ServiceLifecycleState.ShutDown);
+                _successfulInitializationOrder.Remove(serviceType);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                SetState(serviceType, ServiceLifecycleState.Ready);
+                throw;
             }
             catch (Exception ex)
             {
                 SetState(serviceType, ServiceLifecycleState.Failed);
                 ReportShutdownFailure(diagnostics, descriptor, ex, isRollback);
+                _successfulInitializationOrder.Remove(serviceType);
             }
         }
     }
@@ -556,7 +715,7 @@ public sealed class ServiceRegistry : IServiceRegistry
         Type replacementImplementationType,
         ServiceRegistrationOptions registrationOptions)
     {
-        if (_initializationStarted || existingDescriptor.State != ServiceLifecycleState.Registered)
+        if (_registrationSealed || existingDescriptor.State != ServiceLifecycleState.Registered)
         {
             throw new InvalidOperationException(
                 $"Service replacement is blocked after initialization has begun: {FormatType(existingDescriptor.ServiceType)}.");
@@ -580,6 +739,25 @@ public sealed class ServiceRegistry : IServiceRegistry
                 $"Service replacement cannot cross editor/runtime ownership for {FormatType(existingDescriptor.ServiceType)}: " +
                 $"{FormatType(existingDescriptor.ImplementationType)} -> {FormatType(replacementImplementationType)}.");
         }
+    }
+
+    private static void ReportDependencyInitializationFailure(
+        IFrameworkDiagnostics diagnostics,
+        ServiceDescriptor descriptor,
+        ServiceDescriptor failedDependency)
+    {
+        FrameworkDiagnosticsEmitter.Emit(
+            diagnostics,
+            FrameworkDiagnosticSeverity.Error,
+            "gf.services.dependency_initialization_failed",
+            "Service dependency failed initialization",
+            $"Service {FormatType(descriptor.ServiceType)} could not initialize because required service {FormatType(failedDependency.ServiceType)} is Failed.",
+            blocksBoot: descriptor.RequiredForCoreBoot,
+            context: new Dictionary<string, string>
+            {
+                ["service_type"] = FormatType(descriptor.ServiceType),
+                ["dependency_type"] = FormatType(failedDependency.ServiceType)
+            });
     }
 
     private void SetState(Type serviceType, ServiceLifecycleState state)

@@ -225,7 +225,10 @@ internal static class CameraDefaultFlowRuntimeEvidenceTests
         var registry = FairyGuiUiFormRegistry.Create(FairyGuiUiFormResourceCatalog.CreateUiFormRouteDescriptors());
         var uiService = new FairyGuiUiFormAdapter(registry, host, CreateSequentialGuidFactory());
         var resourceService = new ResourceService(FairyGuiUiFormResourceCatalog.CreateUiFormRouteCatalog(), resourceAdapter);
-        var routeController = new DefaultFlowUiFormRouteController(host, options);
+        var routeController = new DefaultFlowUiFormRouteController(
+            host,
+            options,
+            uiThreadDispatcher: new ImmediateDefaultUiThreadDispatcher());
 
         return new FrameworkRootRuntime(
             new FrameworkContext(new ServiceRegistry(), new BufferedFrameworkDiagnostics()),
@@ -234,7 +237,8 @@ internal static class CameraDefaultFlowRuntimeEvidenceTests
                 new DefaultFlowStartupExtension(
                     new DefaultLoadingUiObservabilityOptions(),
                     new NoOpLoadingVisibilityDelay(),
-                    routeController)
+                    routeController,
+                    ProjectDefaultCompositionTestFactory.Create(uiService))
             ],
             configService: new ConfigService(new GeneratedConfigTablesLoader(new ConfigGeneratedTablesLoadOptions(TestRepository.FindRepositoryRoot()))),
             resourceService: resourceService,

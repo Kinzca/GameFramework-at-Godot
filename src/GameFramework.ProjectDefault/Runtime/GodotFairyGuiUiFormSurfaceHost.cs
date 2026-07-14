@@ -58,7 +58,7 @@ public sealed class GodotFairyGuiUiFormSurfaceHost :
             request.PackageResourcePath);
         var result = await _runtimeHost
             .OpenAsync(definition, request.Handle, bytes, cancellationToken)
-            .ConfigureAwait(false);
+            ;
         return AdaptOpenResult(result, request);
     }
 
@@ -69,7 +69,7 @@ public sealed class GodotFairyGuiUiFormSurfaceHost :
     {
         var result = await _runtimeHost
             .CloseAsync(handle, cancellationToken)
-            .ConfigureAwait(false);
+            ;
         return AdaptCloseResult(result);
     }
 

@@ -15,7 +15,7 @@ internal static class GodotRuntimeEntryBootstrapTests
         TestAssert.True(source.Contains("GodotResourceLoadAdapter", StringComparison.Ordinal), "_Ready should configure the Godot resource adapter for live scene loading.");
         TestAssert.True(source.Contains("GodotSceneTransitionAdapter", StringComparison.Ordinal), "_Ready should configure the Godot scene transition adapter for live SceneTree changes.");
         TestAssert.True(source.Contains("CreateStartupExtensions()", StringComparison.Ordinal), "The Godot Autoload constructor should use the startup extension hook.");
-        TestAssert.True(source.Contains("FrameworkStartupExtensionDiscovery.Discover()", StringComparison.Ordinal), "Project Default wiring should be discovered through the Core startup extension contract.");
+        TestAssert.True(source.Contains("FrameworkStartupExtensionDiscovery.Discover(type =>", StringComparison.Ordinal), "Project Default wiring should be discovered through the Core startup extension contract with pre-construction package filtering.");
         TestAssert.True(runtimeBootTask is not null, "Runtime entry boot task should be observable for tests and diagnostics.");
         TestAssert.Equal(typeof(Task), runtimeBootTask!.PropertyType);
 
@@ -37,7 +37,13 @@ internal static class GodotRuntimeEntryBootstrapTests
         var context = new FrameworkContext(new ServiceRegistry(), new BufferedFrameworkDiagnostics());
         var runtime = new FrameworkRootRuntime(
             context,
-            startupExtensions: [new DefaultFlowStartupExtension()]);
+            startupExtensions:
+            [
+                new DefaultFlowStartupExtension(
+                    loadingUiObservability: null,
+                    loadingVisibilityDelay: null,
+                    runtimeComposition: ProjectDefaultCompositionTestFactory.Create())
+            ]);
 
         runtime.BootAsync().GetAwaiter().GetResult();
 
@@ -88,17 +94,16 @@ internal static class GodotRuntimeEntryBootstrapTests
     {
         var repositoryRoot = TestRepository.FindRepositoryRoot();
         var projectText = File.ReadAllText(Path.Combine(repositoryRoot, "project.godot"));
-        var bootSceneText = File.ReadAllText(Path.Combine(repositoryRoot, "scenes", "default", "BootScene.tscn"));
+        var bootstrapSceneText = File.ReadAllText(Path.Combine(repositoryRoot, "scenes", "core", "CoreBootstrap.tscn"));
         var autoloads = ParseAutoloads(projectText);
 
         TestAssert.True(autoloads.TryGetValue("GameFrameworkRoot", out var rootAutoload), "GameFrameworkRoot Autoload should exist.");
         TestAssert.True(rootAutoload?.Contains("GameFrameworkRoot.cs", StringComparison.Ordinal) == true, "Autoload should point to the Core root script.");
         TestAssert.Equal(1, autoloads.Keys.Count(name => name == "GameFrameworkRoot"));
-        TestAssert.True(projectText.Contains("run/main_scene=\"res://scenes/default/BootScene.tscn\"", StringComparison.Ordinal), "BootScene should be the configured main scene by stable resource path.");
-        TestAssert.True(!projectText.Contains("run/main_scene=\"uid://da05b3krf7emn\"", StringComparison.Ordinal), "BootScene main scene entry should not rely on the old unresolved UID.");
-        TestAssert.True(bootSceneText.Contains("[node name=\"BootScene\" type=\"Node\"", StringComparison.Ordinal), "BootScene should remain a normal scene root.");
-        TestAssert.True(!bootSceneText.Contains("GameFrameworkRoot", StringComparison.Ordinal), "BootScene must not instance an additional framework root.");
-        TestAssert.True(!bootSceneText.Contains("script =", StringComparison.Ordinal), "BootScene should not own Core bootstrap state in this story.");
+        TestAssert.True(projectText.Contains("run/main_scene=\"res://scenes/core/CoreBootstrap.tscn\"", StringComparison.Ordinal), "A removable template should start from the Core-owned bootstrap scene.");
+        TestAssert.True(bootstrapSceneText.Contains("[node name=\"CoreBootstrap\" type=\"Node\"", StringComparison.Ordinal), "CoreBootstrap should remain a normal scene root.");
+        TestAssert.True(!bootstrapSceneText.Contains("GameFrameworkRoot", StringComparison.Ordinal), "CoreBootstrap must not instance an additional framework root.");
+        TestAssert.True(!bootstrapSceneText.Contains("script =", StringComparison.Ordinal), "CoreBootstrap should not duplicate Autoload bootstrap state.");
     }
 
     public static void DuplicateBootAndFailedDefaultRegistrationEmitNonBlockingDiagnostics()

@@ -194,6 +194,7 @@ internal static class RuntimeDebugProjectDefaultPanelAdapterTests
         return new ProjectDefaultRuntimeDebugPanelAdapter(
             source,
             host,
+            new TestVersionService(VersionBuildMode.Development),
             options,
             () => Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
     }

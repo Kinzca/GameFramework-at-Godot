@@ -16,7 +16,7 @@ internal static class GodotRuntimeSceneKeyWiringTests
 
     public static void DefaultSceneKeysResolveToMcpAuthoredSceneFiles()
     {
-        var resolver = new SceneKeyResolver(SceneCatalog.CreateDefault());
+        var resolver = new SceneKeyResolver(ProjectDefaultRuntimeCatalog.CreateSceneCatalog());
         var loading = resolver.Resolve("scene.default.loading");
         var mainMenu = resolver.Resolve("scene.default.main_menu");
 
@@ -28,7 +28,7 @@ internal static class GodotRuntimeSceneKeyWiringTests
 
     public static void MainMenuAndLoadingSceneKeysStayInCatalogBoundary()
     {
-        var catalog = SceneCatalog.CreateDefault();
+        var catalog = ProjectDefaultRuntimeCatalog.CreateSceneCatalog();
         var loading = catalog.Entries.Single(entry => entry.SceneKey == "scene.default.loading");
         var mainMenu = catalog.Entries.Single(entry => entry.SceneKey == "scene.default.main_menu");
 
@@ -148,7 +148,9 @@ internal static class GodotRuntimeSceneKeyWiringTests
 
     private static bool IsProcedureFacingProjectDefaultSource(string path)
     {
-        return !Path.GetFileName(path).Equals("GodotLoadingUiControlHost.cs", StringComparison.Ordinal);
+        var fileName = Path.GetFileName(path);
+        return !fileName.Equals("GodotLoadingUiControlHost.cs", StringComparison.Ordinal) &&
+               !fileName.Equals("ProjectDefaultRuntimeCatalog.cs", StringComparison.Ordinal);
     }
 
     private static IReadOnlyList<Type> PublicPayloadTypes()

@@ -385,6 +385,50 @@ internal static class ServiceRegistryLifecycleTests
         TestAssert.Equal(ServiceLifecycleState.Ready, registry.Descriptors.Single().State);
     }
 
+    public static void InitializationCancellationPropagatesAndRollsBackReadyServices()
+    {
+        var diagnostics = new BufferedFrameworkDiagnostics();
+        var shutdownOrder = new List<string>();
+        var registry = new ServiceRegistry();
+        var ready = new FirstLifecycleService("ready-before-cancel", [], shutdownOrder: shutdownOrder);
+        var blocking = new BlockingService();
+        registry.Register<IFirstLifecycleService>(ready);
+        registry.Register<IBlockingService>(blocking);
+        using var cancellation = new CancellationTokenSource();
+
+        var initialize = registry.InitializeAsync(CreateContext(registry, diagnostics), cancellation.Token);
+        TestAssert.True(blocking.Started, "Blocking service should be awaiting cancellation.");
+        cancellation.Cancel();
+
+        TestAssert.Throws<OperationCanceledException>(() => initialize.GetAwaiter().GetResult());
+        AssertSequence(shutdownOrder, "ready-before-cancel");
+        TestAssert.Equal(ServiceLifecycleState.ShutDown, StateOf(registry, typeof(IFirstLifecycleService)));
+        TestAssert.Equal(ServiceLifecycleState.Failed, StateOf(registry, typeof(IBlockingService)));
+        TestAssert.Equal(1, ready.ShutdownCount);
+    }
+
+    public static void InitializationFailureRollbackIgnoresConcurrentCancellation()
+    {
+        var diagnostics = new BufferedFrameworkDiagnostics();
+        var shutdownOrder = new List<string>();
+        var registry = new ServiceRegistry();
+        using var cancellation = new CancellationTokenSource();
+        var ready = new FirstLifecycleService("ready-before-failure", [], shutdownOrder: shutdownOrder);
+        var failing = new CancelThenFailInitializeService(cancellation);
+        registry.Register<IFirstLifecycleService>(ready);
+        registry.Register<IFailingLifecycleService>(failing);
+
+        TestAssert.Throws<InvalidOperationException>(() =>
+            registry.InitializeAsync(CreateContext(registry, diagnostics), cancellation.Token)
+                .GetAwaiter()
+                .GetResult());
+
+        AssertSequence(shutdownOrder, "ready-before-failure");
+        TestAssert.Equal(ServiceLifecycleState.ShutDown, StateOf(registry, typeof(IFirstLifecycleService)));
+        TestAssert.Equal(ServiceLifecycleState.Failed, StateOf(registry, typeof(IFailingLifecycleService)));
+        TestAssert.Equal(1, ready.ShutdownCount);
+    }
+
     public static void RepeatedInitializationIsRejectedWithoutReinvokingServices()
     {
         var diagnostics = new BufferedFrameworkDiagnostics();
@@ -407,6 +451,27 @@ internal static class ServiceRegistryLifecycleTests
             FrameworkDiagnosticSeverity.Error,
             nameof(IUnrelatedService),
             nameof(ServiceLifecycleState.Ready));
+    }
+
+    public static void InitializationAfterShutdownIsRejectedWithoutPartialRestart()
+    {
+        var diagnostics = new BufferedFrameworkDiagnostics();
+        var registry = new ServiceRegistry();
+        var service = new OrderedService("single-lifetime", []);
+
+        registry.Register<IUnrelatedService>(service);
+        registry.InitializeAsync(CreateContext(registry, diagnostics)).GetAwaiter().GetResult();
+        registry.ShutdownAsync(diagnostics).GetAwaiter().GetResult();
+
+        TestAssert.Throws<InvalidOperationException>(() =>
+            registry.InitializeAsync(CreateContext(registry, diagnostics)).GetAwaiter().GetResult());
+
+        TestAssert.Equal(1, service.InitializeCount);
+        TestAssert.Equal(1, service.ShutdownCount);
+        TestAssert.Equal(ServiceLifecycleState.ShutDown, registry.Descriptors.Single().State);
+        TestAssert.True(
+            diagnostics.Records.Any(record => record.Code == "gf.services.initialization_restart_blocked"),
+            "A rejected registry restart must be diagnosed without partially reinitializing services.");
     }
 
     public static void RequiredInitializationFailureMarksFailedAndRollsBackReadyServices()
@@ -491,6 +556,36 @@ internal static class ServiceRegistryLifecycleTests
         TestAssert.Equal(1, first.ShutdownCount);
         TestAssert.Equal(1, second.ShutdownCount);
         TestAssert.Equal(1, third.ShutdownCount);
+    }
+
+    public static void ShutdownCancellationPreservesRemainingOrderForRetry()
+    {
+        var diagnostics = new BufferedFrameworkDiagnostics();
+        var shutdownOrder = new List<string>();
+        var registry = new ServiceRegistry();
+        using var cancellation = new CancellationTokenSource();
+        var first = new FirstLifecycleService("first", [], shutdownOrder: shutdownOrder);
+        var second = new CancelOnceShutdownSecondLifecycleService(
+            "second",
+            [typeof(IFirstLifecycleService)],
+            cancellation,
+            shutdownOrder);
+        registry.Register<IFirstLifecycleService>(first);
+        registry.Register<ISecondLifecycleService>(second);
+        registry.InitializeAsync(CreateContext(registry, diagnostics)).GetAwaiter().GetResult();
+
+        TestAssert.Throws<OperationCanceledException>(() =>
+            registry.ShutdownAsync(diagnostics, cancellation.Token).GetAwaiter().GetResult());
+        TestAssert.Equal(ServiceLifecycleState.Ready, StateOf(registry, typeof(IFirstLifecycleService)));
+        TestAssert.Equal(ServiceLifecycleState.Ready, StateOf(registry, typeof(ISecondLifecycleService)));
+
+        registry.ShutdownAsync(diagnostics, CancellationToken.None).GetAwaiter().GetResult();
+
+        AssertSequence(shutdownOrder, "second", "second", "first");
+        TestAssert.Equal(ServiceLifecycleState.ShutDown, StateOf(registry, typeof(IFirstLifecycleService)));
+        TestAssert.Equal(ServiceLifecycleState.ShutDown, StateOf(registry, typeof(ISecondLifecycleService)));
+        TestAssert.Equal(1, first.ShutdownCount);
+        TestAssert.Equal(2, second.ShutdownCount);
     }
 
     public static void ShutdownContinuesAfterServiceFailureAndRecordsDiagnostics()
@@ -921,6 +1016,24 @@ internal static class ServiceRegistryLifecycleTests
         }
     }
 
+    private sealed class CancelThenFailInitializeService : OrderedService, IFailingLifecycleService
+    {
+        private readonly CancellationTokenSource _cancellation;
+
+        public CancelThenFailInitializeService(CancellationTokenSource cancellation)
+            : base("cancel-then-fail", [typeof(IFirstLifecycleService)])
+        {
+            _cancellation = cancellation;
+        }
+
+        public override Task InitializeAsync(IFrameworkContext context, CancellationToken cancellationToken)
+        {
+            base.InitializeAsync(context, cancellationToken);
+            _cancellation.Cancel();
+            throw new InvalidOperationException("Injected initialization failure after concurrent cancellation.");
+        }
+    }
+
     private sealed class FailingShutdownFirstLifecycleService : OrderedService, IFirstLifecycleService
     {
         private readonly Exception _exception;
@@ -960,6 +1073,35 @@ internal static class ServiceRegistryLifecycleTests
         {
             base.ShutdownAsync(cancellationToken);
             throw _exception;
+        }
+    }
+
+    private sealed class CancelOnceShutdownSecondLifecycleService : SecondLifecycleService
+    {
+        private readonly CancellationTokenSource _cancellation;
+        private bool _cancelled;
+
+        public CancelOnceShutdownSecondLifecycleService(
+            string serviceName,
+            IReadOnlyList<Type> requiredServices,
+            CancellationTokenSource cancellation,
+            List<string> shutdownOrder)
+            : base(serviceName, requiredServices, shutdownOrder: shutdownOrder)
+        {
+            _cancellation = cancellation;
+        }
+
+        public override Task ShutdownAsync(CancellationToken cancellationToken)
+        {
+            var shutdown = base.ShutdownAsync(cancellationToken);
+            if (!_cancelled)
+            {
+                _cancelled = true;
+                _cancellation.Cancel();
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            return shutdown;
         }
     }
 

@@ -14,7 +14,8 @@ internal static class DefaultFlowTimerIntegrationTests
         var controller = new DefaultFlowUiFormRouteController(
             fixture.Host,
             new DefaultFlowUiFormRouteOptions(DefaultFlowUiFormRouteMode.FairyGuiUiForm, runAutomatedNavigation: false),
-            fixture.Probes.Add);
+            fixture.Probes.Add,
+            new ImmediateDefaultUiThreadDispatcher());
 
         var route = controller
             .RunAsync(fixture.Context, DefaultStartupSettings.CreateDefault(), CancellationToken.None)
@@ -120,7 +121,8 @@ internal static class DefaultFlowTimerIntegrationTests
         var controller = new DefaultFlowUiFormRouteController(
             fixture.Host,
             new DefaultFlowUiFormRouteOptions(DefaultFlowUiFormRouteMode.FairyGuiUiForm, runAutomatedNavigation: false),
-            fixture.Probes.Add);
+            fixture.Probes.Add,
+            new ImmediateDefaultUiThreadDispatcher());
         var cancelledEvents = new List<TimerOwnerCancelledEvent>();
         fixture.Events.Subscribe<TimerOwnerCancelledEvent>(new object(), cancelledEvents.Add);
 

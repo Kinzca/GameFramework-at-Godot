@@ -457,7 +457,7 @@ internal static class FairyGuiTemplateUiFormFlowTests
         TestAssert.True(source.Contains(expected, StringComparison.Ordinal), message);
     }
 
-    private sealed class RecordingTemplateBindingHost : IFairyGuiTemplateUiFormBindingHost
+    internal sealed class RecordingTemplateBindingHost : IFairyGuiTemplateUiFormBindingHost
     {
         public FairyGuiTemplateUiFormBindingResult LoadingResult { get; set; } = FairyGuiTemplateUiFormBindingResult.Bound();
 
@@ -474,6 +474,8 @@ internal static class FairyGuiTemplateUiFormFlowTests
         public List<FairyGuiTemplateLoadingBindingRequest> LoadingRequests { get; } = [];
 
         public List<FairyGuiTemplateHomeTextBindingRequest> HomeTextRequests { get; } = [];
+
+        public List<int> HomeTextThreadIds { get; } = [];
 
         public List<FairyGuiTemplateNavigationBindingRequest> HomeNavigationRequests { get; } = [];
 
@@ -498,6 +500,7 @@ internal static class FairyGuiTemplateUiFormFlowTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             HomeTextRequests.Add(request);
+            HomeTextThreadIds.Add(Environment.CurrentManagedThreadId);
             return Task.FromResult(HomeTextResult);
         }
 
@@ -538,7 +541,7 @@ internal static class FairyGuiTemplateUiFormFlowTests
         }
     }
 
-    private sealed class RecordingUiService : IUiService
+    internal sealed class RecordingUiService : IUiService
     {
         private readonly Dictionary<string, UiHandle> _openHandles = new(StringComparer.Ordinal);
         private int _nextInstanceId = 1;
@@ -641,7 +644,7 @@ internal static class FairyGuiTemplateUiFormFlowTests
         }
     }
 
-    private sealed record OpenCall(string UiKey, UiLayer Layer);
+    internal sealed record OpenCall(string UiKey, UiLayer Layer);
 
-    private sealed record CloseByKeyCall(string UiKey, string Reason);
+    internal sealed record CloseByKeyCall(string UiKey, string Reason);
 }

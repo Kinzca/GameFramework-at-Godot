@@ -170,6 +170,40 @@ internal static class DiagnosticsRecordTests
         TestAssert.Equal("[redacted]", record.Context["ai_state"]);
         TestAssert.Equal("GF-LOG", record.Context["service"]);
 
+        var unsafeRecord = new FrameworkDiagnosticRecord(
+            FrameworkDiagnosticSeverity.Error,
+            "gf.log.unsafe_public_text",
+            "GF-LOG",
+            "Failure at /opt/app/save.json",
+            "Save payload from C:\\work\\save.json must not escape.",
+            [
+                new FrameworkDiagnosticAction(
+                    "Inspect \\\\server\\share\\save.json",
+                    "Read local AI content from .codex history.",
+                    "type C:\\work\\save.json",
+                    "\\\\server\\share\\notes.md")
+            ],
+            new Dictionary<string, string>
+            {
+                ["save_payload"] = "player-secret-save-content",
+                ["local_ai_content"] = "private prompt history",
+                ["absolute_path"] = "/Users/example/private/save.json"
+            },
+            relatedAdrIds: ["ADR-0016"],
+            relatedTraceabilityIds: ["TR-systems-index-017"],
+            DateTimeOffset.UnixEpoch,
+            blocksBoot: false,
+            FrameworkDiagnosticAudience.Developer);
+        TestAssert.Equal("[redacted]", unsafeRecord.Title);
+        TestAssert.Equal("[redacted]", unsafeRecord.Message);
+        TestAssert.Equal("[redacted]", unsafeRecord.Actions[0].Label);
+        TestAssert.Equal("[redacted]", unsafeRecord.Actions[0].Description);
+        TestAssert.Equal("[redacted]", unsafeRecord.Actions[0].Command);
+        TestAssert.Equal("[redacted]", unsafeRecord.Actions[0].DocumentPath);
+        TestAssert.True(
+            unsafeRecord.Context.Values.All(value => value == "[redacted]"),
+            "Sensitive diagnostic context must be redacted at the GF-LOG record boundary.");
+
         if (!string.IsNullOrWhiteSpace(home))
         {
             TestAssert.True(

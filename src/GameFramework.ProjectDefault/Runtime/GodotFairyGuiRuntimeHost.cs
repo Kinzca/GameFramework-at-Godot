@@ -39,7 +39,7 @@ public sealed class GodotFairyGuiRuntimeHost :
         UiHandle handle,
         CancellationToken cancellationToken)
     {
-        return await OpenCoreAsync(definition, handle, packageBytes: null, cancellationToken).ConfigureAwait(false);
+        return await OpenCoreAsync(definition, handle, packageBytes: null, cancellationToken);
     }
 
     /// <summary>Opens a FairyGUI package component using package bytes already loaded through GF-RESOURCE.</summary>
@@ -50,7 +50,7 @@ public sealed class GodotFairyGuiRuntimeHost :
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(packageBytes);
-        return await OpenCoreAsync(definition, handle, packageBytes, cancellationToken).ConfigureAwait(false);
+        return await OpenCoreAsync(definition, handle, packageBytes, cancellationToken);
     }
 
     private async Task<FairyGuiRuntimeHostResult> OpenCoreAsync(
@@ -70,6 +70,7 @@ public sealed class GodotFairyGuiRuntimeHost :
                 "FairyGUI host already owns the requested instance.");
         }
 
+        GObject? createdObject = null;
         try
         {
             ConfigureDefaultFontForCurrentPlatform();
@@ -100,25 +101,55 @@ public sealed class GodotFairyGuiRuntimeHost :
                 }
             }
 
-            var uiObject = UIPackage.CreateObject(definition.PackageName, definition.ComponentName);
-            if (uiObject is null)
+            createdObject = UIPackage.CreateObject(definition.PackageName, definition.ComponentName);
+            if (createdObject is null)
             {
                 return FairyGuiRuntimeHostResult.Failed(
                     "gf.ui.fairygui.component_missing",
                     "FairyGUI package did not contain the expected component.");
             }
 
-            uiObject.SetSize(GRoot.inst.width, GRoot.inst.height);
-            uiObject.AddRelation(GRoot.inst, RelationType.Size);
-            GRoot.inst.AddChild(uiObject);
-            _objectsById.Add(handle.InstanceId, uiObject);
+            createdObject.SetSize(GRoot.inst.width, GRoot.inst.height);
+            createdObject.AddRelation(GRoot.inst, RelationType.Size);
+            GRoot.inst.AddChild(createdObject);
+            _objectsById.Add(handle.InstanceId, createdObject);
+            createdObject = null;
             return FairyGuiRuntimeHostResult.Opened();
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            DisposeUnownedObjectBestEffort(createdObject);
+            throw;
         }
         catch (Exception ex)
         {
+            DisposeUnownedObjectBestEffort(createdObject);
             return FairyGuiRuntimeHostResult.Failed(
                 "gf.ui.fairygui.host_open_exception",
                 $"FairyGUI host open failed with {ex.GetType().Name}.");
+        }
+    }
+
+    private static void DisposeUnownedObjectBestEffort(GObject? uiObject)
+    {
+        if (uiObject is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (uiObject.parent is not null)
+            {
+                uiObject.parent.RemoveChild(uiObject, dispose: true);
+            }
+            else
+            {
+                uiObject.Dispose();
+            }
+        }
+        catch (Exception)
+        {
         }
     }
 
@@ -295,7 +326,7 @@ public sealed class GodotFairyGuiRuntimeHost :
             request.ButtonMemberName,
             async ct =>
             {
-                await request.NavigateAsync(ct).ConfigureAwait(false);
+                await request.NavigateAsync(ct);
             });
         return Task.FromResult(TemplateNavigationBindingResult(result, request));
     }
@@ -385,7 +416,7 @@ public sealed class GodotFairyGuiRuntimeHost :
             request.ButtonMemberName,
             async ct =>
             {
-                await request.NavigateAsync(ct).ConfigureAwait(false);
+                await request.NavigateAsync(ct);
             });
         return Task.FromResult(TemplateNavigationBindingResult(result, request));
     }

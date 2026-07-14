@@ -35,6 +35,7 @@ public static class DefaultStartupSettingsReader
     public const string InvalidStartupProcedureIdCode = "gf.default_flow.config.invalid_startup_procedure_id";
 
     private const string StartupConfigTypeName = "cfg.ProjectDefault.StartupConfig";
+    private const string ConfigSystemId = "GF-CONFIG";
 
     private static readonly IReadOnlyList<string> RelatedAdrIds = ["ADR-0004", "ADR-0006", "ADR-0007", "ADR-0009", "ADR-0016"];
     private static readonly IReadOnlyList<string> RelatedTraceabilityIds =
@@ -125,7 +126,7 @@ public static class DefaultStartupSettingsReader
             new FrameworkDiagnosticRecord(
                 FrameworkDiagnosticSeverity.Error,
                 MissingConfigServiceCode,
-                FrameworkDiagnosticRecord.InferSystemId(MissingConfigServiceCode),
+                ConfigSystemId,
                 "Startup config service is missing",
                 "Project Default config phase requires IConfigService and cannot read generated startup config.",
                 [
@@ -139,7 +140,9 @@ public static class DefaultStartupSettingsReader
                 {
                     ["required_service"] = nameof(IConfigService),
                     ["phase"] = DefaultFlowProcedureIds.ConfigSettings,
-                    ["table_key"] = DefaultStartupSettingsKeys.StartupTableKey
+                    ["table_key"] = DefaultStartupSettingsKeys.StartupTableKey,
+                    ["stable_key"] = DefaultStartupSettingsKeys.StartupTableKey,
+                    ["failure_stage"] = "config"
                 },
                 RelatedAdrIds,
                 RelatedTraceabilityIds,
@@ -155,7 +158,7 @@ public static class DefaultStartupSettingsReader
             new FrameworkDiagnosticRecord(
                 FrameworkDiagnosticSeverity.Error,
                 MissingStartupConfigCode,
-                FrameworkDiagnosticRecord.InferSystemId(MissingStartupConfigCode),
+                ConfigSystemId,
                 "Generated startup config is missing",
                 "Project Default startup was enabled, but GF-CONFIG did not expose the generated ProjectDefault.StartupConfig table.",
                 [
@@ -170,7 +173,9 @@ public static class DefaultStartupSettingsReader
                     ["phase"] = DefaultFlowProcedureIds.ConfigSettings,
                     ["table_key"] = DefaultStartupSettingsKeys.StartupTableKey,
                     ["table_type"] = StartupConfigTypeName,
-                    ["expected_row"] = DefaultStartupSettingsKeys.DefaultConfigId
+                    ["expected_row"] = DefaultStartupSettingsKeys.DefaultConfigId,
+                    ["stable_key"] = DefaultStartupSettingsKeys.StartupTableKey,
+                    ["failure_stage"] = "config"
                 },
                 RelatedAdrIds,
                 RelatedTraceabilityIds,
@@ -311,7 +316,7 @@ public static class DefaultStartupSettingsReader
             new FrameworkDiagnosticRecord(
                 FrameworkDiagnosticSeverity.Error,
                 code,
-                FrameworkDiagnosticRecord.InferSystemId(code),
+                ConfigSystemId,
                 title,
                 "Project Default generated startup config contains an invalid value and the startup path will fail instead of using a fallback.",
                 [
@@ -328,7 +333,9 @@ public static class DefaultStartupSettingsReader
                     ["table_type"] = StartupConfigTypeName,
                     ["field"] = fieldName,
                     ["provided_value"] = SanitizeDiagnosticValue(providedValue),
-                    ["validation_code"] = validationCode
+                    ["validation_code"] = validationCode,
+                    ["stable_key"] = StableKeyDiagnosticValue(providedValue),
+                    ["failure_stage"] = "config"
                 },
                 RelatedAdrIds,
                 RelatedTraceabilityIds,
@@ -349,6 +356,11 @@ public static class DefaultStartupSettingsReader
             SceneKeyValidation.IsUnsafeDiagnosticContext(normalized)
             ? "[redacted]"
             : normalized;
+    }
+
+    private static string StableKeyDiagnosticValue(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? "<empty>" : SanitizeDiagnosticValue(value);
     }
 
     private static void Emit(IFrameworkDiagnostics diagnostics, FrameworkDiagnosticRecord record)

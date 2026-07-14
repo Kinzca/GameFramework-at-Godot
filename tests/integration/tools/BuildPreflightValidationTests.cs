@@ -238,6 +238,84 @@ internal static class BuildPreflightValidationTests
         TestAssert.True(!issueText.Contains("release-secret", StringComparison.Ordinal), "Unsafe tokens must not leak.");
     }
 
+    public static void ReleaseDiagnosticsInspectMcpRuntimeAutoloadInsteadOfTrustingOptionFlags()
+    {
+        using var temp = new TempProject();
+        var profile = ReleaseProfile();
+        SeedProject(temp.Root);
+        SeedGeneratedConfig(temp.Root);
+        SeedBuildInfo(temp.Root, profile, allowReleaseAuthoritative: true);
+        WriteManifest(temp.Root);
+        WriteLock(temp.Root);
+
+        var noAutoloadOrReleaseFilter = new BuildPreflightService().Validate(profile, PassingOptions(temp.Root));
+        RequireIssue(noAutoloadOrReleaseFilter, "gf.build.preflight.release_mcp_export_filter_missing");
+
+        File.WriteAllText(
+            Path.Combine(temp.Root, "project.godot"),
+            "[autoload]\nMCPRuntime=\"*res://addons/godot_mcp/runtime/mcp_runtime.gd\"\n");
+        var ungated = new BuildPreflightService().Validate(profile, PassingOptions(temp.Root));
+
+        TestAssert.Equal(BuildPreflightStatus.Blocked, ungated.Status);
+        RequireIssue(ungated, "gf.build.preflight.release_remote_debugger_enabled");
+        var remoteIssue = ungated.Issues.Single(issue =>
+            issue.Code == "gf.build.preflight.release_remote_debugger_enabled");
+        TestAssert.Equal("MCPRuntime", remoteIssue.Context["autoload_name"]);
+        TestAssert.Equal(
+            "res://addons/godot_mcp/runtime/mcp_runtime.gd",
+            remoteIssue.Context["actual_path"]);
+
+        File.WriteAllText(
+            Path.Combine(temp.Root, "project.godot"),
+            "[autoload]\nMCPRuntime=\"*res://addons/game_framework/runtime/mcp_runtime_release_gate.gd\"\n");
+        var missingGate = new BuildPreflightService().Validate(profile, PassingOptions(temp.Root));
+        RequireIssue(missingGate, "gf.build.preflight.release_mcp_gate_missing");
+
+        var gatePath = Path.Combine(temp.Root, "addons", "game_framework", "runtime", "mcp_runtime_release_gate.gd");
+        Directory.CreateDirectory(Path.GetDirectoryName(gatePath)!);
+        File.Copy(
+            Path.Combine(TestRepository.FindRepositoryRoot(), "addons", "game_framework", "runtime", "mcp_runtime_release_gate.gd"),
+            gatePath);
+        var missingExportFilter = new BuildPreflightService().Validate(profile, PassingOptions(temp.Root));
+        RequireIssue(missingExportFilter, "gf.build.preflight.release_mcp_export_filter_missing");
+
+        File.WriteAllText(
+            Path.Combine(temp.Root, "export_presets.cfg"),
+            "[preset.0]\nname=\"macOS Debug Preflight\"\nplatform=\"macOS\"\nexclude_filter=\"\"\n" +
+            "[preset.1]\nname=\"macOS Release Preflight\"\nplatform=\"macOS\"\nexclude_filter=\"addons/godot_mcp/**\"\n");
+        var gated = new BuildPreflightService().Validate(profile, PassingOptions(temp.Root));
+
+        TestAssert.True(
+            !gated.Issues.Any(issue => issue.Code.StartsWith("gf.build.preflight.release_mcp_", StringComparison.Ordinal) ||
+                                       issue.Code == "gf.build.preflight.release_remote_debugger_enabled"),
+            "The approved tracked gate and export exclusion should satisfy the MCP Release boundary.");
+
+        File.WriteAllText(
+            Path.Combine(temp.Root, "export_presets.cfg"),
+            "[preset.0]\nname=\"macOS Debug Preflight\"\nplatform=\"macOS\"\n" +
+            "exclude_filter=\"addons/godot_mcp/**\"\nexclude_filter=\"addons/godot_mcp/**\"\n" +
+            "[preset.1]\nname=\"macOS Release Preflight\"\nplatform=\"macOS\"\n");
+        var duplicateFilterMask = new BuildPreflightService().Validate(profile, PassingOptions(temp.Root));
+        RequireIssue(duplicateFilterMask, "gf.build.preflight.release_mcp_export_filter_missing");
+
+        File.WriteAllText(
+            Path.Combine(temp.Root, "export_presets.cfg"),
+            "[preset.0]\nname=\"macOS Release Preflight\"\nplatform=\"macOS\"\n" +
+            "exclude_filter=\"xaddons/godot_mcp/**\"\n");
+        var substringFilterMask = new BuildPreflightService().Validate(profile, PassingOptions(temp.Root));
+        RequireIssue(substringFilterMask, "gf.build.preflight.release_mcp_export_filter_missing");
+
+        File.WriteAllText(
+            Path.Combine(temp.Root, "export_presets.cfg"),
+            "[preset.0]\nname=\"macOS Release Preflight\"\nplatform=\"macOS\"\nexclude_filter=\"addons/godot_mcp/**\"\n");
+
+        File.WriteAllText(
+            gatePath,
+            "extends Node\nconst RELEASE_GATE_CONTRACT := \"gf.mcp.release-gate.v1\"\nfunc _enter_tree():\n\tprocess_mode = Node.PROCESS_MODE_DISABLED\n\tset_process(false)\nfunc _ready():\n\tif not OS.is_debug_build():\n\t\tpass\n\tload(MCP_RUNTIME_SCRIPT_PATH)\n");
+        var tamperedGate = new BuildPreflightService().Validate(profile, PassingOptions(temp.Root));
+        RequireIssue(tamperedGate, "gf.build.preflight.release_mcp_gate_invalid");
+    }
+
     public static void EvidenceDocumentsPreflightBoundariesAndStoryStatus()
     {
         var root = TestRepository.FindRepositoryRoot();

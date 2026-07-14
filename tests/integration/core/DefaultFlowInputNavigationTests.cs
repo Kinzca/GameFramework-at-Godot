@@ -51,6 +51,93 @@ internal static class DefaultFlowInputNavigationTests
             "Cancel input navigation should emit a plain probe line.");
     }
 
+    public static void RuntimeInputEventsDriveAlreadyOpenHomeGuideRoute()
+    {
+        var fixture = CreateFixture();
+        var startup = fixture.TemplateStack.RunAsync(
+                runAutomatedNavigation: false,
+                CancellationToken.None,
+                loadingAlreadyCompleted: true)
+            .GetAwaiter().GetResult();
+        TestAssert.True(startup.Succeeded, startup.Message);
+        TestAssert.Equal(FairyGuiUiFormTemplateStackIntegration.HomeRouteId, fixture.TemplateStack.Router.ActiveScreen!.RouteId);
+
+        var eventBus = new EventBus();
+        eventBus.InitializeAsync(fixture.Context, CancellationToken.None).GetAwaiter().GetResult();
+        var operations = new ProjectDefaultCapabilityOperationStore();
+        using var consumer = new DefaultFlowInputNavigationRuntimeConsumer(
+            fixture.TemplateStack,
+            eventBus,
+            new ImmediateDefaultUiThreadDispatcher(),
+            fixture.Diagnostics,
+            operations);
+
+        eventBus.Publish(new InputActionTriggeredEvent(
+            InputDefaultActionKeys.Confirm,
+            InputDeviceFamily.KeyboardMouse,
+            1f));
+        consumer.LastOperation.GetAwaiter().GetResult();
+        TestAssert.Equal(FairyGuiUiFormTemplateStackIntegration.GuideRouteId, fixture.TemplateStack.Router.ActiveScreen!.RouteId);
+
+        eventBus.Publish(new InputActionTriggeredEvent(
+            InputDefaultActionKeys.Cancel,
+            InputDeviceFamily.KeyboardMouse,
+            1f));
+        consumer.LastOperation.GetAwaiter().GetResult();
+        TestAssert.Equal(FairyGuiUiFormTemplateStackIntegration.HomeRouteId, fixture.TemplateStack.Router.ActiveScreen!.RouteId);
+        TestAssert.Equal(2, operations.Recent.Count);
+        TestAssert.True(operations.Recent.All(result => result.Succeeded && result.Capability == "UI"), "Runtime confirm/cancel navigation must expose successful UI operations.");
+
+        consumer.StopAsync().GetAwaiter().GetResult();
+        eventBus.Publish(new InputActionTriggeredEvent(
+            InputDefaultActionKeys.Confirm,
+            InputDeviceFamily.KeyboardMouse,
+            1f));
+        TestAssert.Equal(FairyGuiUiFormTemplateStackIntegration.HomeRouteId, fixture.TemplateStack.Router.ActiveScreen!.RouteId);
+        TestAssert.Equal(2, operations.Recent.Count);
+    }
+
+    public static void RuntimeInputShutdownWaitsAndDiscardsQueuedNavigation()
+    {
+        var fixture = CreateFixture();
+        var startup = fixture.TemplateStack.RunAsync(
+                runAutomatedNavigation: false,
+                CancellationToken.None,
+                loadingAlreadyCompleted: true)
+            .GetAwaiter().GetResult();
+        TestAssert.True(startup.Succeeded, startup.Message);
+
+        var eventBus = new EventBus();
+        eventBus.InitializeAsync(fixture.Context, CancellationToken.None).GetAwaiter().GetResult();
+        var dispatcher = new GatedDefaultUiThreadDispatcher();
+        var operations = new ProjectDefaultCapabilityOperationStore();
+        var consumer = new DefaultFlowInputNavigationRuntimeConsumer(
+            fixture.TemplateStack,
+            eventBus,
+            dispatcher,
+            fixture.Diagnostics,
+            operations);
+
+        eventBus.Publish(new InputActionTriggeredEvent(
+            InputDefaultActionKeys.Confirm,
+            InputDeviceFamily.KeyboardMouse,
+            1f));
+        eventBus.Publish(new InputActionTriggeredEvent(
+            InputDefaultActionKeys.Cancel,
+            InputDeviceFamily.KeyboardMouse,
+            1f));
+
+        TestAssert.Equal(1, dispatcher.DispatchCount);
+        var stopTask = consumer.StopAsync();
+        TestAssert.True(!stopTask.IsCompleted, "Shutdown must wait for the active dispatch and its queued successor.");
+        dispatcher.Release();
+        stopTask.GetAwaiter().GetResult();
+
+        TestAssert.Equal(1, dispatcher.DispatchCount);
+        TestAssert.Equal(0, operations.Recent.Count);
+        TestAssert.Equal(FairyGuiUiFormTemplateStackIntegration.HomeRouteId, fixture.TemplateStack.Router.ActiveScreen!.RouteId);
+    }
+
     public static void MissingInputAdapterFallsBackToGeneratedButtonRoute()
     {
         var fixture = CreateFixture();
@@ -79,6 +166,28 @@ internal static class DefaultFlowInputNavigationTests
         TestAssert.True(
             fixture.ProbeLines.Any(line => line.Contains("trigger=FallbackButtonRoute", StringComparison.Ordinal)),
             "Fallback route should emit a plain probe line instead of a false input pass.");
+    }
+
+    private sealed class GatedDefaultUiThreadDispatcher : IDefaultUiThreadDispatcher
+    {
+        private readonly TaskCompletionSource<bool> _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int DispatchCount { get; private set; }
+
+        public Task DispatchAsync(Func<Task> action)
+        {
+            ArgumentNullException.ThrowIfNull(action);
+            DispatchCount++;
+            return DispatchCoreAsync(action);
+        }
+
+        public void Release() => _release.TrySetResult(true);
+
+        private async Task DispatchCoreAsync(Func<Task> action)
+        {
+            await _release.Task.ConfigureAwait(false);
+            await action().ConfigureAwait(false);
+        }
     }
 
     public static void AvailableInputActionWithoutPressRecordsClearFailure()

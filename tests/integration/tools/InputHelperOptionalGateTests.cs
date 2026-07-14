@@ -48,7 +48,8 @@ internal static class InputHelperOptionalGateTests
         RequireContains(pluginConfig, "version=\"4.7.0\"", "plugin.cfg should expose the Godot 4.7 plugin version.");
         RequireContains(projectText, "res://addons/input_helper/plugin.cfg", "project.godot should record Input Helper editor plugin enablement.");
         RequireContains(projectText, InputHelperAutoloadName + "=", "project.godot should record the InputHelper autoload separately from runtime adapter readiness.");
-        RejectContains(projectText, "[input]", "Current project.godot should not use InputMap evidence as runtime adapter PASS.");
+        RequireContains(projectText, "[input]", "Project Default should install its owned InputMap baseline.");
+        RequireContains(projectText, "gf_default_confirm", "Project Default should install stable input actions without treating Input Helper as the runtime adapter.");
         RequireContains(inputHelperSource, "namespace NathanHoad", "Input Helper C# source should expose the external namespace.");
         RequireContains(inputHelperSource, "public static class InputHelper", "Input Helper C# source should expose the static helper surface.");
     }

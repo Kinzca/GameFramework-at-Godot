@@ -7,6 +7,10 @@ const LOCK_PATH = "res://framework.addons.lock.json"
 const CLI_PROJECT_PATH = "res://src/GameFrameworkManager.Cli/GameFrameworkManager.Cli.csproj"
 const AI_CONFIG_PATH = "res://framework.ai.json"
 const GODOT_MCP_ADDON_ID = "godot_mcp"
+const GODOT_MCP_RUNTIME_AUTOLOAD_NAME = "MCPRuntime"
+const GODOT_MCP_RUNTIME_AUTOLOAD_SETTING = "autoload/MCPRuntime"
+const GODOT_MCP_RUNTIME_GATE_PATH = "res://addons/game_framework/runtime/mcp_runtime_release_gate.gd"
+const GODOT_MCP_UNGATED_RUNTIME_PATH = "res://addons/godot_mcp/runtime/mcp_runtime.gd"
 const DISPLAY_NAME = "GameFramework"
 const PANEL_LANGUAGE_ZH = "zh"
 const PANEL_LANGUAGE_EN = "en"
@@ -106,6 +110,7 @@ var panel_language = PANEL_LANGUAGE_ZH
 
 
 func _enter_tree():
+	_ensure_mcp_runtime_gate_autoload()
 	_load_full_manager()
 
 
@@ -3354,9 +3359,30 @@ func _enable_installed_plugins(entries):
 		enabled_count += 1
 
 	if enabled_count > 0:
+		_ensure_mcp_runtime_gate_autoload()
 		ProjectSettings.save()
 
 	return enabled_count
+
+
+func _ensure_mcp_runtime_gate_autoload():
+	if not FileAccess.file_exists(GODOT_MCP_RUNTIME_GATE_PATH):
+		push_warning(DISPLAY_NAME + " cannot register the MCP runtime release gate; missing script: " + GODOT_MCP_RUNTIME_GATE_PATH)
+		return false
+
+	if ProjectSettings.has_setting(GODOT_MCP_RUNTIME_AUTOLOAD_SETTING):
+		var current = str(ProjectSettings.get_setting(GODOT_MCP_RUNTIME_AUTOLOAD_SETTING, ""))
+		var current_path = current.lstrip("*")
+		if current_path == GODOT_MCP_RUNTIME_GATE_PATH:
+			return false
+		if current_path != GODOT_MCP_UNGATED_RUNTIME_PATH:
+			push_warning(DISPLAY_NAME + " left the user-owned MCPRuntime Autoload unchanged: " + current_path)
+			return false
+		remove_autoload_singleton(GODOT_MCP_RUNTIME_AUTOLOAD_NAME)
+
+	add_autoload_singleton(GODOT_MCP_RUNTIME_AUTOLOAD_NAME, GODOT_MCP_RUNTIME_GATE_PATH)
+	ProjectSettings.save()
+	return true
 
 
 func _install_includes_core_boundary(command_args):

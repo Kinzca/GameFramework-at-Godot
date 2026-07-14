@@ -14,7 +14,8 @@ internal static class DefaultFlowObjectPoolConsumerTests
         var controller = new DefaultFlowUiFormRouteController(
             fixture.Host,
             new DefaultFlowUiFormRouteOptions(DefaultFlowUiFormRouteMode.FairyGuiUiForm, runAutomatedNavigation: true),
-            fixture.Probes.Add);
+            fixture.Probes.Add,
+            new ImmediateDefaultUiThreadDispatcher());
 
         var route = controller.RunAsync(
                 fixture.Context,
@@ -48,7 +49,8 @@ internal static class DefaultFlowObjectPoolConsumerTests
         var pools = new ObjectPoolService();
         var routeController = new DefaultFlowUiFormRouteController(
             host,
-            new DefaultFlowUiFormRouteOptions(DefaultFlowUiFormRouteMode.FairyGuiUiForm, runAutomatedNavigation: true));
+            new DefaultFlowUiFormRouteOptions(DefaultFlowUiFormRouteMode.FairyGuiUiForm, runAutomatedNavigation: true),
+            uiThreadDispatcher: new ImmediateDefaultUiThreadDispatcher());
         var runtime = CreateRuntime(host, pools, routeController, out var sceneAdapter);
 
         runtime.BootAsync().GetAwaiter().GetResult();
@@ -209,7 +211,8 @@ internal static class DefaultFlowObjectPoolConsumerTests
                 new DefaultFlowStartupExtension(
                     new DefaultLoadingUiObservabilityOptions(),
                     new NoOpLoadingVisibilityDelay(),
-                    routeController)
+                    routeController,
+                    ProjectDefaultCompositionTestFactory.Create(uiService))
             ],
             configService: new ConfigService(new GeneratedConfigTablesLoader(new ConfigGeneratedTablesLoadOptions(TestRepository.FindRepositoryRoot()))),
             resourceService: resourceService,

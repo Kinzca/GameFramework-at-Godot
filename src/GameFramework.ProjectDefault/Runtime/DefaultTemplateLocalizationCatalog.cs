@@ -40,7 +40,7 @@ public sealed record FairyGuiTemplateHomeTextSnapshot(
     string LocaleKey);
 
 /// <summary>
-/// Project Default localization facade backed by generated Luban l10n tables.
+/// Project Default UI localization facade that delegates locale and text authority to GF-LOCALIZATION.
 /// </summary>
 public sealed class DefaultTemplateLocalizationCatalog
 {
@@ -56,11 +56,6 @@ public sealed class DefaultTemplateLocalizationCatalog
     /// <summary>Default Japanese locale key.</summary>
     public const string JapaneseLocaleKey = "locale.ja_jp";
 
-    private const string ChineseTableKey = "l10n_localize_cn";
-    private const string EnglishTableKey = "l10n_localize_en";
-    private const string TraditionalChineseTableKey = "l10n_localize_tw";
-    private const string JapaneseTableKey = "l10n_localize_jp";
-
     private static readonly IReadOnlyList<string> LocaleCycle = Array.AsReadOnly(
     [
         ChineseLocaleKey,
@@ -72,46 +67,56 @@ public sealed class DefaultTemplateLocalizationCatalog
     private static readonly IReadOnlyDictionary<(string LocaleKey, string TextKey), string> BuiltInFallbacks =
         CreateBuiltInFallbacks();
 
-    private readonly IConfigService? _configService;
+    private readonly ILocalizationService _localizationService;
 
-    /// <summary>Creates a template localization catalog.</summary>
+    /// <summary>Creates a production template facade backed by the canonical Core localization service.</summary>
+    public DefaultTemplateLocalizationCatalog(ILocalizationService localizationService)
+    {
+        _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
+    }
+
+    /// <summary>
+    /// Creates an isolated compatibility facade for tests and tooling.
+    /// Production runtime composition should inject <see cref="ILocalizationService"/> instead.
+    /// </summary>
     public DefaultTemplateLocalizationCatalog(
         IConfigService? configService,
         string? initialLocaleKey = null)
     {
-        _configService = configService;
-        CurrentLocaleKey = NormalizeLocaleKey(initialLocaleKey);
+        _localizationService = new LocalizationService(
+            configService is null
+                ? CreateBuiltInCoreCatalog()
+                : ProjectDefaultLocalizationCatalogFactory.Create(configService));
+        var initialLocale = NormalizeCanonicalLocaleId(initialLocaleKey);
+        _localizationService.SetLocaleAsync(
+                initialLocale,
+                new LocaleChangeOptions(persist: false),
+                CancellationToken.None)
+            .GetAwaiter()
+            .GetResult();
     }
 
     /// <summary>Gets the current locale key.</summary>
-    public string CurrentLocaleKey { get; private set; }
+    public string CurrentLocaleKey => ToStartupLocaleKey(_localizationService.CurrentLocaleId);
 
     /// <summary>Gets the supported locale keys in UI cycle order.</summary>
     public IReadOnlyList<string> SupportedLocaleKeys => LocaleCycle;
 
-    /// <summary>Switches to the next supported locale and returns the selected locale key.</summary>
-    public string CycleLocale()
+    /// <summary>Switches to the next supported locale through the canonical Core service.</summary>
+    public Task<LocaleChangeResult> CycleLocaleAsync(CancellationToken cancellationToken)
     {
         var currentIndex = IndexOfLocale(CurrentLocaleKey);
         var nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % LocaleCycle.Count;
-        CurrentLocaleKey = LocaleCycle[nextIndex];
-        return CurrentLocaleKey;
+        return _localizationService.SetLocaleAsync(
+            NormalizeCanonicalLocaleId(LocaleCycle[nextIndex]),
+            LocaleChangeOptions.Default,
+            cancellationToken);
     }
 
     /// <summary>Translates a text key for the current locale, falling back to Simplified Chinese and then the key.</summary>
     public string Translate(string textKey)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(textKey);
-        var normalizedKey = textKey.Trim();
-        if (TryReadGeneratedText(CurrentLocaleKey, normalizedKey, out var generatedText) ||
-            TryReadFallbackText(CurrentLocaleKey, normalizedKey, out generatedText) ||
-            TryReadGeneratedText(ChineseLocaleKey, normalizedKey, out generatedText) ||
-            TryReadFallbackText(ChineseLocaleKey, normalizedKey, out generatedText))
-        {
-            return generatedText;
-        }
-
-        return normalizedKey;
+        return _localizationService.Text(textKey);
     }
 
     /// <summary>Creates the localized Home text snapshot.</summary>
@@ -150,64 +155,6 @@ public sealed class DefaultTemplateLocalizationCatalog
             Translate(prefix + "right_body"));
     }
 
-    private bool TryReadGeneratedText(string localeKey, string textKey, out string text)
-    {
-        text = string.Empty;
-        if (_configService is null || !_configService.IsLoaded)
-        {
-            return false;
-        }
-
-        var normalizedLocale = NormalizeLocaleKey(localeKey);
-        switch (normalizedLocale)
-        {
-            case EnglishLocaleKey:
-                if (_configService.TryGetRow<cfg.L10N.LocalizeConfig_EN>(EnglishTableKey, textKey, out var englishRow))
-                {
-                    text = englishRow.TextEn;
-                    return !string.IsNullOrWhiteSpace(text);
-                }
-
-                return false;
-            case JapaneseLocaleKey:
-                if (_configService.TryGetRow<cfg.L10N.LocalizeConfig_JP>(JapaneseTableKey, textKey, out var japaneseRow))
-                {
-                    text = japaneseRow.TextJp;
-                    return !string.IsNullOrWhiteSpace(text);
-                }
-
-                return false;
-            case TraditionalChineseLocaleKey:
-                if (_configService.TryGetRow<cfg.L10N.LocalizeConfig_TW>(TraditionalChineseTableKey, textKey, out var traditionalRow))
-                {
-                    text = traditionalRow.TextTw;
-                    return !string.IsNullOrWhiteSpace(text);
-                }
-
-                return false;
-            default:
-                if (_configService.TryGetRow<cfg.L10N.LocalizeConfig_CN>(ChineseTableKey, textKey, out var chineseRow))
-                {
-                    text = chineseRow.TextCn;
-                    return !string.IsNullOrWhiteSpace(text);
-                }
-
-                return false;
-        }
-    }
-
-    private static bool TryReadFallbackText(string localeKey, string textKey, out string text)
-    {
-        if (BuiltInFallbacks.TryGetValue((NormalizeLocaleKey(localeKey), textKey), out var value))
-        {
-            text = value;
-            return true;
-        }
-
-        text = string.Empty;
-        return false;
-    }
-
     private static int IndexOfLocale(string localeKey)
     {
         for (var index = 0; index < LocaleCycle.Count; index++)
@@ -219,6 +166,47 @@ public sealed class DefaultTemplateLocalizationCatalog
         }
 
         return -1;
+    }
+
+    internal static LocalizationCatalog CreateBuiltInCoreCatalog()
+    {
+        var locales = new[]
+        {
+            new LocaleDescriptor("zh_CN", ChineseLocaleKey),
+            new LocaleDescriptor("zh_TW", TraditionalChineseLocaleKey, fallbackLocaleIds: ["zh_CN"]),
+            new LocaleDescriptor("en", EnglishLocaleKey, fallbackLocaleIds: ["zh_CN"]),
+            new LocaleDescriptor("ja_JP", JapaneseLocaleKey, fallbackLocaleIds: ["zh_CN"])
+        };
+        var entries = BuiltInFallbacks.Keys
+            .Select(pair => pair.TextKey)
+            .Distinct(StringComparer.Ordinal)
+            .Select(key => new LocalizationTextEntry(key))
+            .ToArray();
+        var values = BuiltInFallbacks
+            .Select(pair => new LocalizationTextValue(
+                pair.Key.TextKey,
+                NormalizeCanonicalLocaleId(pair.Key.LocaleKey),
+                pair.Value))
+            .ToArray();
+        return new LocalizationCatalog("zh_CN", locales, entries, values);
+    }
+
+    private static string NormalizeCanonicalLocaleId(string? localeKey)
+    {
+        return LocalizationValidation.TryNormalizeLocaleId(NormalizeLocaleKey(localeKey), out var normalized)
+            ? normalized
+            : "zh_CN";
+    }
+
+    private static string ToStartupLocaleKey(string localeId)
+    {
+        return localeId switch
+        {
+            "zh_TW" => TraditionalChineseLocaleKey,
+            "en" => EnglishLocaleKey,
+            "ja_JP" => JapaneseLocaleKey,
+            _ => ChineseLocaleKey
+        };
     }
 
     private static string NormalizeLocaleKey(string? localeKey)
@@ -248,8 +236,8 @@ public sealed class DefaultTemplateLocalizationCatalog
             (DefaultTemplateLocalizationKeys.HomeLanguageButton, "中", "EN", "繁", "日"),
             (DefaultTemplateLocalizationKeys.GuideBackButton, "返回", "Back", "返回", "戻る"),
             ("ui.guide.section.boot.nav", "启动闭环", "Boot Flow", "啟動閉環", "起動フロー"),
-            ("ui.guide.section.boot.title", "从 BootScene 到 MainMenu", "From BootScene to MainMenu", "從 BootScene 到 MainMenu", "BootSceneからMainMenuへ"),
-            ("ui.guide.section.boot.body", "Godot 项目入口是 BootScene 与 GameFrameworkRoot Autoload。Root 先启动 Core，再由 ProjectDefault 扩展注册默认流程：Loading、配置读取、资源解析、场景切换和 UI adapter。", "The Godot entry path is BootScene plus the GameFrameworkRoot Autoload. Root boots Core first, then ProjectDefault registers Loading, config reads, resource resolution, scene switching, and the UI adapter.", "Godot 專案入口是 BootScene 與 GameFrameworkRoot Autoload。Root 先啟動 Core，再由 ProjectDefault 擴充註冊 Loading、設定讀取、資源解析、場景切換與 UI adapter。", "Godotの入口はBootSceneとGameFrameworkRoot Autoloadです。RootがCoreを起動し、その後ProjectDefaultがLoading、設定読み込み、リソース解決、シーン切替、UI adapterを登録します。"),
+            ("ui.guide.section.boot.title", "从 CoreBootstrap 到 MainMenu", "From CoreBootstrap to MainMenu", "從 CoreBootstrap 到 MainMenu", "CoreBootstrapからMainMenuへ"),
+            ("ui.guide.section.boot.body", "Godot 项目入口是 CoreBootstrap 与 GameFrameworkRoot Autoload。Root 先启动 Core，再由 ProjectDefault 扩展注册默认流程：Loading、配置读取、资源解析、场景切换和 UI adapter。", "The Godot entry path is CoreBootstrap plus the GameFrameworkRoot Autoload. Root boots Core first, then ProjectDefault registers Loading, config reads, resource resolution, scene switching, and the UI adapter.", "Godot 專案入口是 CoreBootstrap 與 GameFrameworkRoot Autoload。Root 先啟動 Core，再由 ProjectDefault 擴充註冊 Loading、設定讀取、資源解析、場景切換與 UI adapter。", "Godotの入口はCoreBootstrapとGameFrameworkRoot Autoloadです。RootがCoreを起動し、その後ProjectDefaultがLoading、設定読み込み、リソース解決、シーン切替、UI adapterを登録します。"),
             ("ui.guide.section.boot.right_title", "当前章节", "Current Step", "目前章節", "現在の項目"),
             ("ui.guide.section.boot.right_body", "先确认入口、Autoload、Default Flow 三层都在工作，再替换具体场景或 UI。", "Confirm Entry, Autoload, and Default Flow first; then replace concrete scenes or UI.", "先確認入口、Autoload、Default Flow 三層都在運作，再替換具體場景或 UI。", "Entry、Autoload、Default Flowの3層を先に確認し、その後で具体的なシーンやUIを差し替えます。"),
             ("ui.guide.section.services.nav", "服务注册", "Services", "服務註冊", "サービス"),

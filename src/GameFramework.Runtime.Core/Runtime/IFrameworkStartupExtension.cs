@@ -11,7 +11,10 @@ public interface IFrameworkStartupExtension
     /// <summary>Gets the owning package category for diagnostics and boundary checks.</summary>
     FrameworkPackageCategory Category { get; }
 
-    /// <summary>Registers non-Core services needed by startup procedures before service initialization.</summary>
+    /// <summary>
+    /// Registers non-Core services during the extension-composition window after the Required Core dependency closure is Ready
+    /// and before remaining services and startup procedures initialize.
+    /// </summary>
     void RegisterStartupServices(IServiceRegistry services)
     {
         ArgumentNullException.ThrowIfNull(services);

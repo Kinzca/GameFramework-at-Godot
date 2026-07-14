@@ -11,6 +11,7 @@ public sealed class ProjectDefaultRuntimeDebugPanelAdapter
     private readonly SemaphoreSlim _operationGate = new(1, 1);
     private readonly ProjectDefaultRuntimeDebugPanelReportSource _reportSource;
     private readonly IProjectDefaultRuntimeDebugPanelHost _host;
+    private readonly IVersionService _versionService;
     private readonly ProjectDefaultRuntimeDebugPanelOptions _options;
     private readonly Func<Guid> _panelIdFactory;
     private Guid? _openPanelId;
@@ -20,13 +21,39 @@ public sealed class ProjectDefaultRuntimeDebugPanelAdapter
     public ProjectDefaultRuntimeDebugPanelAdapter(
         ProjectDefaultRuntimeDebugPanelReportSource reportSource,
         IProjectDefaultRuntimeDebugPanelHost host,
+        IVersionService versionService,
         ProjectDefaultRuntimeDebugPanelOptions? options = null,
         Func<Guid>? panelIdFactory = null)
     {
         _reportSource = reportSource ?? throw new ArgumentNullException(nameof(reportSource));
         _host = host ?? throw new ArgumentNullException(nameof(host));
+        _versionService = versionService ?? throw new ArgumentNullException(nameof(versionService));
         _options = options ?? new ProjectDefaultRuntimeDebugPanelOptions();
         _panelIdFactory = panelIdFactory ?? Guid.NewGuid;
+    }
+
+    /// <summary>Creates the production adapter from Core authorities after framework boot.</summary>
+    public static ProjectDefaultRuntimeDebugPanelAdapter FromContext(
+        IFrameworkContext context,
+        IProjectDefaultRuntimeDebugPanelHost host,
+        ProjectDefaultRuntimeDebugPanelOptions? options = null,
+        Func<FrameworkRuntimeProbeSnapshot?>? runtimeProbeSnapshotFactory = null,
+        Func<Guid>? panelIdFactory = null)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(host);
+        if (!context.Services.TryGet<IVersionService>(out var versionService))
+        {
+            throw new InvalidOperationException(
+                "Project Default runtime debug panel requires the authoritative GF-VERSION service after Core boot.");
+        }
+
+        return new ProjectDefaultRuntimeDebugPanelAdapter(
+            ProjectDefaultRuntimeDebugPanelReportSource.FromContext(context, runtimeProbeSnapshotFactory),
+            host,
+            versionService,
+            options,
+            panelIdFactory);
     }
 
     /// <summary>Gets whether the adapter currently owns an open panel.</summary>
@@ -87,7 +114,7 @@ public sealed class ProjectDefaultRuntimeDebugPanelAdapter
             var gate = RuntimeDebugPanelReleaseGatePolicy.Apply(
                 report,
                 new RuntimeDebugPanelReleaseGateOptions(
-                    _options.BuildMode,
+                    _versionService.Current.BuildMode,
                     _options.AllowReleaseDebugPanel,
                     report.Source));
             if (!gate.CanOpenPanel)
@@ -154,7 +181,7 @@ public sealed class ProjectDefaultRuntimeDebugPanelAdapter
             var gate = RuntimeDebugPanelReleaseGatePolicy.Apply(
                 report,
                 new RuntimeDebugPanelReleaseGateOptions(
-                    _options.BuildMode,
+                    _versionService.Current.BuildMode,
                     _options.AllowReleaseDebugPanel,
                     report.Source));
             failurePanelId = panelId;

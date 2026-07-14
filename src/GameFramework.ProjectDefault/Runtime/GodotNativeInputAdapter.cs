@@ -5,9 +5,10 @@ namespace GameFrameworkAtGodot.ProjectDefault;
 /// <summary>
 /// Project Default input adapter backed by Godot-native Input and InputMap reads.
 /// </summary>
-public sealed class GodotNativeInputAdapter : IInputService
+public sealed class GodotNativeInputAdapter : IInputService, IInputFrameUpdater
 {
     private readonly object _sync = new();
+    private readonly object _frameUpdateSync = new();
     private readonly HashSet<string> _emittedDiagnosticKeys = new(StringComparer.Ordinal);
     private readonly Dictionary<string, InputActionState> _snapshot = new(StringComparer.Ordinal);
     private readonly GodotNativeInputActionMap _actionMap;
@@ -17,6 +18,8 @@ public sealed class GodotNativeInputAdapter : IInputService
     private IEventBus? _eventBus;
     private string _activeProfileId;
     private InputDeviceFamily _currentDeviceFamily = InputDeviceFamily.Unknown;
+    private long _lastSampledFrameId = -1;
+    private long _snapshotVersion;
 
     /// <summary>Creates a Godot-native input adapter.</summary>
     public GodotNativeInputAdapter(
@@ -71,6 +74,48 @@ public sealed class GodotNativeInputAdapter : IInputService
     public InputFallbackStatus FallbackStatus => InputFallbackStatus.ConcreteAdapter;
 
     /// <inheritdoc />
+    public long SnapshotVersion
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _snapshotVersion;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public long LastUpdatedFrameId
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _lastSampledFrameId;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Returns whether every framework action in the active map resolves to an action installed in the Godot InputMap.
+    /// This preflight is side-effect free and is used before Project Default reports the adapter as Ready.
+    /// </summary>
+    public bool HasAllMappedActions()
+    {
+        try
+        {
+            return _actionMap.ActionKeys.All(actionKey =>
+                _actionMap.TryGetGodotActionName(actionKey, out var godotActionName) &&
+                _host.HasAction(godotActionName));
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <inheritdoc />
     public Task InitializeAsync(IFrameworkContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -89,7 +134,6 @@ public sealed class GodotNativeInputAdapter : IInputService
         }
 
         LoadActiveProfileFromSettings();
-        SampleSnapshot();
         return Task.CompletedTask;
     }
 
@@ -97,27 +141,94 @@ public sealed class GodotNativeInputAdapter : IInputService
     public Task ShutdownAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        lock (_sync)
+        lock (_frameUpdateSync)
         {
-            _snapshot.Clear();
+            lock (_sync)
+            {
+                _snapshot.Clear();
+                _lastSampledFrameId = -1;
+                _snapshotVersion = 0;
+            }
         }
 
         return Task.CompletedTask;
     }
 
     /// <summary>
-    /// Samples Godot input once into a lightweight plain snapshot.
+    /// Returns the latest engine-frame snapshot without sampling Godot input.
+    /// Only <see cref="IInputFrameUpdater.UpdateFrame"/> may advance the snapshot.
     /// </summary>
     public IReadOnlyList<InputActionState> SampleSnapshot()
+    {
+        lock (_sync)
+        {
+            return Array.AsReadOnly(_snapshot.Values.OrderBy(state => state.ActionKey, StringComparer.Ordinal).ToArray());
+        }
+    }
+
+    /// <inheritdoc />
+    public InputFrameUpdateResult UpdateFrame(long frameId)
+    {
+        if (frameId < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(frameId), "Input frame id cannot be negative.");
+        }
+
+        lock (_frameUpdateSync)
+        {
+            lock (_sync)
+            {
+                if (frameId == _lastSampledFrameId)
+                {
+                    return InputFrameUpdateResult.Reused(frameId, _snapshotVersion);
+                }
+
+                if (frameId < _lastSampledFrameId)
+                {
+                    return InputFrameUpdateResult.Rejected(
+                        frameId,
+                        _snapshotVersion,
+                        "gf.input.frame.stale",
+                        "Input frame update rejected a stale frame id and preserved the current snapshot.");
+                }
+            }
+
+            return SampleNewFrame(frameId);
+        }
+    }
+
+    private InputFrameUpdateResult SampleNewFrame(long frameId)
     {
         var nextSnapshot = new Dictionary<string, InputActionState>(StringComparer.Ordinal);
         var triggeredEvents = new List<InputActionTriggeredEvent>();
         InputDeviceChangedEvent? deviceChangedEvent = null;
-        var hostDeviceFamily = _host.CurrentDeviceFamily;
+        InputDeviceFamily hostDeviceFamily;
+        try
+        {
+            hostDeviceFamily = _host.CurrentDeviceFamily;
+        }
+        catch (Exception ex)
+        {
+            EmitFrameSampleFailure(ex);
+            return InputFrameUpdateResult.Rejected(
+                frameId,
+                SnapshotVersion,
+                "gf.input.godot.frame_sample_failed",
+                "Godot-native input frame sampling failed and preserved the previous snapshot.");
+        }
 
         foreach (var actionKey in _actionMap.ActionKeys)
         {
-            var state = SampleAction(actionKey);
+            var state = SampleAction(actionKey, out var hostReadFailed);
+            if (hostReadFailed)
+            {
+                return InputFrameUpdateResult.Rejected(
+                    frameId,
+                    SnapshotVersion,
+                    "gf.input.godot.frame_sample_failed",
+                    "Godot-native input frame sampling failed and preserved the previous snapshot.");
+            }
+
             nextSnapshot[actionKey] = state;
             if (state.Status == InputActionStatus.Available && state.PressedThisFrame)
             {
@@ -138,6 +249,9 @@ public sealed class GodotNativeInputAdapter : IInputService
             {
                 _snapshot[pair.Key] = pair.Value;
             }
+
+            _lastSampledFrameId = frameId;
+            _snapshotVersion++;
         }
 
         if (deviceChangedEvent is not null)
@@ -150,7 +264,7 @@ public sealed class GodotNativeInputAdapter : IInputService
             _eventBus?.Publish(triggeredEvent);
         }
 
-        return Array.AsReadOnly(nextSnapshot.Values.OrderBy(state => state.ActionKey, StringComparer.Ordinal).ToArray());
+        return InputFrameUpdateResult.Updated(frameId, SnapshotVersion);
     }
 
     /// <inheritdoc />
@@ -303,8 +417,9 @@ public sealed class GodotNativeInputAdapter : IInputService
             "Godot-native input profile applied."));
     }
 
-    private InputActionState SampleAction(string actionKey)
+    private InputActionState SampleAction(string actionKey, out bool hostReadFailed)
     {
+        hostReadFailed = false;
         if (!_actionMap.TryGetGodotActionName(actionKey, out var godotActionName))
         {
             EmitMappingMissing(actionKey);
@@ -314,7 +429,22 @@ public sealed class GodotNativeInputAdapter : IInputService
                 "Godot-native input adapter has no mapping for this framework action key.");
         }
 
-        if (!_host.HasAction(godotActionName))
+        bool hasAction;
+        try
+        {
+            hasAction = _host.HasAction(godotActionName);
+        }
+        catch (Exception ex)
+        {
+            hostReadFailed = true;
+            EmitHostReadFailed(actionKey, godotActionName, ex);
+            return MissingActionState(
+                actionKey,
+                "gf.input.godot.host_failed",
+                "Godot-native input host failed while checking this action key.");
+        }
+
+        if (!hasAction)
         {
             EmitActionMissing(actionKey, godotActionName);
             return MissingActionState(
@@ -330,6 +460,7 @@ public sealed class GodotNativeInputAdapter : IInputService
         }
         catch (Exception ex)
         {
+            hostReadFailed = true;
             EmitHostReadFailed(actionKey, godotActionName, ex);
             return MissingActionState(
                 actionKey,
@@ -479,6 +610,21 @@ public sealed class GodotNativeInputAdapter : IInputService
             {
                 ["action_key"] = actionKey,
                 ["godot_action_name"] = godotActionName,
+                ["exception_type"] = exception.GetType().Name,
+                ["host_name"] = _host.HostName,
+                ["service"] = ServiceName
+            });
+    }
+
+    private void EmitFrameSampleFailure(Exception exception)
+    {
+        EmitDiagnostic(
+            FrameworkDiagnosticSeverity.Warning,
+            "gf.input.godot.frame_sample_failed",
+            "Godot-native input frame sampling failed",
+            "The Godot-native input host threw before the next snapshot could be committed: " + exception.GetType().Name + ".",
+            new Dictionary<string, string>
+            {
                 ["exception_type"] = exception.GetType().Name,
                 ["host_name"] = _host.HostName,
                 ["service"] = ServiceName

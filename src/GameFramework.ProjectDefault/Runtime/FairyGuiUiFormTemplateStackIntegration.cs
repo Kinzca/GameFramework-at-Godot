@@ -139,7 +139,9 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
         Action<string>? navigationProbeSink = null,
         IReadOnlyList<FairyGuiTemplateGuideSection>? guideSections = null,
         DefaultTemplateLocalizationCatalog? localizationCatalog = null,
-        Func<CancellationToken, Task<FairyGuiTemplateUiFormNavigationResult>>? guideBackNavigationOverride = null)
+        Func<CancellationToken, Task<FairyGuiTemplateUiFormNavigationResult>>? guideBackNavigationOverride = null,
+        IEventBus? eventBus = null,
+        IDefaultUiThreadDispatcher? uiThreadDispatcher = null)
     {
         _uiService = uiService ?? throw new ArgumentNullException(nameof(uiService));
         _diagnostics = diagnostics ?? new NoOpFrameworkDiagnostics();
@@ -154,7 +156,9 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
             guideSections,
             localizationCatalog,
             NavigateHomeToGuideAsync,
-            guideBackNavigationOverride ?? NavigateGuideToHomeAsync);
+            guideBackNavigationOverride ?? NavigateGuideToHomeAsync,
+            eventBus,
+            uiThreadDispatcher);
     }
 
     /// <summary>Gets the screen router used by the integration.</summary>
@@ -191,7 +195,9 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
         Action<string>? navigationProbeSink = null,
         IReadOnlyList<FairyGuiTemplateGuideSection>? guideSections = null,
         DefaultTemplateLocalizationCatalog? localizationCatalog = null,
-        Func<CancellationToken, Task<FairyGuiTemplateUiFormNavigationResult>>? guideBackNavigationOverride = null)
+        Func<CancellationToken, Task<FairyGuiTemplateUiFormNavigationResult>>? guideBackNavigationOverride = null,
+        IEventBus? eventBus = null,
+        IDefaultUiThreadDispatcher? uiThreadDispatcher = null)
     {
         ArgumentNullException.ThrowIfNull(resourceService);
         var registry = FairyGuiUiFormRegistry.Create(FairyGuiUiFormResourceCatalog.CreateUiFormRouteDescriptors());
@@ -215,45 +221,55 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
             navigationProbeSink,
             guideSections,
             localizationCatalog,
-            guideBackNavigationOverride);
+            guideBackNavigationOverride,
+            eventBus,
+            uiThreadDispatcher);
     }
 
-    /// <summary>Runs Loading -> Home and optionally Home -> Guide -> Home through stack and route services.</summary>
+    /// <summary>
+    /// Runs Loading -> Home and optionally Home -> Guide -> Home through stack and route services.
+    /// The Loading stage can be reused from an already-completed outer startup chain.
+    /// </summary>
     public async Task<FairyGuiUiFormTemplateStackIntegrationResult> RunAsync(
         bool runAutomatedNavigation,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool loadingAlreadyCompleted = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var visualPath = new List<string>();
 
-        var loading = await OpenLoadingAsync(
-            new FairyGuiTemplateLoadingStatus(0, "Default Flow UIForm Loading"),
-            cancellationToken).ConfigureAwait(false);
-        if (!loading.Succeeded)
+        if (!loadingAlreadyCompleted)
         {
-            return Failure(
-                FairyGuiUiFormTemplateStackIntegrationStatus.LoadingFailed,
-                "Loading",
-                loading.ErrorCode,
-                loading.Message,
-                visualPath);
+            var loading = await OpenLoadingAsync(
+                new FairyGuiTemplateLoadingStatus(0, "Default Flow UIForm Loading"),
+                cancellationToken);
+            if (!loading.Succeeded)
+            {
+                return Failure(
+                    FairyGuiUiFormTemplateStackIntegrationStatus.LoadingFailed,
+                    "Loading",
+                    loading.ErrorCode,
+                    loading.Message,
+                    visualPath);
+            }
+
+            var loadingComplete = await OpenLoadingAsync(
+                new FairyGuiTemplateLoadingStatus(100, "Default Flow UIForm Ready"),
+                cancellationToken);
+            if (!loadingComplete.Succeeded)
+            {
+                return Failure(
+                    FairyGuiUiFormTemplateStackIntegrationStatus.LoadingFailed,
+                    "Loading",
+                    loadingComplete.ErrorCode,
+                    loadingComplete.Message,
+                    visualPath);
+            }
         }
 
         visualPath.Add("Loading");
-        var loadingComplete = await OpenLoadingAsync(
-            new FairyGuiTemplateLoadingStatus(100, "Default Flow UIForm Ready"),
-            cancellationToken).ConfigureAwait(false);
-        if (!loadingComplete.Succeeded)
-        {
-            return Failure(
-                FairyGuiUiFormTemplateStackIntegrationStatus.LoadingFailed,
-                "Loading",
-                loadingComplete.ErrorCode,
-                loadingComplete.Message,
-                visualPath);
-        }
 
-        var home = await OpenHomeAsync(cancellationToken).ConfigureAwait(false);
+        var home = await OpenHomeAsync(cancellationToken);
         if (!home.Succeeded)
         {
             return Failure(
@@ -267,7 +283,7 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
         visualPath.Add("Home");
         if (runAutomatedNavigation)
         {
-            var guide = await NavigateHomeToGuideAsync(cancellationToken).ConfigureAwait(false);
+            var guide = await NavigateHomeToGuideAsync(cancellationToken);
             if (!guide.Succeeded)
             {
                 return Failure(
@@ -279,7 +295,7 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
             }
 
             visualPath.Add("Guide");
-            var back = await NavigateGuideToHomeAsync(cancellationToken).ConfigureAwait(false);
+            var back = await NavigateGuideToHomeAsync(cancellationToken);
             if (!back.Succeeded)
             {
                 return Failure(
@@ -302,7 +318,7 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(status);
-        var binding = await _templateFlow.OpenLoadingAsync(status, cancellationToken).ConfigureAwait(false);
+        var binding = await _templateFlow.OpenLoadingAsync(status, cancellationToken);
         if (!binding.Succeeded || binding.Handle is null)
         {
             return binding.Handle is null && binding.Succeeded
@@ -324,7 +340,7 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
             await CloseOpenedHandleBestEffortAsync(
                 binding.Handle,
                 "template-stack-loading-rollback",
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken);
             return StackRejectedAsBindingFailure(
                 stackResult,
                 "gf.ui.fairygui.template_stack.loading_stack_rejected",
@@ -343,7 +359,7 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
             return RouteRejectedAsBindingFailure(routeReady);
         }
 
-        var home = await _templateFlow.OpenHomeAsync(cancellationToken).ConfigureAwait(false);
+        var home = await _templateFlow.OpenHomeAsync(cancellationToken);
         if (!home.Succeeded || home.Handle is null)
         {
             if (home.Handle is not null)
@@ -351,7 +367,7 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
                 await CloseOpenedHandleBestEffortAsync(
                     home.Handle,
                     "template-stack-home-binding-rollback",
-                    cancellationToken).ConfigureAwait(false);
+                    cancellationToken);
             }
 
             return home.Handle is null && home.Succeeded
@@ -366,13 +382,13 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
                 FrameworkLoadingBinding.UiKey,
                 new UiCloseOptions(immediate: true, reason: "template-stack-loading-complete"),
                 cancellationToken)
-            .ConfigureAwait(false);
+            ;
         if (IsBlockingCloseFailure(loadingClose))
         {
             await CloseOpenedHandleBestEffortAsync(
                 home.Handle,
                 "template-stack-home-loading-close-rollback",
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken);
             return FairyGuiTemplateUiFormBindingResult.OpenFailed(
                 loadingClose.ErrorCode ?? "gf.ui.fairygui.template_stack.loading_close_failed",
                 loadingClose.Message);
@@ -384,7 +400,7 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
             await CloseOpenedHandleBestEffortAsync(
                 home.Handle,
                 "template-stack-home-route-rollback",
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken);
             return RouteRejectedAsBindingFailure(route);
         }
 
@@ -403,7 +419,7 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
                 FrameworkGuideBinding.UiKey);
         }
 
-        var guide = await _templateFlow.OpenGuideWithoutClosingHomeAsync(cancellationToken).ConfigureAwait(false);
+        var guide = await _templateFlow.OpenGuideWithoutClosingHomeAsync(cancellationToken);
         if (!guide.Succeeded || guide.OpenResult?.Handle is null)
         {
             return guide.OpenResult?.Handle is null && guide.Succeeded
@@ -418,13 +434,13 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
                 FrameworkHomeBinding.UiKey,
                 new UiCloseOptions(immediate: true, reason: "home-to-guide"),
                 cancellationToken)
-            .ConfigureAwait(false);
+            ;
         if (IsBlockingCloseFailure(homeClose))
         {
             await CloseOpenedHandleBestEffortAsync(
                 guide.OpenResult.Handle,
                 "template-stack-guide-home-close-rollback",
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken);
             return new FairyGuiTemplateUiFormNavigationResult(
                 FairyGuiTemplateUiFormNavigationStatus.CloseFailed,
                 FrameworkHomeBinding.UiKey,
@@ -441,8 +457,8 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
             await CloseOpenedHandleBestEffortAsync(
                 guide.OpenResult.Handle,
                 "template-stack-guide-route-rollback",
-                cancellationToken).ConfigureAwait(false);
-            await _templateFlow.OpenHomeAsync(cancellationToken).ConfigureAwait(false);
+                cancellationToken);
+            await _templateFlow.OpenHomeAsync(cancellationToken);
             return RouteRejectedAsNavigationFailure(
                 route,
                 FrameworkHomeBinding.UiKey,
@@ -461,7 +477,7 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
     /// <summary>Routes Guide back to Home through the screen router, then performs the UI lifecycle and generated binding work.</summary>
     public async Task<FairyGuiTemplateUiFormNavigationResult> NavigateGuideToHomeAsync(CancellationToken cancellationToken)
     {
-        var home = await _templateFlow.OpenHomeAsync(cancellationToken).ConfigureAwait(false);
+        var home = await _templateFlow.OpenHomeAsync(cancellationToken);
         if (!home.Succeeded || home.Handle is null)
         {
             if (home.Handle is not null)
@@ -469,7 +485,7 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
                 await CloseOpenedHandleBestEffortAsync(
                     home.Handle,
                     "template-stack-back-home-binding-rollback",
-                    cancellationToken).ConfigureAwait(false);
+                    cancellationToken);
             }
 
             return home.Handle is null && home.Succeeded
@@ -492,13 +508,13 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
                 FrameworkGuideBinding.UiKey,
                 new UiCloseOptions(immediate: true, reason: "guide-to-home"),
                 cancellationToken)
-            .ConfigureAwait(false);
+            ;
         if (IsBlockingCloseFailure(guideClose))
         {
             await CloseOpenedHandleBestEffortAsync(
                 home.Handle,
                 "template-stack-back-guide-close-rollback",
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken);
             return new FairyGuiTemplateUiFormNavigationResult(
                 FairyGuiTemplateUiFormNavigationStatus.CloseFailed,
                 FrameworkGuideBinding.UiKey,
@@ -516,7 +532,7 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
             await CloseOpenedHandleBestEffortAsync(
                 home.Handle,
                 "template-stack-back-route-rollback",
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken);
             return RouteRejectedAsNavigationFailure(
                 route,
                 FrameworkGuideBinding.UiKey,
@@ -596,7 +612,7 @@ public sealed class FairyGuiUiFormTemplateStackIntegration
     {
         var result = await _uiService
             .CloseAsync(handle, new UiCloseOptions(immediate: true, reason), cancellationToken)
-            .ConfigureAwait(false);
+            ;
         _ = result;
     }
 

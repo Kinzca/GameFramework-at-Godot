@@ -53,6 +53,13 @@ public sealed class ProjectDefaultRuntimeDebugPanelReportSource
         int recentDiagnosticLimit = RuntimeDebugDiagnosticsPanelBuilder.DefaultRecentDiagnosticLimit)
     {
         var capturedAt = (capturedAtUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();
+        var projectDefaultSnapshot = CaptureProjectDefaultSnapshot(capturedAt);
+        var healthReport = _diagnosticsService.GetHealthReport(new HealthReportOptions(capturedAt));
+        var projectDefaultHealth = healthReport.Results.FirstOrDefault(result =>
+            string.Equals(
+                result.ReporterId,
+                ProjectDefaultRuntimeDiagnosticsReporter.StableReporterId,
+                StringComparison.Ordinal)) ?? MissingProjectDefaultHealth();
         var diagnosticsReport = RuntimeDebugDiagnosticsPanelBuilder.Build(
             _diagnosticsService,
             _runtimeProbeSnapshotFactory?.Invoke(),
@@ -61,8 +68,29 @@ public sealed class ProjectDefaultRuntimeDebugPanelReportSource
         var serviceReport = RuntimeDebugServiceSectionBuilder.Build(_serviceRegistry, capturedAt);
         var sections = diagnosticsReport.Sections
             .Concat(serviceReport.Sections)
+            .Append(ProjectDefaultRuntimeDebugSectionBuilder.Build(projectDefaultSnapshot, projectDefaultHealth))
             .ToArray();
 
         return new RuntimeDebugPanelReport(capturedAt, sections, "gf-debug.project-default");
+    }
+
+    private static HealthCheckResult MissingProjectDefaultHealth()
+    {
+        return new HealthCheckResult(
+            ProjectDefaultRuntimeDiagnosticsReporter.StableReporterId,
+            ProjectDefaultRuntimeDiagnosticsReporter.StableSystemId,
+            HealthStatus.Unknown,
+            "Project Default GF-LOG reporter is not registered.",
+            diagnostics: null);
+    }
+
+    /// <summary>
+    /// Captures the Project Default plain-value projection on demand.
+    /// Calling this method does not advance procedures, sample input, or traverse the scene tree.
+    /// </summary>
+    public ProjectDefaultRuntimeHealthSnapshot CaptureProjectDefaultSnapshot(
+        DateTimeOffset? capturedAtUtc = null)
+    {
+        return ProjectDefaultRuntimeDiagnosticsCapture.Capture(_serviceRegistry, capturedAtUtc);
     }
 }

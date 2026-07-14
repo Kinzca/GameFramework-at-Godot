@@ -10,21 +10,20 @@ internal static class EndToEndRuntimeChainSmokeTests
     {
         var root = TestRepository.FindRepositoryRoot();
         var projectText = File.ReadAllText(Path.Combine(root, "project.godot"));
-        var bootSceneText = File.ReadAllText(Path.Combine(root, "scenes", "default", "BootScene.tscn"));
+        var bootstrapSceneText = File.ReadAllText(Path.Combine(root, "scenes", "core", "CoreBootstrap.tscn"));
         var autoloads = ParseAutoloads(projectText);
 
         TestAssert.True(autoloads.TryGetValue("GameFrameworkRoot", out var rootAutoload), "GameFrameworkRoot Autoload should exist.");
         TestAssert.Equal("*res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs", rootAutoload);
         TestAssert.Equal(1, autoloads.Keys.Count(name => name == "GameFrameworkRoot"));
-        TestAssert.True(projectText.Contains("run/main_scene=\"res://scenes/default/BootScene.tscn\"", StringComparison.Ordinal), "BootScene resource path should remain the Godot main scene entry.");
-        TestAssert.True(!projectText.Contains("run/main_scene=\"uid://da05b3krf7emn\"", StringComparison.Ordinal), "Default runtime chain should not depend on the old unresolved BootScene UID entry.");
-        TestAssert.True(bootSceneText.Contains("[node name=\"BootScene\" type=\"Node\"", StringComparison.Ordinal), "BootScene should remain a minimal runtime scene root.");
-        TestAssert.True(!bootSceneText.Contains("GameFrameworkRoot", StringComparison.Ordinal), "BootScene must not instance a second framework root.");
+        TestAssert.True(projectText.Contains("run/main_scene=\"res://scenes/core/CoreBootstrap.tscn\"", StringComparison.Ordinal), "CoreBootstrap should remain the stable main scene entry.");
+        TestAssert.True(bootstrapSceneText.Contains("[node name=\"CoreBootstrap\" type=\"Node\"", StringComparison.Ordinal), "CoreBootstrap should remain a minimal runtime scene root.");
+        TestAssert.True(!bootstrapSceneText.Contains("GameFrameworkRoot", StringComparison.Ordinal), "CoreBootstrap must not instance a second framework root.");
 
         var rootSource = RuntimeCoreSource("GameFrameworkRoot.cs");
         TestAssert.True(rootSource.Contains("public override void _Ready()", StringComparison.Ordinal), "GameFrameworkRoot should own the Godot _Ready entry.");
         TestAssert.True(rootSource.Contains("CreateStartupExtensions()", StringComparison.Ordinal), "GameFrameworkRoot should use the startup extension hook.");
-        TestAssert.True(rootSource.Contains("FrameworkStartupExtensionDiscovery.Discover()", StringComparison.Ordinal), "Project Default startup should be discovered through Core extension discovery.");
+        TestAssert.True(rootSource.Contains("FrameworkStartupExtensionDiscovery.Discover(type =>", StringComparison.Ordinal), "Project Default startup should be discovered through pre-construction Core extension discovery.");
     }
 
     public static void ProjectDefaultStartupAttachesAndCoreOnlyBootRemainsValid()
@@ -356,13 +355,25 @@ internal static class EndToEndRuntimeChainSmokeTests
         }
 
         IEnumerable<IFrameworkStartupExtension> extensions = includeProjectDefault
-            ? [new DefaultFlowStartupExtension()]
+            ? [new DefaultFlowStartupExtension(
+                loadingUiObservability: null,
+                loadingVisibilityDelay: null,
+                runtimeComposition: ProjectDefaultCompositionTestFactory.Create(uiAdapter))]
             : Array.Empty<IFrameworkStartupExtension>();
         var runtime = new FrameworkRootRuntime(
             context,
             startupExtensions: extensions,
             configService: CreateGeneratedConfigService(),
-            resourceLoadAdapter: resourceAdapter);
+            resourceService: new ResourceService(
+                includeProjectDefault
+                    ? ProjectDefaultRuntimeCatalog.CreateResourceCatalog()
+                    : ResourceCatalog.CreateDefault(),
+                resourceAdapter),
+            resourceLoadAdapter: resourceAdapter,
+            sceneKeyResolver: new SceneKeyResolver(
+                includeProjectDefault
+                    ? ProjectDefaultRuntimeCatalog.CreateSceneCatalog()
+                    : SceneCatalog.CreateDefault()));
 
         runtime.BootAsync().GetAwaiter().GetResult();
         return new RuntimeHarness(runtime, resourceAdapter, sceneAdapter, uiHost, uiAdapter);

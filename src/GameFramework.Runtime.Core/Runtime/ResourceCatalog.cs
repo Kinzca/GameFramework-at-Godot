@@ -45,27 +45,12 @@ public sealed class ResourceCatalog
         return ResourceCatalogValidation.ValidateDefinitions(definitions, options);
     }
 
-    /// <summary>Creates the framework's built-in baseline resource catalog.</summary>
+    /// <summary>
+    /// Creates the Core-only resource catalog. Ready-to-use sample resources are supplied by Project Default.
+    /// </summary>
     public static ResourceCatalog CreateDefault()
     {
-        return new ResourceCatalog(
-        [
-            ResourceCatalogEntry.Scene(
-                "scene.default.loading",
-                "res://scenes/default/Loading.tscn",
-                diagnosticName: "default-loading",
-                displayName: "Default Loading"),
-            ResourceCatalogEntry.Scene(
-                "scene.default.main_menu",
-                "res://scenes/default/MainMenu.tscn",
-                diagnosticName: "default-main-menu",
-                displayName: "Default Main Menu"),
-            ResourceCatalogEntry.Ui(
-                "ui.default.loading",
-                "res://scenes/default/Loading.tscn",
-                diagnosticName: "default-loading-ui",
-                displayName: "Default Loading UI")
-        ]);
+        return new ResourceCatalog([]);
     }
 
     /// <summary>Attempts to get a catalog entry by stable resource key.</summary>

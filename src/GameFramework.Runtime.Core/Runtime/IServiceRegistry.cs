@@ -19,6 +19,21 @@ public interface IServiceRegistry
     /// <summary>Validates and initializes registered services in deterministic dependency order.</summary>
     Task InitializeAsync(IFrameworkContext context, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Initializes the Required Core dependency closure while leaving uninitialized adapter slots open for extension composition.
+    /// Call <see cref="InitializeRemainingAsync"/> after extensions finish registering their services.
+    /// </summary>
+    Task InitializeRequiredCoreAsync(IFrameworkContext context, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Seals service registration and initializes all services left registered after extension composition.
+    /// Call <see cref="InitializeRequiredCoreAsync"/> first.
+    /// </summary>
+    Task InitializeRemainingAsync(
+        IFrameworkContext context,
+        bool continueOnNonRequiredFailure = false,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Shuts down services that reached Ready in reverse initialization order.</summary>
     Task ShutdownAsync(IFrameworkDiagnostics diagnostics, CancellationToken cancellationToken = default);
 

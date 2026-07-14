@@ -35,6 +35,26 @@ public sealed class EmptyServiceRegistry : IServiceRegistry
     }
 
     /// <inheritdoc />
+    public Task InitializeRequiredCoreAsync(IFrameworkContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task InitializeRemainingAsync(
+        IFrameworkContext context,
+        bool continueOnNonRequiredFailure = false,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        cancellationToken.ThrowIfCancellationRequested();
+        _ = continueOnNonRequiredFailure;
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
     public Task ShutdownAsync(IFrameworkDiagnostics diagnostics, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(diagnostics);

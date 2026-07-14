@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using GameFrameworkManager.Core.Models;
 
@@ -15,6 +17,10 @@ public sealed class BuildPreflightService
     private const string CheckPackages = "gf.build.preflight.packages";
     private const string CheckPlatformSdk = "gf.build.preflight.platform_sdk";
     private const string CheckReleaseDiagnostics = "gf.build.preflight.release_diagnostics";
+    private const string ApprovedMcpRuntimeReleaseGatePath = "res://addons/game_framework/runtime/mcp_runtime_release_gate.gd";
+    private const string ApprovedMcpRuntimeReleaseGateContract = "gf.mcp.release-gate.v1";
+    private const string ApprovedMcpRuntimeReleaseGateSha256 = "8d7ee0bae8c3aeac475ed9673bfa2c786a3d1a5d88189a9909af9c7d47ddcead";
+    private const string McpRuntimeExportExcludeFilter = "addons/godot_mcp/**";
     private const string NoActionRequired = "No action required.";
 
     private static readonly IReadOnlyList<string> RequiredBuildInfoFields =
@@ -96,7 +102,7 @@ public sealed class BuildPreflightService
             ValidateGeneratedConfig(repositoryRoot, options),
             ValidateSelectedPackages(repositoryRoot, profile, options),
             ValidatePlatformSdkAdrGate(profile, options),
-            ValidateReleaseDiagnostics(profile, options)
+            ValidateReleaseDiagnostics(repositoryRoot, profile, options)
         };
 
         return BuildPreflightReport.FromChecks(checks);
@@ -780,7 +786,10 @@ public sealed class BuildPreflightService
             issues);
     }
 
-    private BuildPreflightCheckResult ValidateReleaseDiagnostics(BuildProfile profile, BuildPreflightOptions options)
+    private BuildPreflightCheckResult ValidateReleaseDiagnostics(
+        string repositoryRoot,
+        BuildProfile profile,
+        BuildPreflightOptions options)
     {
         var issues = new List<BuildPreflightIssue>();
         var isRelease = profile.BuildMode.Equals("release", StringComparison.OrdinalIgnoreCase);
@@ -798,6 +807,39 @@ public sealed class BuildPreflightService
                 "gf.build.preflight.release_remote_debugger_enabled",
                 "Release build mode cannot expose remote debugger channels.",
                 "Disable remote debugger channels before release export."));
+        }
+
+        if (isRelease && !ReleaseExportPresetExcludesMcpRuntime(repositoryRoot, profile.TargetPlatform))
+        {
+            issues.Add(ReleasePolicyIssue(
+                "gf.build.preflight.release_mcp_export_filter_missing",
+                "The selected platform has no fail-closed Release export preset for the local MCP runtime bridge.",
+                $"Add a {profile.TargetPlatform} Release preset that excludes {McpRuntimeExportExcludeFilter}."));
+        }
+
+        if (isRelease &&
+            TryReadAutoloadPath(ReadProjectSettings(repositoryRoot), "MCPRuntime", out var mcpRuntimePath))
+        {
+            if (!string.Equals(mcpRuntimePath, ApprovedMcpRuntimeReleaseGatePath, StringComparison.Ordinal))
+            {
+                issues.Add(Issue(
+                    CheckReleaseDiagnostics,
+                    "gf.build.preflight.release_remote_debugger_enabled",
+                    BuildPreflightIssueSeverity.Blocking,
+                    "Release project settings expose MCPRuntime through a non-approved remote debugger entry.",
+                    "Route MCPRuntime through the approved release gate before release export.",
+                    new Dictionary<string, string>(StringComparer.Ordinal)
+                    {
+                        ["policy"] = "release_diagnostics",
+                        ["autoload_name"] = "MCPRuntime",
+                        ["expected_path"] = ApprovedMcpRuntimeReleaseGatePath,
+                        ["actual_path"] = Sanitize(mcpRuntimePath)
+                    }));
+            }
+            else
+            {
+                ValidateApprovedMcpRuntimeGate(repositoryRoot, issues);
+            }
         }
 
         if (isRelease && options.ReleaseVerboseDiagnosticsEnabled)
@@ -855,10 +897,208 @@ public sealed class BuildPreflightService
             });
     }
 
+    private static void ValidateApprovedMcpRuntimeGate(
+        string repositoryRoot,
+        ICollection<BuildPreflightIssue> issues)
+    {
+        var gatePath = Path.Combine(
+            repositoryRoot,
+            ApprovedMcpRuntimeReleaseGatePath["res://".Length..].Replace('/', Path.DirectorySeparatorChar));
+        if (!File.Exists(gatePath))
+        {
+            issues.Add(ReleasePolicyIssue(
+                "gf.build.preflight.release_mcp_gate_missing",
+                "The approved MCP runtime Release gate file is missing.",
+                "Restore the tracked Release gate before export."));
+            return;
+        }
+
+        var source = File.ReadAllText(gatePath).Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        if (!HasApprovedMcpRuntimeGateContract(source))
+        {
+            issues.Add(ReleasePolicyIssue(
+                "gf.build.preflight.release_mcp_gate_invalid",
+                "The MCP runtime Release gate does not match the approved fail-closed contract.",
+                "Restore or review the tracked Release gate before export."));
+        }
+
+    }
+
+    private static bool HasApprovedMcpRuntimeGateContract(string source)
+    {
+        var sourceHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source))).ToLowerInvariant();
+        if (!string.Equals(sourceHash, ApprovedMcpRuntimeReleaseGateSha256, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var readyIndex = source.IndexOf("func _ready()", StringComparison.Ordinal);
+        if (readyIndex < 0)
+        {
+            return false;
+        }
+
+        var releaseCheckIndex = source.IndexOf("if not OS.is_debug_build()", readyIndex, StringComparison.Ordinal);
+        var vendorLoadIndex = source.IndexOf("load(MCP_RUNTIME_SCRIPT_PATH)", readyIndex, StringComparison.Ordinal);
+        return source.Contains(ApprovedMcpRuntimeReleaseGateContract, StringComparison.Ordinal) &&
+               source.Contains("func _enter_tree()", StringComparison.Ordinal) &&
+               source.Contains("process_mode = Node.PROCESS_MODE_DISABLED", StringComparison.Ordinal) &&
+               source.Contains("set_process(false)", StringComparison.Ordinal) &&
+               readyIndex >= 0 && releaseCheckIndex > readyIndex && vendorLoadIndex > releaseCheckIndex &&
+               !source.Contains("preload(MCP_RUNTIME_SCRIPT_PATH)", StringComparison.Ordinal) &&
+               !source.Contains("func _process(", StringComparison.Ordinal) &&
+               !source.Contains("func _physics_process(", StringComparison.Ordinal) &&
+               !source.Contains("WebSocketPeer", StringComparison.Ordinal) &&
+               !source.Contains("connect_to_url", StringComparison.Ordinal);
+    }
+
+    private static bool ReleaseExportPresetExcludesMcpRuntime(
+        string repositoryRoot,
+        string targetPlatform)
+    {
+        var path = Path.Combine(repositoryRoot, "export_presets.cfg");
+        if (!File.Exists(path))
+        {
+            return false;
+        }
+
+        var releasePresets = ParseExportPresetPolicySections(path)
+            .Where(section =>
+                section.Name.Contains("Release", StringComparison.OrdinalIgnoreCase) &&
+                PlatformMatches(section.Platform, targetPlatform))
+            .ToArray();
+        return releasePresets.Length == 1 &&
+               releasePresets[0].ExcludeFilterCount == 1 &&
+               HasExactExportFilter(releasePresets[0].ExcludeFilter, McpRuntimeExportExcludeFilter);
+    }
+
+    private static bool HasExactExportFilter(string filters, string expectedFilter)
+    {
+        return filters
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Contains(expectedFilter, StringComparer.Ordinal);
+    }
+
+    private static IReadOnlyList<ExportPresetPolicySection> ParseExportPresetPolicySections(string path)
+    {
+        var sections = new List<ExportPresetPolicySection>();
+        ExportPresetPolicySection? current = null;
+        foreach (var rawLine in File.ReadAllLines(path))
+        {
+            var line = rawLine.Trim();
+            if (line.StartsWith("[", StringComparison.Ordinal) && line.EndsWith("]", StringComparison.Ordinal))
+            {
+                current = line.StartsWith("[preset.", StringComparison.Ordinal) &&
+                          !line.EndsWith(".options]", StringComparison.Ordinal)
+                    ? new ExportPresetPolicySection()
+                    : null;
+                if (current is not null)
+                {
+                    sections.Add(current);
+                }
+
+                continue;
+            }
+
+            if (current is null || !TryReadPresetAssignment(line, out var key, out var value))
+            {
+                continue;
+            }
+
+            switch (key)
+            {
+                case "name":
+                    current.Name = value;
+                    break;
+                case "platform":
+                    current.Platform = value;
+                    break;
+                case "exclude_filter":
+                    current.ExcludeFilter = value;
+                    current.ExcludeFilterCount++;
+                    break;
+            }
+        }
+
+        return sections;
+    }
+
+    private static bool TryReadPresetAssignment(string line, out string key, out string value)
+    {
+        key = string.Empty;
+        value = string.Empty;
+        var separator = line.IndexOf('=', StringComparison.Ordinal);
+        if (separator <= 0)
+        {
+            return false;
+        }
+
+        key = line[..separator].Trim();
+        value = line[(separator + 1)..].Trim().Trim('"');
+        return true;
+    }
+
+    private static bool PlatformMatches(string presetPlatform, string targetPlatform)
+    {
+        var expected = targetPlatform.Trim().ToLowerInvariant() switch
+        {
+            "windows" => "Windows Desktop",
+            "macos" => "macOS",
+            "ios" => "iOS",
+            "android" => "Android",
+            "linux" => "Linux",
+            _ => targetPlatform.Trim()
+        };
+        return string.Equals(presetPlatform, expected, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private sealed class ExportPresetPolicySection
+    {
+        public string Name { get; set; } = string.Empty;
+
+        public string Platform { get; set; } = string.Empty;
+
+        public string ExcludeFilter { get; set; } = string.Empty;
+
+        public int ExcludeFilterCount { get; set; }
+    }
+
     private static string ReadProjectSettings(string repositoryRoot)
     {
         var projectPath = Path.Combine(repositoryRoot, "project.godot");
         return File.Exists(projectPath) ? File.ReadAllText(projectPath) : string.Empty;
+    }
+
+    private static bool TryReadAutoloadPath(string projectSettings, string autoloadName, out string path)
+    {
+        path = string.Empty;
+        var inAutoloadSection = false;
+        foreach (var rawLine in projectSettings.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n'))
+        {
+            var line = rawLine.Trim();
+            if (line.StartsWith("[", StringComparison.Ordinal) && line.EndsWith("]", StringComparison.Ordinal))
+            {
+                inAutoloadSection = line.Equals("[autoload]", StringComparison.OrdinalIgnoreCase);
+                continue;
+            }
+
+            if (!inAutoloadSection || line.Length == 0 || line.StartsWith(";", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var separator = line.IndexOf('=', StringComparison.Ordinal);
+            if (separator <= 0 || !line[..separator].Trim().Equals(autoloadName, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var value = line[(separator + 1)..].Trim().Trim('"');
+            path = value.StartsWith('*') ? value[1..] : value;
+            return !string.IsNullOrWhiteSpace(path);
+        }
+
+        return false;
     }
 
     private static void ScanUnsafeJsonValues(

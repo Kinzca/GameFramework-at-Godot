@@ -8,6 +8,8 @@
       <Compile Remove="src/GameFrameworkManager.Cli/**/*.cs" />
       <Compile Remove="src/GameFrameworkManager.Core/**/*.cs" />
       <Compile Remove="tests/**/*.cs" />
+      <Compile Include="tests/integration/godot/ProjectDefaultRuntimeClosureProbeBridge.cs"
+               Condition="'$(GF_ENABLE_PD_CLOSURE_PROBE)' == 'true' And '$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'" />
       <EmbeddedResource Remove="addons/game_framework/fairygui/source/**" />
     </ItemGroup>
   </Target>

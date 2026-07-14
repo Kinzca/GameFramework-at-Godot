@@ -17,7 +17,7 @@ internal static class ResourceSceneIntegrationTests
 
     public static void DefaultSceneKeysAreResourceCatalogSceneEntries()
     {
-        var catalog = ResourceCatalog.CreateDefault();
+        var catalog = ProjectDefaultRuntimeCatalog.CreateResourceCatalog();
         var loading = catalog.Resolve("scene.default.loading");
         var mainMenu = catalog.Resolve("scene.default.main_menu");
 
@@ -166,7 +166,9 @@ internal static class ResourceSceneIntegrationTests
 
     private static bool IsProcedureFacingProjectDefaultSource(string path)
     {
-        return !Path.GetFileName(path).Equals("GodotLoadingUiControlHost.cs", StringComparison.Ordinal);
+        var fileName = Path.GetFileName(path);
+        return !fileName.Equals("GodotLoadingUiControlHost.cs", StringComparison.Ordinal) &&
+               !fileName.Equals("ProjectDefaultRuntimeCatalog.cs", StringComparison.Ordinal);
     }
 
     public static void SceneResourcePublicPayloadsRemainPlainAndEvidenceIsHonest()
@@ -212,7 +214,7 @@ internal static class ResourceSceneIntegrationTests
         ISceneTransitionAdapter transitionAdapter,
         out DiagnosticsService diagnostics)
     {
-        var resourceService = new ResourceService(ResourceCatalog.CreateDefault(), resourceAdapter);
+        var resourceService = new ResourceService(ProjectDefaultRuntimeCatalog.CreateResourceCatalog(), resourceAdapter);
         return CreateInitializedSceneService(resourceService, transitionAdapter, out diagnostics);
     }
 

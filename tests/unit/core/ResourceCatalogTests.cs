@@ -73,7 +73,7 @@ internal static class ResourceCatalogTests
 
     public static void DefaultResourceCatalogResolvesSceneKeysWithoutDeferredSystems()
     {
-        var catalog = ResourceCatalog.CreateDefault();
+        var catalog = GameFrameworkAtGodot.ProjectDefault.ProjectDefaultRuntimeCatalog.CreateResourceCatalog();
 
         TestAssert.Equal(3, catalog.Entries.Count);
         var loading = catalog.Entries.Single(entry => entry.ResourceKey == "scene.default.loading");

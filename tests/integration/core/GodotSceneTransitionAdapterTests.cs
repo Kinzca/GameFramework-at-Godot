@@ -249,7 +249,7 @@ internal static class GodotSceneTransitionAdapterTests
         out DiagnosticsService diagnostics)
     {
         diagnostics = new DiagnosticsService();
-        var resolver = new SceneKeyResolver(SceneCatalog.CreateDefault());
+        var resolver = new SceneKeyResolver(ProjectDefaultRuntimeCatalog.CreateSceneCatalog());
         var sceneService = new SceneService(resolver, adapter);
         var registry = new ServiceRegistry();
 

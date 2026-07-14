@@ -21,12 +21,13 @@ func _run_probe() -> void:
 			scene_path = ""
 			if current_scene != null:
 				scene_path = str(current_scene.scene_file_path)
-			if snapshot.find("current_procedure_id=default.enter_main") >= 0 and scene_path == "res://scenes/default/MainMenu.tscn":
+			if _is_expected_headless_degraded_path(snapshot, scene_path):
 				break
 
 		print("GF_PROBE:snapshot=" + snapshot)
 		print("GF_PROBE:current_scene_path=" + scene_path)
-		if snapshot.find("current_procedure_id=default.enter_main") >= 0 and scene_path == "res://scenes/default/MainMenu.tscn":
+		if _is_expected_headless_degraded_path(snapshot, scene_path):
+			print("GF_PROBE:verdict=HEADLESS_COMPOSITION_DEGRADED_WITHOUT_FALLBACK")
 			quit(0)
 			return
 
@@ -35,3 +36,11 @@ func _run_probe() -> void:
 
 	print("GF_PROBE:snapshot=MISSING")
 	quit(3)
+
+func _is_expected_headless_degraded_path(snapshot: String, scene_path: String) -> bool:
+	return snapshot.find("boot_state=Booted") >= 0 \
+		and snapshot.find("current_procedure_id=framework.idle") >= 0 \
+		and snapshot.find("project_default_procedure_count=0") >= 0 \
+		and snapshot.find("gf.project_default.composition.default_flow_not_ready") >= 0 \
+		and snapshot.find("gf.ui.adapter.unavailable") < 0 \
+		and scene_path.is_empty()

@@ -19,6 +19,13 @@
     <Compile Include="../integration/core/RuntimeDebugProductionObservabilityTests.cs" Link="Integration/Core/RuntimeDebugProductionObservabilityTests.cs" />
     <Compile Include="../integration/core/GameFrameworkRootServiceRegistryTests.cs" Link="Integration/Core/GameFrameworkRootServiceRegistryTests.cs" />
     <Compile Include="../integration/core/GameFrameworkRootBootTests.cs" Link="Integration/Core/GameFrameworkRootBootTests.cs" />
+    <Compile Include="../integration/core/ProjectDefaultRuntimeCompositionTests.cs" Link="Integration/Core/ProjectDefaultRuntimeCompositionTests.cs" />
+    <Compile Include="../integration/core/ProjectDefaultStartupChainWiringTests.cs" Link="Integration/Core/ProjectDefaultStartupChainWiringTests.cs" />
+    <Compile Include="../integration/core/ProjectDefaultPersistenceLocalizationTests.cs" Link="Integration/Core/ProjectDefaultPersistenceLocalizationTests.cs" />
+    <Compile Include="../integration/core/ProjectDefaultUiAudioInputWiringTests.cs" Link="Integration/Core/ProjectDefaultUiAudioInputWiringTests.cs" />
+    <Compile Include="../integration/core/ProjectDefaultRemovalDiagnosticsTests.cs" Link="Integration/Core/ProjectDefaultRemovalDiagnosticsTests.cs" />
+    <Compile Include="../integration/core/ProjectDefaultRuntimeClosureSmokeTests.cs" Link="Integration/Core/ProjectDefaultRuntimeClosureSmokeTests.cs" />
+    <Compile Include="../integration/tools/GodotMcpRuntimeReleaseGateTests.cs" Link="Integration/Tools/GodotMcpRuntimeReleaseGateTests.cs" />
     <Compile Include="../integration/core/CoreEventBusIntegrationTests.cs" Link="Integration/Core/CoreEventBusIntegrationTests.cs" />
     <Compile Include="../integration/core/CoreProcedureStartupIntegrationTests.cs" Link="Integration/Core/CoreProcedureStartupIntegrationTests.cs" />
     <Compile Include="../integration/core/DefaultFlowProcedureGraphTests.cs" Link="Integration/Core/DefaultFlowProcedureGraphTests.cs" />

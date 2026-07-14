@@ -11,12 +11,12 @@ public sealed class FrameworkRootRuntime
     private readonly IDiagnosticsService _diagnosticsService;
     private readonly IFrameworkDiagnostics _diagnosticsCompatibilityFacade;
     private readonly IEventBus _eventBus;
-    private readonly ISceneKeyResolver _sceneKeyResolver;
+    private ISceneKeyResolver _sceneKeyResolver;
     private readonly ISceneService _sceneService;
     private readonly IConfigService _configService;
-    private readonly ISettingsService _settingsService;
-    private readonly ILocalizationService _localizationService;
-    private readonly ISaveService _saveService;
+    private ISettingsService _settingsService;
+    private ILocalizationService _localizationService;
+    private ISaveService _saveService;
     private IEntityRuntimeAdapter _entityRuntimeAdapter;
     private readonly IEntityService _entityService;
     private readonly IActorService _actorService;
@@ -27,6 +27,11 @@ public sealed class FrameworkRootRuntime
     private IUiService _uiService;
     private IAudioService _audioService;
     private IInputService _inputService;
+    private IInputFrameUpdater? _inputFrameUpdater;
+    private bool _inputFrameUpdateExceptionReported;
+    private long _lastInputSnapshotVersion;
+    private Action<InputFrameUpdateResult>? _inputFrameResultObserver;
+    private bool _inputFrameResultObserverExceptionReported;
     private INetworkRequestService _networkRequestService;
     private IDownloadService _downloadService;
     private IRealtimeConnectionService _realtimeConnectionService;
@@ -81,7 +86,8 @@ public sealed class FrameworkRootRuntime
         ICameraService? cameraService = null,
         ITimerService? timerService = null,
         IObjectPoolService? objectPoolService = null,
-        IRuntimeProfilerService? runtimeProfilerService = null)
+        IRuntimeProfilerService? runtimeProfilerService = null,
+        ISceneKeyResolver? sceneKeyResolver = null)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -92,7 +98,7 @@ public sealed class FrameworkRootRuntime
                 context.Diagnostics);
         _diagnosticsCompatibilityFacade = new FrameworkDiagnosticsCompatibilityFacade(_diagnosticsService);
         _eventBus = new EventBus();
-        _sceneKeyResolver = new SceneKeyResolver(SceneCatalog.CreateDefault());
+        _sceneKeyResolver = sceneKeyResolver ?? new SceneKeyResolver(SceneCatalog.CreateDefault());
         _sceneService = new SceneService();
         _configService = configService ?? CreateDefaultConfigService();
         _settingsService = settingsService ?? new SettingsService();
@@ -149,6 +155,7 @@ public sealed class FrameworkRootRuntime
     /// <summary>Configures Godot-facing runtime adapters before Core boot registers services.</summary>
     public void ConfigureRuntimeAdapters(
         IResourceLoadAdapter? resourceLoadAdapter = null,
+        ISceneKeyResolver? sceneKeyResolver = null,
         ISceneTransitionAdapter? sceneTransitionAdapter = null,
         IUiService? uiService = null,
         IResourceService? resourceService = null,
@@ -170,6 +177,11 @@ public sealed class FrameworkRootRuntime
         if (resourceLoadAdapter is not null)
         {
             _resourceLoadAdapter = resourceLoadAdapter;
+        }
+
+        if (sceneKeyResolver is not null)
+        {
+            _sceneKeyResolver = sceneKeyResolver;
         }
 
         if (resourceService is not null)
@@ -233,6 +245,36 @@ public sealed class FrameworkRootRuntime
         }
     }
 
+    /// <summary>
+    /// Configures the Core-owned persistence and localization implementations before boot.
+    /// Project packages may select approved adapters, while the registered contracts remain Core-owned.
+    /// </summary>
+    public void ConfigureRuntimeDataServices(
+        ISettingsService settingsService,
+        ILocalizationService localizationService,
+        ISaveService saveService)
+    {
+        if (BootState != FrameworkBootState.NotBooted)
+        {
+            throw new InvalidOperationException("Runtime data services must be configured before Core boot starts.");
+        }
+
+        _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
+        _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
+        _saveService = saveService ?? throw new ArgumentNullException(nameof(saveService));
+    }
+
+    /// <summary>Configures an optional plain-result observer for the selected input frame updater.</summary>
+    public void ConfigureInputFrameResultObserver(Action<InputFrameUpdateResult> observer)
+    {
+        if (BootState != FrameworkBootState.NotBooted)
+        {
+            throw new InvalidOperationException("The input frame result observer must be configured before Core boot starts.");
+        }
+
+        _inputFrameResultObserver = observer ?? throw new ArgumentNullException(nameof(observer));
+    }
+
     /// <summary>Runs optional startup-extension drivers after Core boot.</summary>
     public async Task RunPostBootRuntimeDriversAsync(CancellationToken cancellationToken = default)
     {
@@ -277,6 +319,70 @@ public sealed class FrameworkRootRuntime
         _runtimeProfilerService.RecordFrame(delta);
         await _timerService.TickAsync(FrameworkClock.RealtimeUnscaled, delta, cancellationToken).ConfigureAwait(false);
         await _timerService.TickAsync(FrameworkClock.GameplayScaled, delta, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Updates the cached input snapshot once for an engine process frame.</summary>
+    public InputFrameUpdateResult? UpdateInputFrame(long frameId)
+    {
+        if (BootState != FrameworkBootState.Booted || _inputFrameUpdater is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var result = _inputFrameUpdater.UpdateFrame(frameId);
+            _lastInputSnapshotVersion = result.SnapshotVersion;
+            _inputFrameUpdateExceptionReported = false;
+            ObserveInputFrameResult(result);
+            return result;
+        }
+        catch (Exception exception)
+        {
+            if (!_inputFrameUpdateExceptionReported)
+            {
+                _diagnosticsCompatibilityFacade.Warn(
+                    "gf.input.frame.update_exception",
+                    "The optional input frame updater threw " + exception.GetType().Name +
+                    "; Core remains Booted and the previous input snapshot is preserved.");
+                _inputFrameUpdateExceptionReported = true;
+            }
+
+            var rejected = InputFrameUpdateResult.Rejected(
+                frameId,
+                _lastInputSnapshotVersion,
+                "gf.input.frame.update_exception",
+                "Input frame update failed and preserved the previous snapshot.");
+            ObserveInputFrameResult(rejected);
+            return rejected;
+        }
+    }
+
+    private void ObserveInputFrameResult(InputFrameUpdateResult result)
+    {
+        if (_inputFrameResultObserver is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _inputFrameResultObserver(result);
+            _inputFrameResultObserverExceptionReported = false;
+        }
+        catch (Exception exception)
+        {
+            if (_inputFrameResultObserverExceptionReported)
+            {
+                return;
+            }
+
+            _diagnosticsCompatibilityFacade.Warn(
+                "gf.input.frame.result_observer_exception",
+                "The optional input frame result observer threw " + exception.GetType().Name +
+                "; input and Core runtime state remain usable.");
+            _inputFrameResultObserverExceptionReported = true;
+        }
     }
 
     /// <summary>Advances timer clocks driven by Godot physics callbacks.</summary>
@@ -338,14 +444,21 @@ public sealed class FrameworkRootRuntime
         RegisterOptionalCoreAdapterSlot<IAudioService>(_audioService);
         RegisterRequiredCoreService<IProcedureService>(_procedureService);
 
+        await _context.Services.InitializeRequiredCoreAsync(_context, cancellationToken);
+
         foreach (var startupExtension in _startupExtensions)
         {
             RegisterStartupExtensionServices(startupExtension);
         }
 
-        await _context.Services.InitializeAsync(_context, cancellationToken).ConfigureAwait(false);
+        await _context.Services.InitializeRemainingAsync(
+                _context,
+                continueOnNonRequiredFailure: true,
+                cancellationToken);
         _timerService = _context.Services.Get<ITimerService>();
         _objectPoolService = _context.Services.Get<IObjectPoolService>();
+        _inputService = _context.Services.Get<IInputService>();
+        _inputFrameUpdater = _inputService as IInputFrameUpdater;
         var extensionRegistration = _configureStartupProcedures?.Invoke(_procedureService);
         if (extensionRegistration is { Succeeded: false })
         {
@@ -357,7 +470,7 @@ public sealed class FrameworkRootRuntime
             RegisterStartupExtension(startupExtension);
         }
 
-        await _procedureService.StartAsync(cancellationToken).ConfigureAwait(false);
+        await _procedureService.StartAsync(cancellationToken);
         _timerTicksEnabled = true;
     }
 

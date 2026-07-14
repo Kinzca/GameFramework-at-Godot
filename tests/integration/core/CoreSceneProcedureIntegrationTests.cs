@@ -1,5 +1,6 @@
 using System.Reflection;
 using GameFrameworkAtGodot.Core;
+using GameFrameworkAtGodot.ProjectDefault;
 
 internal static class CoreSceneProcedureIntegrationTests
 {
@@ -253,7 +254,7 @@ internal static class CoreSceneProcedureIntegrationTests
     {
         var diagnostics = new DiagnosticsService();
         var eventBus = new EventBus();
-        var resolver = new SceneKeyResolver(SceneCatalog.CreateDefault());
+        var resolver = new SceneKeyResolver(ProjectDefaultRuntimeCatalog.CreateSceneCatalog());
         var sceneService = new SceneService(resolver);
         var procedureService = new ProcedureService(procedureId);
         var procedure = new SceneRequestProcedure(procedureId, sceneKey);

@@ -145,6 +145,34 @@ internal static class FairyGuiUiFormAdapterLifecycleTests
         AssertLifecycle(adapter, FairyGuiUiFormLifecycleState.Disposed);
     }
 
+    public static void AdapterFailedOpenRollbackIgnoresCanceledRequestToken()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var resourceAdapter = new RecordingResourceLoadAdapter(
+            request => ResourceLoadAdapterResult.Loaded(new LoadedFairyGuiPackage(request.ResourceKey)));
+        var host = new RecordingFairyGuiUiFormSurfaceHost
+        {
+            NextOpenResult = FairyGuiUiFormSurfaceResult.MissingComponent("framework_guide_main"),
+            AddSurfaceBeforeFailedOpen = true,
+            BeforeOpenReturn = cancellation.Cancel
+        };
+        var adapter = CreateInitializedAdapter(host, resourceAdapter, out _, out _, out var resourceService);
+
+        var failed = adapter
+            .OpenAsync("ui.fairygui.guide", new UiOpenOptions(UiLayer.Screen), cancellation.Token)
+            .GetAwaiter()
+            .GetResult();
+
+        TestAssert.Equal(UiOpenStatus.Failed, failed.Status);
+        TestAssert.Equal("gf.ui.fairygui.component_missing", failed.ErrorCode);
+        TestAssert.Equal(0, adapter.ActiveHostSurfaceCount);
+        TestAssert.Equal(1, host.CloseRequests.Count);
+        TestAssert.True(
+            host.CloseTokenCanBeCanceled.Single() == false,
+            "Failed-open rollback must use an uncancelable cleanup token.");
+        TestAssert.Equal(ResourceCacheLookupStatus.Released, resourceService.InspectCache("ui.fairygui.guide").Status);
+    }
+
     public static void AdapterReportsActionableFailureBoundaries()
     {
         var unknownHost = new RecordingFairyGuiUiFormSurfaceHost();
@@ -645,9 +673,13 @@ internal static class FairyGuiUiFormAdapterLifecycleTests
 
         public bool AddSurfaceBeforeFailedOpen { get; set; }
 
+        public Action? BeforeOpenReturn { get; set; }
+
         public List<FairyGuiUiFormSurfaceRequest> OpenRequests { get; } = [];
 
         public List<UiHandle> CloseRequests { get; } = [];
+
+        public List<bool> CloseTokenCanBeCanceled { get; } = [];
 
         public int ShutdownCount { get; private set; }
 
@@ -663,6 +695,8 @@ internal static class FairyGuiUiFormAdapterLifecycleTests
                 _openInstanceIds.Add(request.Handle.InstanceId);
             }
 
+            BeforeOpenReturn?.Invoke();
+
             return Task.FromResult(result);
         }
 
@@ -672,6 +706,7 @@ internal static class FairyGuiUiFormAdapterLifecycleTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             CloseRequests.Add(handle);
+            CloseTokenCanBeCanceled.Add(cancellationToken.CanBeCanceled);
             if (!_openInstanceIds.Contains(handle.InstanceId))
             {
                 return Task.FromResult(FairyGuiUiFormSurfaceResult.UnknownInstance());

@@ -5,7 +5,7 @@ internal static class SceneKeyResolverTests
 {
     public static void LocalSceneCatalogEntriesPreserveStableKeyMetadata()
     {
-        var catalog = SceneCatalog.CreateDefault();
+        var catalog = GameFrameworkAtGodot.ProjectDefault.ProjectDefaultRuntimeCatalog.CreateSceneCatalog();
 
         TestAssert.Equal(2, catalog.Entries.Count);
         var loading = catalog.Entries.Single(entry => entry.SceneKey == "scene.default.loading");
@@ -22,7 +22,7 @@ internal static class SceneKeyResolverTests
 
     public static void KnownSceneKeysResolveWithoutLoadingResources()
     {
-        var resolver = new SceneKeyResolver(SceneCatalog.CreateDefault());
+        var resolver = new SceneKeyResolver(GameFrameworkAtGodot.ProjectDefault.ProjectDefaultRuntimeCatalog.CreateSceneCatalog());
 
         var first = resolver.Resolve("scene.default.loading");
         var second = resolver.Resolve("scene.default.loading");
@@ -87,7 +87,7 @@ internal static class SceneKeyResolverTests
 
     public static void StaticLocalCatalogDoesNotRequireDeferredSystems()
     {
-        var resolver = new SceneKeyResolver(SceneCatalog.CreateDefault());
+        var resolver = new SceneKeyResolver(GameFrameworkAtGodot.ProjectDefault.ProjectDefaultRuntimeCatalog.CreateSceneCatalog());
         var resolved = resolver.Resolve("scene.default.main_menu");
 
         TestAssert.True(resolved.Succeeded, "Static scene catalog should resolve without deferred systems.");

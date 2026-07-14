@@ -794,7 +794,8 @@ public static class RuntimeDebugDiagnosticsPanelBuilder
         }
 
         var normalized = value.Trim().ToLowerInvariant();
-        return ContainsSensitiveKeyword(normalized) ||
+        return normalized == "[redacted]" ||
+               ContainsSensitiveKeyword(normalized) ||
                ContainsLocalPath(normalized) ||
                ContainsGeneratedState(normalized) ||
                ContainsRawEndpoint(normalized);

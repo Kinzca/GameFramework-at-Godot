@@ -123,7 +123,9 @@ public sealed record GodotLoadingUiStatusSnapshot
         ArgumentNullException.ThrowIfNull(handle);
         ArgumentNullException.ThrowIfNull(model);
 
-        var progress = ProgressForPhase(model.Phase);
+        var progress = model.ProgressPercent is { } progressPercent
+            ? progressPercent / 100.0
+            : ProgressForPhase(model.Phase);
         var diagnosticText = FormatDiagnosticText(model);
         return new GodotLoadingUiStatusSnapshot(
             handle.UiKey,

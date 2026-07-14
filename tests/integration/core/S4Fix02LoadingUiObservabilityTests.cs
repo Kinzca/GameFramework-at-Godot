@@ -34,9 +34,13 @@ internal static class S4Fix02LoadingUiObservabilityTests
     {
         var delay = new RecordingLoadingVisibilityDelay();
         var host = new RecordingLoadingUiSurfaceHost();
+        var uiService = new GodotLoadingUiAdapter(host, instanceIdFactory: CreateSequentialGuidFactory());
         var runtime = CreateRuntime(
-            new DefaultFlowStartupExtension(new DefaultLoadingUiObservabilityOptions(), delay),
-            new GodotLoadingUiAdapter(host, instanceIdFactory: CreateSequentialGuidFactory()),
+            new DefaultFlowStartupExtension(
+                new DefaultLoadingUiObservabilityOptions(),
+                delay,
+                runtimeComposition: ProjectDefaultCompositionTestFactory.Create(uiService)),
+            uiService,
             out var resourceAdapter,
             out var sceneAdapter);
 
@@ -81,27 +85,29 @@ internal static class S4Fix02LoadingUiObservabilityTests
         var diagnostics = runtime.GetService<IDiagnosticsService>();
         var procedure = runtime.GetService<IProcedureService>();
 
-        TestAssert.Equal(DefaultFlowProcedureIds.EnterMain, procedure.CurrentProcedureId);
+        TestAssert.Equal(FrameworkProcedureIds.Idle, procedure.CurrentProcedureId);
         TestAssert.Equal(0, delay.Requests.Count);
         var sceneKeys = sceneAdapter.Requests.Select(request => request.SceneKey).ToArray();
-        TestAssert.Equal(2, sceneKeys.Length);
-        TestAssert.Equal(DefaultStartupSettingsKeys.DefaultLoadingSceneKey, sceneKeys[0]);
-        TestAssert.Equal(DefaultStartupSettingsKeys.DefaultMainSceneKey, sceneKeys[1]);
+        TestAssert.Equal(0, sceneKeys.Length);
         TestAssert.True(
-            diagnostics.Recent().Any(record => record.Code == DefaultFlowStartupExtension.LoadingUiObservationUnavailableCode),
-            "Missing concrete UI adapter should become a non-Core-blocking observability diagnostic.");
+            diagnostics.Recent().Any(record => record.Code == DefaultFlowStartupExtension.CompositionNotReadyCode),
+            "Missing concrete UI adapter should keep the default path non-Ready without blocking Core boot.");
         TestAssert.True(
-            diagnostics.Recent().Where(record => record.Code == DefaultFlowStartupExtension.LoadingUiObservationUnavailableCode).All(record => !record.BlocksBoot),
-            "Loading UI observability gaps must not block Core boot.");
+            diagnostics.Recent().Where(record => record.Code == DefaultFlowStartupExtension.CompositionNotReadyCode).All(record => !record.BlocksBoot),
+            "Project Default composition gaps must not block Core boot.");
     }
 
     public static void RuntimeDriverClosesLoadingUiWhenLoadingSceneRequestFails()
     {
         var delay = new RecordingLoadingVisibilityDelay();
         var host = new RecordingLoadingUiSurfaceHost();
+        var uiService = new GodotLoadingUiAdapter(host, instanceIdFactory: CreateSequentialGuidFactory());
         var runtime = CreateRuntime(
-            new DefaultFlowStartupExtension(new DefaultLoadingUiObservabilityOptions(), delay),
-            new GodotLoadingUiAdapter(host, instanceIdFactory: CreateSequentialGuidFactory()),
+            new DefaultFlowStartupExtension(
+                new DefaultLoadingUiObservabilityOptions(),
+                delay,
+                runtimeComposition: ProjectDefaultCompositionTestFactory.Create(uiService)),
+            uiService,
             out _,
             out var sceneAdapter,
             failedSceneKey: DefaultStartupSettingsKeys.DefaultLoadingSceneKey);
@@ -165,7 +171,9 @@ internal static class S4Fix02LoadingUiObservabilityTests
             new FrameworkContext(new ServiceRegistry(), new BufferedFrameworkDiagnostics()),
             startupExtensions: [extension],
             configService: new ConfigService(new GeneratedConfigTablesLoader(new ConfigGeneratedTablesLoadOptions(TestRepository.FindRepositoryRoot()))),
+            resourceService: new ResourceService(ProjectDefaultRuntimeCatalog.CreateResourceCatalog(), resourceAdapter),
             resourceLoadAdapter: resourceAdapter,
+            sceneKeyResolver: new SceneKeyResolver(ProjectDefaultRuntimeCatalog.CreateSceneCatalog()),
             sceneTransitionAdapter: sceneAdapter,
             uiService: uiService);
     }

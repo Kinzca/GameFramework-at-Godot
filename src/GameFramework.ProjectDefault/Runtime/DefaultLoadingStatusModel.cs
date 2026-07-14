@@ -19,13 +19,18 @@ public sealed record DefaultLoadingStatusModel
         string? diagnosticCode,
         FrameworkDiagnosticSeverity severity,
         bool blocksStartup,
-        int maxLineLength)
+        int maxLineLength,
+        int? progressPercent = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(titleKey);
         ArgumentException.ThrowIfNullOrWhiteSpace(messageKey);
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxLineLength);
+        if (progressPercent is < 0 or > 100)
+        {
+            throw new ArgumentOutOfRangeException(nameof(progressPercent), "Loading progress must be in the range 0..100.");
+        }
 
         Phase = phase;
         TitleKey = titleKey.Trim();
@@ -38,6 +43,7 @@ public sealed record DefaultLoadingStatusModel
         Severity = severity;
         BlocksStartup = blocksStartup;
         MaxLineLength = maxLineLength;
+        ProgressPercent = progressPercent;
     }
 
     /// <summary>Gets the startup/status phase represented by this model.</summary>
@@ -72,6 +78,11 @@ public sealed record DefaultLoadingStatusModel
 
     /// <summary>Gets the maximum source-verified line length for wrapped text.</summary>
     public int MaxLineLength { get; }
+
+    /// <summary>
+    /// Gets the explicit startup-stage progress percentage, or null when a presentation-only phase mapping should be used.
+    /// </summary>
+    public int? ProgressPercent { get; }
 
     private static IReadOnlyList<string> CopyLines(IReadOnlyList<string>? lines, string argumentName)
     {

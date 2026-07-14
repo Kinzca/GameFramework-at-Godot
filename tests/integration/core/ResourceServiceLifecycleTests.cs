@@ -1,4 +1,5 @@
 using GameFrameworkAtGodot.Core;
+using GameFrameworkAtGodot.ProjectDefault;
 
 internal static class ResourceServiceLifecycleTests
 {
@@ -22,7 +23,10 @@ internal static class ResourceServiceLifecycleTests
         TestAssert.Equal(typeof(LocalResourceLoadAdapter), adapterDescriptor.ImplementationType);
         TestAssert.True(adapterDescriptor.ReplaceableAdapterSlot, "Default resource adapter should be marked as a replaceable Core adapter slot.");
         TestAssert.True(!adapterDescriptor.RequiredForCoreBoot, "The default adapter slot should not become a separate Core boot requirement.");
-        TestAssert.True(loadingResolution.Succeeded, "Default GF-RESOURCE catalog should resolve the loading scene key after Core boot.");
+        TestAssert.Equal(ResourceResolveStatus.UnknownKey, loadingResolution.Status);
+        TestAssert.True(
+            !ResourceCatalog.CreateDefault().Entries.Any(),
+            "Core-only GF-RESOURCE catalog should remain empty until Project Default explicitly supplies its catalog.");
 
         root.ShutdownFrameworkAsync(CancellationToken.None).GetAwaiter().GetResult();
         TestAssert.Equal(ServiceLifecycleState.ShutDown, Descriptor(root, typeof(IResourceService)).State);
@@ -38,7 +42,9 @@ internal static class ResourceServiceLifecycleTests
                 FrameworkPackageCategory.Core,
                 requiredForCoreBoot: false,
                 replaceableAdapterSlot: true));
-        var root = new FrameworkRootRuntime(new FrameworkContext(registry, new BufferedFrameworkDiagnostics()));
+        var root = new FrameworkRootRuntime(
+            new FrameworkContext(registry, new BufferedFrameworkDiagnostics()),
+            resourceService: new ResourceService(ProjectDefaultRuntimeCatalog.CreateResourceCatalog()));
 
         root.BootAsync(CancellationToken.None).GetAwaiter().GetResult();
         var resource = root.GetService<IResourceService>();

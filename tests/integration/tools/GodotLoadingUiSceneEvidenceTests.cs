@@ -1,4 +1,5 @@
 using GameFrameworkAtGodot.Core;
+using GameFrameworkAtGodot.ProjectDefault;
 
 internal static class GodotLoadingUiSceneEvidenceTests
 {
@@ -59,7 +60,7 @@ internal static class GodotLoadingUiSceneEvidenceTests
 
     public static void LoadingUiResourceKeyResolvesThroughCatalogAndLocalFile()
     {
-        var catalog = ResourceCatalog.CreateDefault();
+        var catalog = ProjectDefaultRuntimeCatalog.CreateResourceCatalog();
         var resolved = catalog.Resolve("ui.default.loading");
 
         TestAssert.True(resolved.Succeeded, "UI key should resolve through GF-RESOURCE metadata.");
@@ -133,6 +134,7 @@ internal static class GodotLoadingUiSceneEvidenceTests
         var root = Path.Combine(TestRepository.FindRepositoryRoot(), "src", "GameFramework.ProjectDefault", "Runtime");
         return Directory
             .EnumerateFiles(root, "*.cs", SearchOption.TopDirectoryOnly)
+            .Where(path => !Path.GetFileName(path).Equals("ProjectDefaultRuntimeCatalog.cs", StringComparison.Ordinal))
             .Select(path => Path.GetRelativePath(TestRepository.FindRepositoryRoot(), path).Replace('\\', '/'));
     }
 

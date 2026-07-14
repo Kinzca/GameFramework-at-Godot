@@ -43,7 +43,7 @@ internal static class DefaultFlowEndToEndSmokeTests
         TestAssert.Equal(DefaultStartupSettingsKeys.DefaultLoadingUiKey, startup.LoadingUiKey);
         TestAssert.Equal(DefaultStartupSettingsKeys.DefaultStartupProcedureId, startup.StartupProcedureId);
         TestAssert.True(startup.UseLoadingScene, "Generated startup config should request the Loading phase in the default flow.");
-        TestAssert.True(SceneCatalog.CreateDefault().TryGet(startup.MainSceneKey, out _), "Default startup main scene key should resolve in the local catalog.");
+        TestAssert.True(ProjectDefaultRuntimeCatalog.CreateSceneCatalog().TryGet(startup.MainSceneKey, out _), "Default startup main scene key should resolve in the Project Default catalog.");
         AssertStatusPhase(DefaultLoadingStatusPresenter.PresentProcedure(procedure.CurrentProcedureId), DefaultLoadingStatusPhase.ConfigSettings);
 
         var loadingResult = procedure
@@ -210,7 +210,9 @@ internal static class DefaultFlowEndToEndSmokeTests
                 captureRegistration(result);
                 return result;
             },
-            configService: configService);
+            configService: configService,
+            resourceService: new ResourceService(ProjectDefaultRuntimeCatalog.CreateResourceCatalog()),
+            sceneKeyResolver: new SceneKeyResolver(ProjectDefaultRuntimeCatalog.CreateSceneCatalog()));
     }
 
     private static ConfigService CreateGeneratedConfigService()
