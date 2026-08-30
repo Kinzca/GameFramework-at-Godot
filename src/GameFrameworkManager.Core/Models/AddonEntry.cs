@@ -25,6 +25,9 @@ public sealed class AddonEntry
     [JsonPropertyName("source_url")]
     public string SourceUrl { get; set; } = "";
 
+    [JsonPropertyName("sha256")]
+    public string Sha256 { get; set; } = "";
+
     [JsonPropertyName("documentation_url")]
     public string DocumentationUrl { get; set; } = "";
 
@@ -46,7 +49,17 @@ public sealed class AddonEntry
     [JsonPropertyName("manual_requirements")]
     public List<string> ManualRequirements { get; set; } = [];
 
+    [JsonPropertyName("required_files")]
+    public List<string> RequiredFiles { get; set; } = [];
+
     [JsonIgnore]
-    public bool IsInstallable => SourceKind.Equals("zip", StringComparison.OrdinalIgnoreCase) &&
+    public bool IsInstallable => IsArchiveSource(SourceKind) &&
                                  !string.IsNullOrWhiteSpace(SourceUrl);
+
+    /// <summary>判断清单来源是否可由内置归档安装器处理。</summary>
+    private static bool IsArchiveSource(string sourceKind)
+    {
+        return sourceKind.Equals("zip", StringComparison.OrdinalIgnoreCase) ||
+               sourceKind.Equals("archive", StringComparison.OrdinalIgnoreCase);
+    }
 }

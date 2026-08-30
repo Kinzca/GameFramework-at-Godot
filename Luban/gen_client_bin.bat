@@ -4,7 +4,7 @@ setlocal
 set "SCRIPT_DIR=%~dp0"
 for %%I in ("%SCRIPT_DIR%..") do set "PROJECT_ROOT=%%~fI"
 
-set "LUBAN_DLL=%SCRIPT_DIR%Tools\Luban\Luban.dll"
+set "LUBAN_DLL=%PROJECT_ROOT%\.godot\gfg_tools\luban\Luban.dll"
 set "CONF_ROOT=%SCRIPT_DIR%Config"
 
 set "OUTPUT_CODE_PATH=addons\game_framework\generated\config"

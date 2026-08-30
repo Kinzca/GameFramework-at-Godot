@@ -37,7 +37,7 @@ project/assembly_name="GameFramework-at-Godot"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/game_framework_manager/plugin.cfg", "res://addons/gdUnit4/plugin.cfg", "res://addons/godot_mcp/plugin.cfg", "res://addons/input_helper/plugin.cfg", "res://addons/phantom_camera/plugin.cfg", "res://addons/fairygui/plugin.cfg")
+enabled=PackedStringArray("res://addons/game_framework_manager/plugin.cfg", "res://addons/gdUnit4/plugin.cfg", "res://addons/input_helper/plugin.cfg", "res://addons/phantom_camera/plugin.cfg", "res://addons/fairygui/plugin.cfg")
 
 [game_framework]
 

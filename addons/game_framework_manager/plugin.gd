@@ -56,7 +56,7 @@ const LUBAN_GENERATE_SCRIPT_PATH = "res://Luban/gen_client_bin.sh"
 const LUBAN_GENERATE_SCRIPT_WINDOWS_PATH = "res://Luban/gen_client_bin.bat"
 const LUBAN_CHECK_SCRIPT_PATH = "res://Luban/Config/check.sh"
 const LUBAN_CHECK_SCRIPT_WINDOWS_PATH = "res://Luban/Config/check.bat"
-const LUBAN_DLL_PATH = "res://Luban/Tools/Luban/Luban.dll"
+const LUBAN_DLL_PATH = "res://.godot/gfg_tools/luban/Luban.dll"
 const LUBAN_GENERATED_CODE_PATH = "res://addons/game_framework/generated/config"
 const LUBAN_GENERATED_BIN_PATH = "res://addons/game_framework/generated/config/bin"
 const LUBAN_TABLES_ROOT_PATH = "res://addons/game_framework/generated/config/Tables.cs"
@@ -3266,6 +3266,8 @@ func _run_core_validation():
 	args.append("--")
 	args.append(ProjectSettings.globalize_path("res://"))
 	args.append("core-validate")
+	args.append("--godot-bin")
+	args.append(OS.get_executable_path())
 
 	var exit_code = OS.execute("dotnet", args, output, true)
 	_read_state()
@@ -4650,6 +4652,11 @@ func _globalize_project_path(path):
 
 
 func _state_summary_text():
+	if not ClassDB.class_exists("CSharpScript"):
+		return _ui_text(
+			"Blocked: this project requires Godot 4.7 .NET. The current Standard editor cannot load C# scripts.",
+			"已阻断：本项目需要 Godot 4.7 .NET，当前 Standard 编辑器无法加载 C# 脚本。"
+		)
 	return _ui_text(
 		"%d manifest entries loaded, %d installed in lock file.",
 		"已加载 %d 个 manifest entry，lock file 中有 %d 个 installed entry。"
@@ -4665,7 +4672,8 @@ func _status_badge(addon):
 
 
 func _is_zip(addon):
-	return str(addon.get("source_kind", "")) == "zip"
+	var source_kind = str(addon.get("source_kind", ""))
+	return source_kind == "zip" or source_kind == "archive"
 
 
 func _short_version(addon):

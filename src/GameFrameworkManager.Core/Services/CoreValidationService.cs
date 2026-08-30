@@ -36,7 +36,8 @@ public sealed class CoreValidationService
         string projectRoot,
         AddonManifest manifest,
         LockFile lockFile,
-        AiFrameworkConfig? aiConfig = null)
+        AiFrameworkConfig? aiConfig = null,
+        BuildToolAvailability? godotAvailability = null)
     {
         if (string.IsNullOrWhiteSpace(projectRoot))
         {
@@ -49,7 +50,7 @@ public sealed class CoreValidationService
         var normalizedRoot = Path.GetFullPath(projectRoot);
         var coreInstalled = BuildCoreInstalledState(normalizedRoot);
         var autoloadReadiness = BuildAutoloadReadiness(normalizedRoot);
-        var bootablePreflight = BuildBootablePreflight(normalizedRoot, autoloadReadiness.Findings);
+        var bootablePreflight = BuildBootablePreflight(normalizedRoot, autoloadReadiness.Findings, godotAvailability);
         var diagnosticsSummary = BuildDiagnosticsSummary(autoloadReadiness.Findings, bootablePreflight.Findings);
         var manifestValidation = BuildManifestValidation(manifest);
         var installability = BuildInstallability(manifest);
@@ -186,7 +187,8 @@ public sealed class CoreValidationService
 
     private CoreValidationSectionReport BuildBootablePreflight(
         string projectRoot,
-        IReadOnlyList<CoreValidationFinding> autoloadFindings)
+        IReadOnlyList<CoreValidationFinding> autoloadFindings,
+        BuildToolAvailability? godotAvailability)
     {
         var findings = _autoloadService
             .ValidateAutoloadScript(projectRoot)
@@ -196,6 +198,11 @@ public sealed class CoreValidationService
                 "GF-BOOT",
                 blocksCoreBoot: IsError(message.Severity)))
             .ToList();
+
+        if (godotAvailability is not null)
+        {
+            findings.Add(BuildGodotRuntimeFinding(godotAvailability));
+        }
 
         if (autoloadFindings.Any(finding => finding.BlocksCoreBoot))
         {
@@ -234,6 +241,47 @@ public sealed class CoreValidationService
             CoreValidationSection.BootablePreflight,
             "Core bootability preflight was evaluated.",
             findings);
+    }
+
+    /// <summary>把 Godot 可执行文件探针转换为 Core 启动阻断或可追踪提示。</summary>
+    private static CoreValidationFinding BuildGodotRuntimeFinding(BuildToolAvailability godotAvailability)
+    {
+        return godotAvailability.Status switch
+        {
+            BuildToolAvailabilityStatus.Available => Finding(
+                "gf.boot.godot_dotnet_available",
+                "GF-BOOT",
+                CoreValidationSeverity.Info,
+                CoreValidationSection.BootablePreflight,
+                "Godot 4.7 .NET editor capability was verified.",
+                NoActionRequired,
+                blocksCoreBoot: false,
+                new Dictionary<string, string>
+                {
+                    ["godot_version"] = Plain(godotAvailability.ActualVersion)
+                }),
+            BuildToolAvailabilityStatus.NotRun => Finding(
+                "gf.boot.godot_dotnet_not_probed",
+                "GF-BOOT",
+                CoreValidationSeverity.Warning,
+                CoreValidationSection.BootablePreflight,
+                "Godot .NET editor capability was not probed.",
+                "Run core-validate with --godot-bin pointing to the Godot 4.7 .NET executable.",
+                blocksCoreBoot: false),
+            _ => Finding(
+                "gf.boot.godot_dotnet_required",
+                "GF-BOOT",
+                CoreValidationSeverity.Error,
+                CoreValidationSection.BootablePreflight,
+                "The selected Godot executable cannot load this C# framework.",
+                "Install Godot 4.7 .NET and rerun validation with --godot-bin pointing to that executable.",
+                blocksCoreBoot: true,
+                new Dictionary<string, string>
+                {
+                    ["probe_status"] = godotAvailability.Status.ToString(),
+                    ["godot_version"] = Plain(godotAvailability.ActualVersion)
+                })
+        };
     }
 
     private static CoreValidationSectionReport BuildDiagnosticsSummary(

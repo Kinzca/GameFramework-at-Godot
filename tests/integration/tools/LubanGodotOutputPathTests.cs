@@ -27,8 +27,6 @@ internal static class LubanGodotOutputPathTests
     [
         "/Users/",
         "C:\\",
-        ".godot/gfg_tools",
-        ".godot\\gfg_tools",
         "ccgs-data",
         "ccgs-data\\"
     ];
@@ -57,6 +55,8 @@ internal static class LubanGodotOutputPathTests
         RequireContains(batch, GodotDataPath, "Batch script should declare generated binary data project-relative output path.");
         RequireContains(batch, GodotCodeResPath, "Batch script should document generated C# res:// boundary.");
         RequireContains(batch, GodotDataResPath, "Batch script should document generated binary data res:// boundary.");
+        RequireContains(shell, ".godot/gfg_tools/luban/Luban.dll", "Shell script should use the Manager-owned Luban tool target.");
+        RequireContains(batch, ".godot/gfg_tools/luban/Luban.dll", "Batch script should use the Manager-owned Luban tool target.");
 
         RequireContains(evidence, "Story 002: Godot Output Path Rewrite And Generation Script Boundary", "Evidence should include Story 002 section.");
         RequireContains(evidence, "| Generated C# | `addons/game_framework/generated/config` | `res://addons/game_framework/generated/config/` | PASS |", "Evidence should record C# output path.");
@@ -67,11 +67,15 @@ internal static class LubanGodotOutputPathTests
     {
         var root = TestRepository.FindRepositoryRoot();
 
-        var rootRun = RunBashDryRun(root, "Luban/gen_client_bin.sh");
-        var lubanRun = RunBashDryRun(Path.Combine(root, "Luban"), "gen_client_bin.sh");
+        var rootRun = OperatingSystem.IsWindows()
+            ? RunBatchDryRun(root, "Luban\\gen_client_bin.bat")
+            : RunBashDryRun(root, "Luban/gen_client_bin.sh");
+        var lubanRun = OperatingSystem.IsWindows()
+            ? RunBatchDryRun(Path.Combine(root, "Luban"), "gen_client_bin.bat")
+            : RunBashDryRun(Path.Combine(root, "Luban"), "gen_client_bin.sh");
 
-        AssertDryRunOutput(rootRun.Output, "repository-root dry-run output");
-        AssertDryRunOutput(lubanRun.Output, "Luban-root dry-run output");
+        AssertDryRunOutput(NormalizePathSeparators(rootRun.Output), "repository-root dry-run output");
+        AssertDryRunOutput(NormalizePathSeparators(lubanRun.Output), "Luban-root dry-run output");
     }
 
     public static void GenerationScriptsAvoidMachineLocalAndIgnoredOutputPaths()
@@ -151,6 +155,32 @@ internal static class LubanGodotOutputPathTests
         startInfo.ArgumentList.Add("--dry-run");
 
         using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Failed to start bash dry-run.");
+        var output = process.StandardOutput.ReadToEnd();
+        var error = process.StandardError.ReadToEnd();
+        process.WaitForExit();
+
+        TestAssert.Equal(0, process.ExitCode);
+        TestAssert.True(string.IsNullOrWhiteSpace(error), "Dry-run should not write stderr: " + error);
+        return (process.ExitCode, output);
+    }
+
+    /// <summary>在 Windows 上使用原生批处理验证相同的跨工作目录 dry-run 契约。</summary>
+    private static (int ExitCode, string Output) RunBatchDryRun(string workingDirectory, string scriptPath)
+    {
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = "cmd.exe",
+            WorkingDirectory = workingDirectory,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false
+        };
+        startInfo.ArgumentList.Add("/d");
+        startInfo.ArgumentList.Add("/c");
+        startInfo.ArgumentList.Add(scriptPath);
+        startInfo.ArgumentList.Add("--dry-run");
+
+        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Failed to start batch dry-run.");
         var output = process.StandardOutput.ReadToEnd();
         var error = process.StandardError.ReadToEnd();
         process.WaitForExit();

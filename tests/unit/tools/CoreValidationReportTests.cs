@@ -71,6 +71,38 @@ internal static class CoreValidationReportTests
             "Missing local target should live in LocalFilePresence.");
     }
 
+    /// <summary>验证 Standard 编辑器探针会阻断 C# Core，而 .NET 编辑器保持可启动。</summary>
+    public static void StandardGodotProbeBlocksCSharpCoreBoot()
+    {
+        using var project = CreateProject(includeAutoload: true, includeCoreScript: true, includeReadyAiState: true);
+        var manifest = CreateManifest(CreateInstallableAddon("gf_core", "core", "addons/core"));
+
+        var blocked = new CoreValidationService().ValidateProject(
+            project.Root,
+            manifest,
+            new LockFile(),
+            godotAvailability: BuildToolAvailability.VersionMismatch(
+                "godot",
+                "4.7 .NET",
+                "4.7.stable.official",
+                "Standard build selected."));
+
+        TestAssert.True(!blocked.CoreBootable, "The Standard Godot build cannot load the C# Core Autoload.");
+        AssertHasFinding(blocked, "gf.boot.godot_dotnet_required", CoreValidationSeverity.Error, blocksCoreBoot: true);
+
+        var available = new CoreValidationService().ValidateProject(
+            project.Root,
+            manifest,
+            new LockFile(),
+            godotAvailability: BuildToolAvailability.Available(
+                "godot",
+                "4.7 .NET",
+                "4.7.stable.mono.official"));
+
+        TestAssert.True(available.CoreBootable, "A matching Godot .NET probe should keep Core bootable.");
+        AssertHasFinding(available, "gf.boot.godot_dotnet_available", CoreValidationSeverity.Info, blocksCoreBoot: false);
+    }
+
     public static void MissingLockedToolTargetsDoNotBlockRuntimeCoreBoot()
     {
         using var project = CreateProject(includeAutoload: true, includeCoreScript: true, includeReadyAiState: true);

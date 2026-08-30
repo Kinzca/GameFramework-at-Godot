@@ -42,7 +42,9 @@ coverage/
 /addons/game_framework/generated/resource/stage4-*.json
 
 # Local framework/tool installs and caches
-/tools/
+/tools/*
+!/tools/validate.ps1
+!/tools/validate.sh
 /Luban/Tools/
 /Luban/Output/
 /Luban/Temp/

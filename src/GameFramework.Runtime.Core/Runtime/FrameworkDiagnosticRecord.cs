@@ -225,7 +225,8 @@ public sealed record FrameworkDiagnosticRecord
         if (!string.IsNullOrWhiteSpace(home) &&
             sanitized.StartsWith(home, StringComparison.Ordinal))
         {
-            sanitized = "~" + sanitized[home.Length..];
+            var homeRelative = sanitized[home.Length..].Replace('\\', '/').TrimStart('/');
+            sanitized = "~/" + homeRelative;
         }
 
         if (ContainsMachineLocalAbsolutePath(sanitized))

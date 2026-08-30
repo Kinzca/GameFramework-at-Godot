@@ -47,10 +47,11 @@ public sealed class ManifestService
                 throw new InvalidDataException($"Duplicate addon id '{addon.Id}' in {sourceName}.");
             }
 
-            if (addon.SourceKind.Equals("zip", StringComparison.OrdinalIgnoreCase))
+            if (addon.IsInstallable)
             {
                 Require(addon.SourceUrl, sourceName, $"source_url for {addon.Id}");
                 RejectMovingSource(addon, sourceName);
+                ValidateSha256(addon, sourceName);
             }
 
             if (addon.Kind.Equals("external_tool", StringComparison.OrdinalIgnoreCase))
@@ -79,6 +80,20 @@ public sealed class ManifestService
         if (addon.SourceUrl.Contains("/refs/heads/", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidDataException($"Manifest {sourceName} uses a moving branch URL for {addon.Id}.");
+        }
+    }
+
+    /// <summary>校验可选的归档摘要，避免错误摘要在下载完成后才被发现。</summary>
+    private static void ValidateSha256(AddonEntry addon, string sourceName)
+    {
+        if (string.IsNullOrWhiteSpace(addon.Sha256))
+        {
+            return;
+        }
+
+        if (addon.Sha256.Length != 64 || addon.Sha256.Any(character => !Uri.IsHexDigit(character)))
+        {
+            throw new InvalidDataException($"Manifest {sourceName} uses an invalid sha256 value for {addon.Id}.");
         }
     }
 

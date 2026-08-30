@@ -1,4 +1,5 @@
 using GameFrameworkAtGodot.Core;
+using System.Text.Json;
 
 internal static class VersionMetadataDiagnosticsTests
 {
@@ -96,7 +97,10 @@ internal static class VersionMetadataDiagnosticsTests
         })
         {
             var json = VersionBuildInfoMetadataTests.ValidJson()
-                .Replace("\"build_id\": \"build-20260706-a\"", $"\"build_id\": \"{unsafePath}\"", StringComparison.Ordinal);
+                .Replace(
+                    "\"build_id\": \"build-20260706-a\"",
+                    $"\"build_id\": {JsonSerializer.Serialize(unsafePath)}",
+                    StringComparison.Ordinal);
             var result = new VersionBuildInfoMetadataLoader().LoadJson(json);
 
             AssertFailedDiagnostic(

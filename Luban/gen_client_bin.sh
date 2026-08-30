@@ -4,7 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
 
-LUBAN_DLL="${SCRIPT_DIR}/Tools/Luban/Luban.dll"
+LUBAN_DLL="${PROJECT_ROOT}/.godot/gfg_tools/luban/Luban.dll"
 CONF_ROOT="${SCRIPT_DIR}/Config"
 
 OUTPUT_CODE_PATH="addons/game_framework/generated/config"

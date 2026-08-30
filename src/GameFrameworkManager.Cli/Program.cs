@@ -21,7 +21,7 @@ try
 
     if (command.StartsWith("core-", StringComparison.OrdinalIgnoreCase))
     {
-        return RunCoreCommand(projectRoot, command);
+        return RunCoreCommand(projectRoot, command, args.Skip(2).ToArray());
     }
 
     if (command.StartsWith("gf-build-", StringComparison.OrdinalIgnoreCase))
@@ -152,7 +152,7 @@ static async Task<int> RunAiCommandAsync(string projectRoot, string command, str
     }
 }
 
-static int RunCoreCommand(string projectRoot, string command)
+static int RunCoreCommand(string projectRoot, string command, string[] commandArgs)
 {
     switch (command.ToLowerInvariant())
     {
@@ -175,11 +175,31 @@ static int RunCoreCommand(string projectRoot, string command)
             return PrintCoreAutoloadValidation(new CoreAutoloadService(), projectRoot);
 
         case "core-validate":
-            return PrintCoreValidation(projectRoot);
+            return PrintCoreValidation(projectRoot, ResolveCoreGodotBin(commandArgs));
 
         default:
             throw new InvalidDataException($"Unknown Core command '{command}'.");
     }
+}
+
+/// <summary>解析 Core Validation 的 Godot 路径，并兼容两种常用环境变量名。</summary>
+static string ResolveCoreGodotBin(string[] commandArgs)
+{
+    if (commandArgs.Length == 0)
+    {
+        return Environment.GetEnvironmentVariable("GODOT_BIN") ??
+               Environment.GetEnvironmentVariable("GODOT4") ??
+               string.Empty;
+    }
+
+    if (commandArgs.Length != 2 ||
+        !commandArgs[0].Equals("--godot-bin", StringComparison.OrdinalIgnoreCase) ||
+        string.IsNullOrWhiteSpace(commandArgs[1]))
+    {
+        throw new InvalidDataException("Core Validation accepts only '--godot-bin <executable path>'.");
+    }
+
+    return commandArgs[1];
 }
 
 static int RunBuildCommand(string projectRoot, string command, string[] commandArgs)
@@ -453,13 +473,23 @@ static BuildToolAvailability ProbeGodotAvailability(string executablePath)
                 trimmed);
         }
 
-        return actualVersion.Contains("4.7", StringComparison.Ordinal)
-            ? BuildToolAvailability.Available("godot", "4.7", actualVersion, trimmed)
-            : BuildToolAvailability.VersionMismatch(
+        if (!actualVersion.Contains("4.7", StringComparison.Ordinal))
+        {
+            return BuildToolAvailability.VersionMismatch(
                 "godot",
                 "4.7",
                 actualVersion,
                 "Godot executable version does not match the pinned 4.7 baseline.",
+                trimmed);
+        }
+
+        return actualVersion.Contains(".mono", StringComparison.OrdinalIgnoreCase)
+            ? BuildToolAvailability.Available("godot", "4.7 .NET", actualVersion, trimmed)
+            : BuildToolAvailability.VersionMismatch(
+                "godot",
+                "4.7 .NET",
+                actualVersion,
+                "The selected Godot executable is the Standard build; this C# project requires the .NET build.",
                 trimmed);
     }
     catch (Exception ex) when (ex is not OperationCanceledException)
@@ -501,16 +531,20 @@ static void AddBuildKeyValue(Dictionary<string, string> target, string value, st
     target[value[..separator]] = value[(separator + 1)..];
 }
 
-static int PrintCoreValidation(string projectRoot)
+static int PrintCoreValidation(string projectRoot, string godotBin)
 {
     var manifestService = new ManifestService();
     var lockFileService = new LockFileService();
+    var godotAvailability = string.IsNullOrWhiteSpace(godotBin)
+        ? null
+        : ProbeGodotAvailability(godotBin);
     var report = new CoreValidationService().ValidateProject(
         projectRoot,
         manifestService.LoadCombined(
             Path.Combine(projectRoot, "framework.addons.json"),
             Path.Combine(projectRoot, "platform_sdks.json")),
-        lockFileService.Load(Path.Combine(projectRoot, "framework.addons.lock.json")));
+        lockFileService.Load(Path.Combine(projectRoot, "framework.addons.lock.json")),
+        godotAvailability: godotAvailability);
 
     foreach (var line in CoreValidationCliOutput.Format(report))
     {

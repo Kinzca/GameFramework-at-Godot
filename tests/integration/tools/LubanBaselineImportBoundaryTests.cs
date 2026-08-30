@@ -65,12 +65,18 @@ internal static class LubanBaselineImportBoundaryTests
     public static void GodotRepositoryContainsOnlyWhitelistedLubanBaseline()
     {
         var root = TestRepository.FindRepositoryRoot();
+        var manifest = File.ReadAllText(Path.Combine(root, "framework.addons.json"));
 
         TestAssert.True(Directory.Exists(Path.Combine(root, "Luban", "Config")), "Luban/Config should exist.");
-        TestAssert.True(Directory.Exists(Path.Combine(root, "Luban", "Tools", "Luban")), "Luban/Tools/Luban should exist.");
-        TestAssert.True(File.Exists(Path.Combine(root, "Luban", "Tools", "Luban", "Luban.dll")), "Luban.dll should be copied into the project-owned Luban tool baseline.");
+        TestAssert.True(!Directory.Exists(Path.Combine(root, "Luban", "Tools")), "Machine-local Luban binaries must not be committed under Luban/Tools.");
         TestAssert.True(File.Exists(Path.Combine(root, "Luban", "gen_client_bin.sh")), "Client shell wrapper should exist.");
         TestAssert.True(File.Exists(Path.Combine(root, "Luban", "gen_client_bin.bat")), "Client batch wrapper should exist.");
+        TestAssert.True(
+            manifest.Contains("https://github.com/focus-creative-games/luban/releases/download/v4.7.0/Luban.7z", StringComparison.Ordinal),
+            "Manifest should install the pinned executable Luban release instead of a source archive.");
+        TestAssert.True(
+            manifest.Contains("2a7dceae0f14fe248ef605b7a8cb5e97dc1db60c822683140dc967ebd27ae6de", StringComparison.Ordinal),
+            "Manifest should pin the official Luban release SHA-256.");
 
         foreach (var relativePath in RequiredConfigFiles)
         {
