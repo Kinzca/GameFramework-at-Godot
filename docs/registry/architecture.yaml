@@ -1,5 +1,5 @@
 version: 2
-last_updated: 2026-06-24
+last_updated: 2026-09-02
 
 state_ownership:
   - id: framework_boot_state
@@ -48,8 +48,29 @@ state_ownership:
     owner: GF-INPUT
     adr: ADR-0011
     status: proposed
-    description: GF-INPUT owns merged input profile descriptors built from Core fallback, Project Default profile data, GF-CONFIG profile data, and GF-SETTINGS user overrides.
+    description: GF-INPUT owns merged input profile descriptors built from Core fallback, installed package or game profile data, GF-CONFIG profile data, and GF-SETTINGS user overrides.
     interface: InputProfileDescriptor
+
+  - id: reusable_godot_runtime_adapters
+    owner: GF-RUNTIME-GODOT
+    adr: ADR-0017
+    status: accepted
+    description: GameFramework.Runtime.Godot owns reusable Godot resource, scene, audio, input, camera, and runtime-root integration without ProjectDefault semantics.
+    interface: GameFrameworkAtGodot.Runtime.Godot
+
+  - id: reusable_fairygui_runtime_adapters
+    owner: GF-RUNTIME-FAIRYGUI
+    adr: ADR-0017
+    status: accepted
+    description: GameFramework.Runtime.FairyGui owns reusable FairyGUI service, lifecycle, layer, stack, route, modal, and surface boundaries.
+    interface: GameFrameworkAtGodot.Runtime.FairyGui
+
+  - id: project_default_package_payload
+    owner: GF-PROJECT-DEFAULT
+    adr: ADR-0017
+    status: accepted
+    description: The project_default package exclusively owns DefaultFlow, FrameworkLoading, FrameworkHome, FrameworkGuide, example configuration, localization, and audio assets.
+    interface: packages/project_default/payload
 
 interfaces:
   - id: game_framework_root_boot_async
@@ -136,6 +157,13 @@ interfaces:
     signature: InputDeviceChangedEvent(PreviousDeviceFamily, CurrentDeviceFamily)
     description: Framework event payload for input device-family changes; payload uses framework enums and must not expose Godot InputEvent or plugin types.
 
+  - id: addon_owned_file_lock
+    owner: GF-MANIFEST
+    adr: ADR-0017
+    status: accepted
+    signature: AddonLockEntry(Dependencies, OwnedFiles[RelativePath, Sha256])
+    description: Deterministic ownership boundary used for idempotent installation and non-destructive optional package removal.
+
 api_decisions:
   - id: single_core_autoload_root
     adr: ADR-0001
@@ -194,8 +222,8 @@ api_decisions:
   - id: replaceable_adapter_slots
     adr: ADR-0003
     status: proposed
-    decision: Core may expose explicit replaceable adapter slots for fallback UI, audio, camera, input, or similar contracts, and Project Default may replace them only during the extension registration phase.
-    rationale: Fallback adapters keep Core bootable while still letting Project Default prove the framework is usable out of the box.
+    decision: Core may expose explicit replaceable adapter slots for fallback UI, audio, camera, input, or similar contracts, and reusable runtime or game extensions may replace them only during the extension registration phase.
+    rationale: Fallback adapters keep Core bootable while reusable engine adapters and optional packages provide concrete runtime behavior.
 
   - id: runtime_ready_registry_seal
     adr: ADR-0003
@@ -212,20 +240,38 @@ api_decisions:
   - id: godot_input_api_adapter_boundary
     adr: ADR-0011
     status: proposed
-    decision: Godot Input, InputMap, InputEvent, ProjectSettings input reads, and Input Helper APIs are allowed only inside Project Default or Optional input adapters/tooling, never in Core public contracts.
-    rationale: Keeps Core reusable and bootable without Project Default or concrete input plugins while still allowing Godot-native implementation.
+    decision: Godot Input, InputMap, InputEvent, ProjectSettings input reads, and Input Helper APIs are allowed only inside GameFramework.Runtime.Godot or Optional input tooling, never in Core public contracts.
+    rationale: Keeps Core reusable and bootable without ProjectDefault or concrete input plugins while still allowing a reusable Godot-native implementation.
 
   - id: input_profile_merge_order
     adr: ADR-0011
     status: proposed
-    decision: Runtime input profiles merge Core fallback data, Project Default profile data, GF-CONFIG profile data, and GF-SETTINGS user overrides in that order.
-    rationale: This preserves Core boot diagnostics, default usability, data-driven profiles, and user rebinding persistence without direct module file writes.
+    decision: Runtime input profiles merge Core fallback data, installed package or game profile data, GF-CONFIG profile data, and GF-SETTINGS user overrides in that order.
+    rationale: This preserves Core boot diagnostics, data-driven profiles, and user rebinding persistence without coupling the input contract to ProjectDefault.
 
   - id: default_input_adapter_replaceable_slot
     adr: ADR-0011
     status: proposed
-    decision: Core registers a diagnostic fallback IInputService, and Project Default may replace it with a Godot-native or Input Helper-backed adapter only during Extension Registration before default procedures start.
+    decision: Core registers a diagnostic fallback IInputService, and a reusable Godot runtime or game startup extension may replace it with a Godot-native or Input Helper-backed adapter only during Extension Registration.
     rationale: Matches the ADR-0003 replaceable adapter slot model and keeps Input Helper out of the Core boot path.
+
+  - id: project_default_default_disabled
+    adr: ADR-0017
+    status: accepted
+    decision: Missing game_framework/project_default_enabled settings evaluate to false; installing project_default explicitly enables it and uninstalling explicitly disables it.
+    rationale: A removable example package must never activate merely because a setting is absent.
+
+  - id: package_source_physical_isolation
+    adr: ADR-0017
+    status: accepted
+    decision: Distributable package payloads live under packages, which is excluded from Godot scanning and default MSBuild compilation; export filters provide a second boundary.
+    rationale: Physical absence in consumers is stronger and less error-prone than relying only on release-time resource filtering.
+
+  - id: project_default_owned_uninstall
+    adr: ADR-0017
+    status: accepted
+    decision: ProjectDefault uninstall removes only unchanged Lock-owned files and quarantines modified or user-created target files under .godot/gfg_preserved.
+    rationale: Optional package removal must preserve user work while leaving no example code in active compile or resource-scan paths.
 
 forbidden_patterns:
   - id: free_game_framework_root_at_runtime
@@ -252,11 +298,29 @@ forbidden_patterns:
     pattern: Core runtime code imports Project Default, Optional, Platform SDK, concrete middleware, or sample-content namespaces.
     reason: Core must remain reusable and must not depend outward on removable or platform-specific implementations.
 
+  - id: reusable_adapter_imports_project_default
+    adr: ADR-0017
+    status: accepted
+    pattern: GameFramework.Runtime.Godot or GameFramework.Runtime.FairyGui imports ProjectDefault types, DefaultFlow identifiers, example configuration keys, or FrameworkLoading/Home/Guide resources.
+    reason: Reusable adapters must compile and operate without the optional example package.
+
+  - id: package_source_in_default_compile_or_scan
+    adr: ADR-0017
+    status: accepted
+    pattern: packages/** participates in default Godot resource scanning, the main C# Compile item set, or a formal release export.
+    reason: Package sources are distribution inputs and must not become installed runtime content implicitly.
+
+  - id: uninstall_without_owned_file_hash
+    adr: ADR-0017
+    status: accepted
+    pattern: Removing optional-package target files that have no Lock ownership record or whose content hash differs from the installed hash.
+    reason: Uninstall must not delete user-created or user-modified files.
+
   - id: concrete_plugin_as_core_boot_dependency
     adr: ADR-0002
     status: proposed
     pattern: Treating concrete plugins such as Input Helper or Phantom Camera as RequiredForCoreBoot runtime dependencies.
-    reason: Core owns input/camera contracts, while concrete adapters belong to Project Default or Optional package boundaries unless a future ADR changes that boundary.
+    reason: Core owns input/camera contracts, while reusable Godot implementations belong to GameFramework.Runtime.Godot and concrete middleware integrations remain Optional.
 
   - id: project_default_removal_without_global_settings_validation
     adr: ADR-0002
