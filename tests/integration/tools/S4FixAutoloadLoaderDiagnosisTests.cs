@@ -11,8 +11,8 @@ internal static class S4FixAutoloadLoaderDiagnosisTests
         RequireContains(evidence, "S4-FIX-01 Autoload Loader Diagnosis Evidence", "Evidence should declare the S4-FIX-01 diagnosis scope.");
         RequireContains(evidence, "Current verdict: `DIAGNOSIS COMPLETE / STORY 002 DOTNET RUNNER REPAIR VERIFIED`", "Evidence should state the current diagnosis and repair verdict.");
         RequireContains(evidence, "`~/Downloads/Godot.app/Contents/MacOS/Godot --headless --path . --quit` | FAIL | Process exit code `0`", "Evidence should record that the process can exit 0 while runtime still fails.");
-        RequireContains(evidence, "ERROR: No loader found for resource: res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs (expected type: unknown)", "Evidence should preserve the known loader failure signature.");
-        RequireContains(evidence, "ERROR: Failed to instantiate an autoload, can't load from path: res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs.", "Evidence should preserve the Autoload instantiation failure.");
+        RequireContains(evidence, "ERROR: No loader found for resource: res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs (expected type: unknown)", "Evidence should preserve the known loader failure signature.");
+        RequireContains(evidence, "ERROR: Failed to instantiate an autoload, can't load from path: res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs.", "Evidence should preserve the Autoload instantiation failure.");
         RequireContains(evidence, "| Godot headless runtime start | FAIL |", "Evidence should mark headless runtime start as failed.");
         RequireContains(evidence, "| `GameFrameworkRoot` instantiated in live Godot runtime | FAIL |", "Evidence should mark Autoload instantiation as failed.");
     }
@@ -23,10 +23,10 @@ internal static class S4FixAutoloadLoaderDiagnosisTests
         var project = ReadRepositoryFile("project.godot");
 
         RequireContains(project, "[autoload]", "project.godot should contain an Autoload section.");
-        RequireContains(project, "GameFrameworkRoot=\"*res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs\"", "project.godot should contain the enabled GameFrameworkRoot Autoload script path.");
+        RequireContains(project, "GameFrameworkRoot=\"*res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs\"", "project.godot should contain the enabled GameFrameworkRoot Autoload script path.");
         RequireContains(evidence, "Autoload name | `GameFrameworkRoot`", "Evidence should record the Autoload name.");
         RequireContains(evidence, "Enabled state | `enabled` via `*` prefix", "Evidence should record enabled Autoload state.");
-        RequireContains(evidence, "Script path | `res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs`", "Evidence should record the script path.");
+        RequireContains(evidence, "Script path | `res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs`", "Evidence should record the script path.");
         RequireContains(evidence, "BootScene ownership | Not used for framework root", "Evidence should preserve the ADR-0001 bootstrap boundary.");
     }
 
@@ -34,7 +34,7 @@ internal static class S4FixAutoloadLoaderDiagnosisTests
     {
         var evidence = ReadRepositoryFile(EvidenceRelativePath);
         var csproj = ReadRepositoryFile("GameFramework-at-Godot.csproj");
-        var rootSource = ReadRepositoryFile("src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs");
+        var rootSource = ReadRepositoryFile("src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs");
 
         RequireContains(csproj, "<Project Sdk=\"Godot.NET.Sdk/4.7.0\">", "Root project should use the pinned Godot .NET SDK.");
         RequireContains(csproj, "<TargetFramework>net8.0</TargetFramework>", "Root project should target net8.0.");

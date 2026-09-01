@@ -196,6 +196,13 @@ public partial class GameFrameworkManagerDock : Control
         install.Pressed += () => RequestInstallEntry(addon);
         title.AddChild(install);
 
+        if (installed)
+        {
+            var uninstall = new Button { Text = "Uninstall", Disabled = _isInstalling };
+            uninstall.Pressed += () => UninstallEntry(addon);
+            title.AddChild(uninstall);
+        }
+
         var docs = new Button { Text = "Open Docs", Disabled = string.IsNullOrWhiteSpace(addon.DocumentationUrl) };
         docs.Pressed += () => OS.ShellOpen(addon.DocumentationUrl);
         title.AddChild(docs);
@@ -362,18 +369,56 @@ public partial class GameFrameworkManagerDock : Control
     {
         try
         {
-            SetStatus($"Installing {addon.Name}...");
-            var result = await _installer.InstallAsync(_projectRoot, addon, _lockFile, _lockPath);
-            if (result.Installed && addon.EnablePlugin)
+            foreach (var dependency in AddonDependencyResolver.ResolveInstallOrder(_manifest, [addon]))
             {
-                EnablePlugin(addon);
+                SetStatus($"Installing {dependency.Name}...");
+                var result = await _installer.InstallAsync(_projectRoot, dependency, _lockFile, _lockPath);
+                if (dependency.EnablePlugin)
+                {
+                    EnablePlugin(dependency);
+                }
+                ApplyProjectSettings(dependency.ProjectSettings);
+                SetStatus(result.Message);
             }
-
-            SetStatus(result.Message);
         }
         catch (Exception ex)
         {
             SetStatus($"Install failed for {addon.Name}: {ex.Message}");
+        }
+    }
+
+    private void UninstallEntry(AddonEntry addon)
+    {
+        if (_isInstalling)
+        {
+            return;
+        }
+
+        try
+        {
+            var result = _installer.Uninstall(_projectRoot, addon, _lockFile, _lockPath);
+            ApplyProjectSettings(addon.UninstallProjectSettings);
+            SetStatus(result.Message);
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Uninstall failed for {addon.Name}: {ex.Message}");
+        }
+        finally
+        {
+            RefreshFromPlugin();
+        }
+    }
+
+    private static void ApplyProjectSettings(IReadOnlyDictionary<string, bool> settings)
+    {
+        foreach (var (key, value) in settings)
+        {
+            ProjectSettings.SetSetting(key, value);
+        }
+        if (settings.Count > 0)
+        {
+            ProjectSettings.Save();
         }
     }
 

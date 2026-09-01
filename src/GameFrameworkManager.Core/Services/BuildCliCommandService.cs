@@ -1344,50 +1344,14 @@ public sealed class BuildCliCommandService
         [
             new ResourceManifestCatalogEntryDefinition
             {
-                ResourceKey = "scene.default.loading",
-                LogicalType = "scene",
-                BaselinePath = "res://scenes/default/Loading.tscn",
-                ExpectedType = "PackedScene",
-                LoadMode = "deferred_synchronous",
-                CachePolicy = "scene_transition",
-                Source = "built_in",
-                PackageId = "project_default",
-                RequiredForBoot = true
-            },
-            new ResourceManifestCatalogEntryDefinition
-            {
-                ResourceKey = "scene.default.main_menu",
-                LogicalType = "scene",
-                BaselinePath = "res://scenes/default/MainMenu.tscn",
-                ExpectedType = "PackedScene",
-                LoadMode = "deferred_synchronous",
-                CachePolicy = "scene_transition",
-                Source = "built_in",
-                PackageId = "project_default",
-                Dependencies = ["ui.default.home"],
-                RequiredForBoot = true
-            },
-            new ResourceManifestCatalogEntryDefinition
-            {
-                ResourceKey = "ui.default.home",
-                LogicalType = "ui",
-                BaselinePath = "res://addons/game_framework/fairygui/FrameworkHome/FrameworkHome_fui.bytes",
-                ExpectedType = "Bytes",
-                LoadMode = "deferred_synchronous",
-                CachePolicy = "session",
-                Source = "editor_authored",
-                PackageId = "fairygui_template"
-            },
-            new ResourceManifestCatalogEntryDefinition
-            {
-                ResourceKey = "config.project_default.startup",
+                ResourceKey = "config.core.common",
                 LogicalType = "config",
-                BaselinePath = "res://addons/game_framework/generated/config/bin/projectdefault_startupconfig.bytes",
+                BaselinePath = "res://addons/game_framework/generated/config/bin/common_config.bytes",
                 ExpectedType = "Bytes",
                 LoadMode = "synchronous",
                 CachePolicy = "permanent",
                 Source = "generated_config",
-                PackageId = "project_default",
+                PackageId = "core",
                 RequiredForBoot = true
             }
         ];

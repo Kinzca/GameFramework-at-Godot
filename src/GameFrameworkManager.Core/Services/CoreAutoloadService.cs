@@ -11,7 +11,7 @@ public sealed class CoreAutoloadService
     public const string AutoloadName = "GameFrameworkRoot";
 
     /// <summary>The approved Core script path for the mandatory Autoload.</summary>
-    public const string AutoloadPath = "res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs";
+    public const string AutoloadPath = "res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs";
 
     private const string ProjectSettingsFileName = "project.godot";
     private const string AutoloadSection = "autoload";
@@ -168,7 +168,7 @@ public sealed class CoreAutoloadService
         {
             messages.Add(Error(
                 "gf.boot.autoload_script_missing",
-                $"GF-BOOT: {AutoloadName} script is missing at {AutoloadPath}. Action: restore the Runtime Core script before registering the Autoload."));
+                $"GF-BOOT: {AutoloadName} script is missing at {AutoloadPath}. Action: restore the Godot runtime adapter before registering the Autoload."));
             return;
         }
 
@@ -178,7 +178,7 @@ public sealed class CoreAutoloadService
         {
             messages.Add(Error(
                 "gf.boot.autoload_script_not_node",
-                $"GF-BOOT: {AutoloadName} script does not declare a partial Godot Node class. Action: ensure the Core script inherits Godot.Node."));
+                $"GF-BOOT: {AutoloadName} script does not declare a partial Godot Node class. Action: ensure the Godot runtime script inherits Godot.Node."));
         }
     }
 

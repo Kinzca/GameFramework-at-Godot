@@ -128,7 +128,7 @@ internal static class BuildExportBoundaryTests
 
         SeedBuildInfo(temp.Root, profile);
         SeedResourceManifest(temp.Root);
-        WriteLinuxExportPreset(temp.Root, exportFilter: "scenes", includeFilter: "scenes/default/*");
+        WriteLinuxExportPreset(temp.Root, exportFilter: "scenes", includeFilter: "packages/project_default/payload/scenes/default/*");
 
         var unproven = new BuildExportBoundaryService().Validate(profile, PassingOptions(temp.Root));
         TestAssert.Equal(BuildExportBoundaryStatus.Blocked, unproven.Status);

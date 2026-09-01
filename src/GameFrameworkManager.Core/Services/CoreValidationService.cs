@@ -374,10 +374,17 @@ public sealed class CoreValidationService
     {
         var findings = new List<CoreValidationFinding>();
         var installableCount = 0;
+        var builtinCount = 0;
         var manualCount = 0;
 
         foreach (var addon in manifest.Addons)
         {
+            if (addon.SourceKind.Equals("builtin", StringComparison.OrdinalIgnoreCase))
+            {
+                builtinCount++;
+                continue;
+            }
+
             if (addon.IsInstallable)
             {
                 installableCount++;
@@ -429,6 +436,7 @@ public sealed class CoreValidationService
             new Dictionary<string, string>
             {
                 ["installable_count"] = installableCount.ToString(),
+                ["builtin_count"] = builtinCount.ToString(),
                 ["manual_count"] = manualCount.ToString()
             }));
 
@@ -584,6 +592,8 @@ public sealed class CoreValidationService
                     }));
             }
         }
+
+        AddOptionalProjectDefaultReadiness(projectRoot, manifest, lockFile, findings);
 
         return CoreValidationSectionReport.Create(
             CoreValidationSection.EditorProjectReadiness,
@@ -777,7 +787,54 @@ public sealed class CoreValidationService
             return;
         }
 
-        if (Directory.Exists(target) || File.Exists(target))
+        if (Directory.Exists(target))
+        {
+            foreach (var requiredFile in addon.RequiredFiles)
+            {
+                string requiredPath;
+                try
+                {
+                    requiredPath = PathSafety.ResolveInside(target, requiredFile);
+                }
+                catch (InvalidDataException)
+                {
+                    findings.Add(Finding(
+                        "gf.local.required_file_path_invalid",
+                        "GF-MANIFEST",
+                        CoreValidationSeverity.Error,
+                        CoreValidationSection.LocalFilePresence,
+                        $"Package {DisplayAddonId(addon)} declares an unsafe required file path.",
+                        "Fix required_files in the package manifest.",
+                        blocksCoreBoot: false,
+                        new Dictionary<string, string>
+                        {
+                            ["addon_id"] = DisplayAddonId(addon),
+                            ["required_file"] = SafeRelativePath(requiredFile)
+                        }));
+                    continue;
+                }
+
+                if (!File.Exists(requiredPath))
+                {
+                    findings.Add(Finding(
+                        "gf.local.required_file_missing",
+                        "GF-MANIFEST",
+                        CoreValidationSeverity.Error,
+                        CoreValidationSection.LocalFilePresence,
+                        $"Installed package {DisplayAddonId(addon)} is missing a required file.",
+                        "Reinstall the package from the pinned manifest source.",
+                        blocksCoreBoot: false,
+                        new Dictionary<string, string>
+                        {
+                            ["addon_id"] = DisplayAddonId(addon),
+                            ["required_file"] = SafeRelativePath(requiredFile)
+                        }));
+                }
+            }
+            return;
+        }
+
+        if (File.Exists(target))
         {
             return;
         }
@@ -796,6 +853,99 @@ public sealed class CoreValidationService
                 ["category"] = Plain(addon.Category),
                 ["target_path"] = SafeRelativePath(addon.TargetPath)
             }));
+    }
+
+    private static void AddOptionalProjectDefaultReadiness(
+        string projectRoot,
+        AddonManifest manifest,
+        LockFile lockFile,
+        List<CoreValidationFinding> findings)
+    {
+        var package = manifest.Addons.FirstOrDefault(addon =>
+            addon.Id.Equals("project_default", StringComparison.OrdinalIgnoreCase));
+        if (package is null)
+        {
+            return;
+        }
+
+        var installedIds = new HashSet<string>(
+            lockFile.Installed.Select(entry => entry.Id),
+            StringComparer.OrdinalIgnoreCase);
+        var packageInstalled = installedIds.Contains(package.Id) &&
+                               TryResolveRelative(projectRoot, package.TargetPath, out var packageTarget) &&
+                               Directory.Exists(packageTarget);
+        var settingPresent = ProjectGodotSettingsService.TryReadBool(
+            projectRoot,
+            "game_framework/project_default_enabled",
+            out var enabled);
+
+        if (enabled && !packageInstalled)
+        {
+            findings.Add(Finding(
+                "gf.project_default.enabled_without_package",
+                "GF-EDITOR",
+                CoreValidationSeverity.Error,
+                CoreValidationSection.EditorProjectReadiness,
+                "ProjectDefault startup is enabled, but the optional example package is not installed.",
+                "Install project_default or set game_framework/project_default_enabled=false.",
+                blocksCoreBoot: false));
+        }
+        else if (packageInstalled && (!settingPresent || !enabled))
+        {
+            findings.Add(Finding(
+                "gf.project_default.installed_but_disabled",
+                "GF-EDITOR",
+                CoreValidationSeverity.Warning,
+                CoreValidationSection.EditorProjectReadiness,
+                "The ProjectDefault example package is installed but its startup extension is disabled.",
+                "Enable game_framework/project_default_enabled only when the example flow should run.",
+                blocksCoreBoot: false));
+        }
+        else if (!packageInstalled && (!settingPresent || !enabled))
+        {
+            findings.Add(Finding(
+                "gf.project_default.optional_absent",
+                "GF-EDITOR",
+                CoreValidationSeverity.Info,
+                CoreValidationSection.EditorProjectReadiness,
+                "ProjectDefault is not installed and the project is in the supported Core-only mode.",
+                NoActionRequired,
+                blocksCoreBoot: false));
+        }
+
+        if (!packageInstalled)
+        {
+            return;
+        }
+
+        var addonsById = manifest.Addons.ToDictionary(addon => addon.Id, StringComparer.OrdinalIgnoreCase);
+        foreach (var dependencyId in package.Dependencies)
+        {
+            if (!addonsById.TryGetValue(dependencyId, out var dependency))
+            {
+                continue;
+            }
+
+            var available = installedIds.Contains(dependencyId) ||
+                            dependency.SourceKind.Equals("builtin", StringComparison.OrdinalIgnoreCase) &&
+                            TryResolveRelative(projectRoot, dependency.TargetPath, out var dependencyTarget) &&
+                            Directory.Exists(dependencyTarget);
+            if (!available)
+            {
+                findings.Add(Finding(
+                    "gf.project_default.dependency_missing",
+                    "GF-MANIFEST",
+                    CoreValidationSeverity.Error,
+                    CoreValidationSection.EditorProjectReadiness,
+                    $"ProjectDefault dependency {DisplayAddonId(dependency)} is unavailable.",
+                    "Restore the dependency before running the ProjectDefault example flow.",
+                    blocksCoreBoot: false,
+                    new Dictionary<string, string>
+                    {
+                        ["dependency_id"] = DisplayAddonId(dependency)
+                    }));
+            }
+        }
     }
 
     private static CoreValidationFinding FromValidationMessage(

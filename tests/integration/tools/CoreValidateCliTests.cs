@@ -217,13 +217,13 @@ internal static class CoreValidateCliTests
                        Environment.NewLine +
                        "[autoload]" + Environment.NewLine +
                        (includeAutoload
-                           ? "GameFrameworkRoot=\"*res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs\"" + Environment.NewLine
+                           ? "GameFrameworkRoot=\"*res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs\"" + Environment.NewLine
                            : "");
         File.WriteAllText(Path.Combine(project.Root, "project.godot"), settings);
 
         if (includeCoreScript)
         {
-            var scriptPath = Path.Combine(project.Root, "src", "GameFramework.Runtime.Core", "Runtime", "GameFrameworkRoot.cs");
+            var scriptPath = Path.Combine(project.Root, "src", "GameFramework.Runtime.Godot", "Runtime", "GameFrameworkRoot.cs");
             Directory.CreateDirectory(Path.GetDirectoryName(scriptPath)!);
             File.WriteAllText(scriptPath, "using Godot; public partial class GameFrameworkRoot : Node { }" + Environment.NewLine);
         }

@@ -39,7 +39,7 @@ internal static class GodotRuntimeWalkthroughEvidenceTests
         RequireContains(evidence, "`4.7.stable.official.5b4e0cb0f`", "Evidence should record the observed Godot version.");
         RequireContains(evidence, "| Godot headless project start | FAIL |", "Evidence should mark the headless project run failed.");
         RequireContains(evidence, "`~/Downloads/Godot.app/Contents/MacOS/Godot --headless --path . --quit`", "Evidence should cite the headless command.");
-        RequireContains(evidence, "`No loader found for resource: res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs`", "Evidence should record the failed C# autoload loader.");
+        RequireContains(evidence, "`No loader found for resource: res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs`", "Evidence should record the failed C# autoload loader.");
         RequireContains(evidence, "| GdUnit CLI run | FAIL |", "Evidence should mark GdUnit run as failed for usable project coverage.");
         RequireContains(evidence, "`GdUnit4 6.2.0-rc1`", "Evidence should record that the GdUnit tool was reached.");
         RequireContains(evidence, "`No test cases found, abort test run!`", "Evidence should record why GdUnit did not prove project runtime coverage.");

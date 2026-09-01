@@ -25,6 +25,9 @@ public sealed class AddonEntry
     [JsonPropertyName("source_url")]
     public string SourceUrl { get; set; } = "";
 
+    [JsonPropertyName("source_path")]
+    public string SourcePath { get; set; } = "";
+
     [JsonPropertyName("sha256")]
     public string Sha256 { get; set; } = "";
 
@@ -52,9 +55,27 @@ public sealed class AddonEntry
     [JsonPropertyName("required_files")]
     public List<string> RequiredFiles { get; set; } = [];
 
+    [JsonPropertyName("dependencies")]
+    public List<string> Dependencies { get; set; } = [];
+
+    [JsonPropertyName("owned_paths")]
+    public List<string> OwnedPaths { get; set; } = [];
+
+    [JsonPropertyName("project_settings")]
+    public Dictionary<string, bool> ProjectSettings { get; set; } = new(StringComparer.Ordinal);
+
+    [JsonPropertyName("uninstall_project_settings")]
+    public Dictionary<string, bool> UninstallProjectSettings { get; set; } = new(StringComparer.Ordinal);
+
     [JsonIgnore]
-    public bool IsInstallable => IsArchiveSource(SourceKind) &&
-                                 !string.IsNullOrWhiteSpace(SourceUrl);
+    public bool IsInstallable => (IsArchiveSource(SourceKind) && !string.IsNullOrWhiteSpace(SourceUrl)) ||
+                                 (SourceKind.Equals("local_directory", StringComparison.OrdinalIgnoreCase) &&
+                                  !string.IsNullOrWhiteSpace(SourcePath));
+
+    [JsonIgnore]
+    public string SourceIdentity => SourceKind.Equals("local_directory", StringComparison.OrdinalIgnoreCase)
+        ? "local:" + SourcePath.Replace('\\', '/')
+        : SourceUrl;
 
     /// <summary>判断清单来源是否可由内置归档安装器处理。</summary>
     private static bool IsArchiveSource(string sourceKind)

@@ -261,10 +261,10 @@ internal static class BuildCliCommandTests
 
     private static void WriteDefaultResourceFiles(string root)
     {
-        Write(root, "scenes/default/Loading.tscn", "[gd_scene format=3]\n[node name=\"Loading\" type=\"Control\"]\n");
-        Write(root, "scenes/default/MainMenu.tscn", "[gd_scene format=3]\n[node name=\"MainMenu\" type=\"Control\"]\n");
-        Write(root, "addons/game_framework/fairygui/FrameworkHome/FrameworkHome_fui.bytes", "fairygui-home");
-        Write(root, "addons/game_framework/generated/config/bin/projectdefault_startupconfig.bytes", "startup-config");
+        Write(root, "packages/project_default/payload/scenes/default/Loading.tscn", "[gd_scene format=3]\n[node name=\"Loading\" type=\"Control\"]\n");
+        Write(root, "packages/project_default/payload/scenes/default/MainMenu.tscn", "[gd_scene format=3]\n[node name=\"MainMenu\" type=\"Control\"]\n");
+        Write(root, "packages/project_default/payload/fairygui/FrameworkHome/FrameworkHome_fui.bytes", "fairygui-home");
+        Write(root, "packages/project_default/payload/generated/config/bin/projectdefault_startupconfig.bytes", "startup-config");
     }
 
     private static void WriteManifests(string root)

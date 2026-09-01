@@ -3,7 +3,7 @@ internal static class GodotRuntimeSceneMcpEvidenceTests
     private static readonly SceneSpec[] SceneSpecs =
     [
         new(
-            "res://scenes/default/BootScene.tscn",
+            "res://addons/game_framework_project_default/scenes/default/BootScene.tscn",
             "BootScene",
             "Node",
             [
@@ -11,7 +11,7 @@ internal static class GodotRuntimeSceneMcpEvidenceTests
                 new SceneNodeSpec("BootPlaceholderLabel", "Label", "Boot Scene Placeholder")
             ]),
         new(
-            "res://scenes/default/MainMenu.tscn",
+            "res://addons/game_framework_project_default/scenes/default/MainMenu.tscn",
             "MainMenu",
             "Control",
             [
@@ -19,7 +19,7 @@ internal static class GodotRuntimeSceneMcpEvidenceTests
                 new SceneNodeSpec("DefaultFlowEntryMarker", "Node", null)
             ]),
         new(
-            "res://scenes/default/Loading.tscn",
+            "res://addons/game_framework_project_default/scenes/default/Loading.tscn",
             "Loading",
             "Control",
             [
@@ -147,10 +147,7 @@ internal static class GodotRuntimeSceneMcpEvidenceTests
 
     private static string ReadScene(string resourcePath)
     {
-        var root = TestRepository.FindRepositoryRoot();
-        var filePath = Path.Combine(
-            root,
-            resourcePath["res://".Length..].Replace('/', Path.DirectorySeparatorChar));
+        var filePath = ProjectDefaultPackageFixture.ResolveSourceResourcePath(resourcePath);
 
         TestAssert.True(File.Exists(filePath), $"Scene file should exist: {resourcePath}");
         return File.ReadAllText(filePath);

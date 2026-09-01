@@ -121,20 +121,23 @@ internal static class FairyGuiAddonLayoutTests
         var addon = manifest.Addons.SingleOrDefault(entry => entry.Id.Equals("fairygui", StringComparison.OrdinalIgnoreCase));
         TestAssert.True(addon is not null, "framework.addons.json should contain fairygui.");
 
-        TestAssert.Equal("project_default", addon!.Category);
+        TestAssert.Equal("optional", addon!.Category);
         TestAssert.Equal("ui_middleware", addon.Kind);
-        TestAssert.Equal("manual", addon.SourceKind);
-        TestAssert.Equal("manual", addon.Version);
+        TestAssert.Equal("local_directory", addon.SourceKind);
+        TestAssert.Equal("0.2.4-framework-pin", addon.Version);
         TestAssert.Equal("", addon.SourceUrl);
+        TestAssert.Equal("packages/fairygui/payload", addon.SourcePath);
         TestAssert.Equal("addons/fairygui", addon.TargetPath);
         TestAssert.Equal("", addon.ArchiveSubdir);
         TestAssert.True(addon.EnablePlugin, "FairyGUI manifest still records desired plugin behavior.");
         TestAssert.Equal("fairygui", addon.PluginName);
-        TestAssert.True(!addon.IsInstallable, "FairyGUI should remain non-installable until Story 003 updates manifest with a proven source.");
+        TestAssert.True(addon.IsInstallable, "The repository-owned FairyGUI payload should be deterministically installable.");
 
         var lockFile = new LockFileService().Load(Path.Combine(root, LockRelativePath));
         TestAssert.True(!new LockFileService().IsInstalled(lockFile, "fairygui"), "framework.addons.lock.json should not claim FairyGUI installed during layout proof.");
-        RequireContains(ReadRepositoryFile("project.godot"), "res://addons/fairygui/plugin.cfg", "Current direct fix should enable locally staged FairyGUI in project.godot.");
+        TestAssert.True(
+            !ReadRepositoryFile("project.godot").Contains("res://addons/fairygui/plugin.cfg", StringComparison.Ordinal),
+            "Framework source project should not enable optional FairyGUI by default.");
 
         var evidence = ReadRepositoryFile(EvidenceRelativePath);
         RequireContains(evidence, "| Live `framework.addons.json` fairygui state | `MANUAL_ONLY` |", "Evidence should keep live manifest manual.");

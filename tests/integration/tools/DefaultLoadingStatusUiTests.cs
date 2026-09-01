@@ -176,7 +176,7 @@ internal static class DefaultLoadingStatusUiTests
     {
         var root = TestRepository.FindRepositoryRoot();
         return Directory.EnumerateFiles(
-            Path.Combine(root, "src", "GameFramework.ProjectDefault", "Runtime"),
+            Path.Combine(root, "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime"),
             "DefaultLoadingStatus*.cs",
             SearchOption.TopDirectoryOnly);
     }

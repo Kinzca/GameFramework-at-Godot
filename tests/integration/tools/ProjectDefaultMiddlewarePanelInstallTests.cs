@@ -12,18 +12,18 @@ internal static class ProjectDefaultMiddlewarePanelInstallTests
         var fairyGui = Row(report, "fairygui");
         var soundManager = Row(report, "sound_manager");
 
-        TestAssert.Equal("ACTIONABLE_WITH_MANUAL_BLOCKERS", report.OverallStatus);
+        TestAssert.Equal("ACTIONABLE", report.OverallStatus);
         TestAssert.True(report.CoreBootable, "Middleware panel report must keep Runtime Core bootable.");
         TestAssert.True(!report.DefaultFlowBlocked, "Middleware absence must not block the current Default Flow fallback.");
 
         TestAssert.Equal("ui_middleware", fairyGui.Kind);
-        TestAssert.Equal("MANUAL_ONLY", fairyGui.SourceState);
-        TestAssert.Equal("MANUAL_ONLY", fairyGui.Installability);
-        TestAssert.True(!fairyGui.CanInstallFromPanel, "FairyGUI must not expose one-click install while source remains manual.");
-        TestAssert.Equal("LOCAL_PLUGIN_READY_MANUAL", fairyGui.ProjectReadiness);
-        TestAssert.Equal("PRESENT", fairyGui.LocalFilePresence);
-        TestAssert.Equal("ENABLED", fairyGui.EditorPluginEnablement);
-        RequireContains(fairyGui.ManualBlocker, "MANUAL_LOCAL", "FairyGUI row should name the local manual state.");
+        TestAssert.Equal("LOCAL_DIRECTORY", fairyGui.SourceState);
+        TestAssert.Equal("INSTALL_PLAN_AVAILABLE", fairyGui.Installability);
+        TestAssert.True(fairyGui.CanInstallFromPanel, "FairyGUI package source should expose a deterministic one-click install plan.");
+        TestAssert.Equal("FILES_INSTALLABLE_EDITOR_NOT_READY", fairyGui.ProjectReadiness);
+        TestAssert.Equal("TARGET_MISSING", fairyGui.LocalFilePresence);
+        TestAssert.Equal("NOT_ENABLED", fairyGui.EditorPluginEnablement);
+        RequireContains(fairyGui.InstallCommand, "install-addon fairygui", "FairyGUI row should expose the local package install command.");
 
         TestAssert.Equal("audio_middleware", soundManager.Kind);
         TestAssert.Equal("PINNED_ZIP", soundManager.SourceState);
@@ -55,11 +55,11 @@ internal static class ProjectDefaultMiddlewarePanelInstallTests
         var codes = report.Diagnostics.Select(diagnostic => diagnostic.Code).ToHashSet(StringComparer.Ordinal);
         var catalogCodes = report.DiagnosticCatalog.Select(diagnostic => diagnostic.Code).ToHashSet(StringComparer.Ordinal);
 
-        RequireDiagnostic(codes, "gf.middleware.manual_only");
         RequireDiagnostic(codes, "gf.middleware.lock_absent");
         RequireDiagnostic(codes, "gf.middleware.target_missing");
         RequireDiagnostic(codes, "gf.middleware.plugin_not_enabled");
         RequireDiagnostic(codes, "gf.middleware.install_plan_available");
+        TestAssert.True(!codes.Contains("gf.middleware.manual_only"), "Reproducible local package sources must not be reported as manual-only.");
         RequireDiagnostic(catalogCodes, "gf.middleware.download_unavailable");
         RequireDiagnostic(catalogCodes, "gf.middleware.download_failed");
         RequireDiagnostic(catalogCodes, "gf.middleware.archive_subdir_mismatch");

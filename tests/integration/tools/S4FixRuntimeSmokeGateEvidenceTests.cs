@@ -67,7 +67,7 @@ internal static class S4FixRuntimeSmokeGateEvidenceTests
         var evidence = ReadRepositoryFile(EvidenceRelativePath);
 
         RequireContains(evidence, "Previous live runtime blocker: `RESOLVED`", "Final evidence should explicitly mark the old blocker resolved.");
-        RequireContains(evidence, "`No loader found for resource: res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs` signature is absent", "Final evidence should name the resolved signature.");
+        RequireContains(evidence, "`No loader found for resource: res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs` signature is absent", "Final evidence should name the resolved signature.");
         RequireContains(evidence, "GF_PROBE:autoload_present=true", "Final evidence should include live Autoload proof.");
         RequireContains(evidence, "GF_PROBE:snapshot=root_instantiated=true;boot_state=Booted", "Final evidence should include live Core boot proof.");
         RequireContains(evidence, "current_procedure_id=default.bootstrap", "Final evidence should include current procedure proof.");

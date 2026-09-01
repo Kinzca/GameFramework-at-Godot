@@ -7,7 +7,7 @@ internal static class FairyGuiTemplateMigrationTests
     private const string EvidenceRelativePath = "ccgs-data/production/qa/evidence/sprint-4-fairygui-template-migration.md";
     private const string StoryRelativePath = "ccgs-data/production/epics/sprint-4-fairygui-feasibility-spike/story-003-migrated-fairygui-template-assets-and-resource-keys.md";
     private const string EpicRelativePath = "ccgs-data/production/epics/sprint-4-fairygui-feasibility-spike/EPIC.md";
-    private const string TemplateCatalogRelativePath = "addons/game_framework/fairygui/fairygui_template_catalog.json";
+    private const string TemplateCatalogRelativePath = "packages/project_default/payload/fairygui/fairygui_template_catalog.json";
     private const string UnityReferenceRoot = "/Users/chengyibo/Documents/XZQ/Gameframework-at-Unity-main";
 
     private static readonly FairyGuiPackageMigration[] Packages =
@@ -16,23 +16,23 @@ internal static class FairyGuiTemplateMigrationTests
             "FrameworkLoading",
             "ui.fairygui.loading",
             "Client/Assets/AssetRaw/UI/FrameworkLoading/FrameworkLoading_fui.bytes",
-            "addons/game_framework/fairygui/source/FrameworkGuideUI/assets/FrameworkLoading/package.xml",
-            "addons/game_framework/fairygui/FrameworkLoading/FrameworkLoading_fui.bytes",
-            "res://addons/game_framework/fairygui/FrameworkLoading/FrameworkLoading_fui.bytes"),
+            "packages/project_default/payload/fairygui/source/FrameworkGuideUI/assets/FrameworkLoading/package.xml",
+            "packages/project_default/payload/fairygui/FrameworkLoading/FrameworkLoading_fui.bytes",
+            "res://addons/game_framework_project_default/fairygui/FrameworkLoading/FrameworkLoading_fui.bytes"),
         new(
             "FrameworkHome",
             "ui.fairygui.start",
             "Client/Assets/AssetRaw/UI/FrameworkHome/FrameworkHome_fui.bytes",
-            "addons/game_framework/fairygui/source/FrameworkGuideUI/assets/FrameworkHome/package.xml",
-            "addons/game_framework/fairygui/FrameworkHome/FrameworkHome_fui.bytes",
-            "res://addons/game_framework/fairygui/FrameworkHome/FrameworkHome_fui.bytes"),
+            "packages/project_default/payload/fairygui/source/FrameworkGuideUI/assets/FrameworkHome/package.xml",
+            "packages/project_default/payload/fairygui/FrameworkHome/FrameworkHome_fui.bytes",
+            "res://addons/game_framework_project_default/fairygui/FrameworkHome/FrameworkHome_fui.bytes"),
         new(
             "FrameworkGuide",
             "ui.fairygui.game",
             "Client/Assets/AssetRaw/UI/FrameworkGuide/FrameworkGuide_fui.bytes",
-            "addons/game_framework/fairygui/source/FrameworkGuideUI/assets/FrameworkGuide/package.xml",
-            "addons/game_framework/fairygui/FrameworkGuide/FrameworkGuide_fui.bytes",
-            "res://addons/game_framework/fairygui/FrameworkGuide/FrameworkGuide_fui.bytes")
+            "packages/project_default/payload/fairygui/source/FrameworkGuideUI/assets/FrameworkGuide/package.xml",
+            "packages/project_default/payload/fairygui/FrameworkGuide/FrameworkGuide_fui.bytes",
+            "res://addons/game_framework_project_default/fairygui/FrameworkGuide/FrameworkGuide_fui.bytes")
     ];
 
     public static void MigratedTemplateBytesAreTrackedWithLocalSourceBoundary()
@@ -68,7 +68,7 @@ internal static class FairyGuiTemplateMigrationTests
 
         TestAssert.True(catalog.TryGet("ui.default.loading", out var defaultLoading), "Default Godot-native Loading UI should remain in catalog.");
         TestAssert.Equal(ResourceCatalogCategory.Ui, defaultLoading!.Category);
-        TestAssert.Equal("res://scenes/default/Loading.tscn", defaultLoading.Path);
+        TestAssert.Equal("res://addons/game_framework_project_default/scenes/default/Loading.tscn", defaultLoading.Path);
         TestAssert.Equal(ResourceCatalogEntry.ControlExpectedType, defaultLoading.ExpectedType);
         TestAssert.Equal("default-loading-ui", defaultLoading.DiagnosticName);
 
@@ -111,9 +111,9 @@ internal static class FairyGuiTemplateMigrationTests
         var story = ReadRepositoryFile(StoryRelativePath);
         var defaultFlowFiles = new[]
         {
-            "src/GameFramework.ProjectDefault/Runtime/DefaultFlowStartupExtension.cs",
-            "src/GameFramework.ProjectDefault/Runtime/DefaultStartupSettingsKeys.cs",
-            "src/GameFramework.ProjectDefault/Runtime/GodotLoadingUiAdapter.cs"
+            "packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/DefaultFlowStartupExtension.cs",
+            "packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/DefaultStartupSettingsKeys.cs",
+            "packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/GodotLoadingUiAdapter.cs"
         };
 
         foreach (var relativePath in defaultFlowFiles)

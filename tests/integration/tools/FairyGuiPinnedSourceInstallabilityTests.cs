@@ -82,9 +82,9 @@ internal static class FairyGuiPinnedSourceInstallabilityTests
         var evidence = ReadRepositoryFile(EvidenceRelativePath);
         var migratedFiles = new[]
         {
-            "addons/game_framework/fairygui/FrameworkLoading/FrameworkLoading_fui.bytes",
-            "addons/game_framework/fairygui/FrameworkHome/FrameworkHome_fui.bytes",
-            "addons/game_framework/fairygui/FrameworkGuide/FrameworkGuide_fui.bytes"
+            "packages/project_default/payload/fairygui/FrameworkLoading/FrameworkLoading_fui.bytes",
+            "packages/project_default/payload/fairygui/FrameworkHome/FrameworkHome_fui.bytes",
+            "packages/project_default/payload/fairygui/FrameworkGuide/FrameworkGuide_fui.bytes"
         };
 
         foreach (var relativePath in migratedFiles)

@@ -23,7 +23,9 @@ public sealed class LockFileService
             .ToList();
 
         var json = JsonSerializer.Serialize(lockFile, JsonOptions.Write) + Environment.NewLine;
-        File.WriteAllText(lockPath, json);
+        var tempPath = lockPath + ".gfg_tmp";
+        File.WriteAllText(tempPath, json);
+        File.Move(tempPath, lockPath, overwrite: true);
     }
 
     public bool IsInstalled(LockFile lockFile, string id)
@@ -31,7 +33,7 @@ public sealed class LockFileService
         return lockFile.Installed.Any(entry => entry.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
     }
 
-    public void Upsert(LockFile lockFile, AddonEntry addon)
+    public void Upsert(LockFile lockFile, AddonEntry addon, IReadOnlyList<OwnedFileEntry>? ownedFiles = null)
     {
         lockFile.Installed.RemoveAll(entry => entry.Id.Equals(addon.Id, StringComparison.OrdinalIgnoreCase));
         lockFile.Installed.Add(new LockEntry
@@ -41,8 +43,17 @@ public sealed class LockFileService
             Category = addon.Category,
             Version = addon.Version,
             SourceUrl = addon.SourceUrl,
+            SourceKind = addon.SourceKind,
+            SourcePath = addon.SourcePath,
             TargetPath = addon.TargetPath,
-            Enabled = addon.EnablePlugin
+            Enabled = addon.EnablePlugin,
+            Dependencies = addon.Dependencies.OrderBy(value => value, StringComparer.OrdinalIgnoreCase).ToList(),
+            OwnedFiles = ownedFiles?.OrderBy(value => value.Path, StringComparer.Ordinal).ToList() ?? []
         });
+    }
+
+    public void Remove(LockFile lockFile, string id)
+    {
+        lockFile.Installed.RemoveAll(entry => entry.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
     }
 }

@@ -39,8 +39,16 @@ internal static class GodotMcpRuntimeReleaseGateTests
         var exportPresets = Read("export_presets.cfg");
         foreach (var platform in new[] { "Linux", "Windows", "macOS", "Android", "iOS" })
         {
-            RequirePresetFilter(exportPresets, platform + " Debug Preflight", string.Empty);
-            RequirePresetFilter(exportPresets, platform + " Release Preflight", "addons/godot_mcp/**");
+            RequirePresetFilters(
+                exportPresets,
+                platform + " Debug Preflight",
+                requiredFilters: ["packages/**", "addons/game_framework_project_default/**"],
+                forbiddenFilters: ["addons/godot_mcp/**"]);
+            RequirePresetFilters(
+                exportPresets,
+                platform + " Release Preflight",
+                requiredFilters: ["packages/**", "addons/game_framework_project_default/**", "addons/godot_mcp/**"],
+                forbiddenFilters: []);
         }
     }
 
@@ -73,7 +81,11 @@ internal static class GodotMcpRuntimeReleaseGateTests
         TestAssert.True(!source.Contains(unexpected, StringComparison.Ordinal), message + " Unexpected: " + unexpected);
     }
 
-    private static void RequirePresetFilter(string source, string presetName, string expectedFilter)
+    private static void RequirePresetFilters(
+        string source,
+        string presetName,
+        IReadOnlyList<string> requiredFilters,
+        IReadOnlyList<string> forbiddenFilters)
     {
         var nameIndex = source.IndexOf("name=\"" + presetName + "\"", StringComparison.Ordinal);
         TestAssert.True(nameIndex >= 0, "Missing export preset: " + presetName);
@@ -81,8 +93,18 @@ internal static class GodotMcpRuntimeReleaseGateTests
         var section = nextPresetIndex < 0
             ? source[nameIndex..]
             : source[nameIndex..nextPresetIndex];
-        TestAssert.True(
-            section.Contains("exclude_filter=\"" + expectedFilter + "\"", StringComparison.Ordinal),
-            presetName + " should use the expected MCP export filter.");
+        foreach (var requiredFilter in requiredFilters)
+        {
+            TestAssert.True(
+                section.Contains(requiredFilter, StringComparison.Ordinal),
+                presetName + " should exclude " + requiredFilter + ".");
+        }
+
+        foreach (var forbiddenFilter in forbiddenFilters)
+        {
+            TestAssert.True(
+                !section.Contains(forbiddenFilter, StringComparison.Ordinal),
+                presetName + " should not exclude " + forbiddenFilter + ".");
+        }
     }
 }

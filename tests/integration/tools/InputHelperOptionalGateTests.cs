@@ -118,7 +118,7 @@ internal static class InputHelperOptionalGateTests
     {
         var root = TestRepository.FindRepositoryRoot();
         var projectText = ReadRepositoryFile(ProjectRelativePath);
-        var projectDefaultRuntimePath = Path.Combine(root, "src", "GameFramework.ProjectDefault", "Runtime");
+        var projectDefaultRuntimePath = Path.Combine(root, "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime");
         var projectDefaultRuntime = string.Join('\n', Directory.EnumerateFiles(projectDefaultRuntimePath, "*.cs", SearchOption.TopDirectoryOnly).Select(File.ReadAllText));
 
         RequireContains(projectText, "res://addons/input_helper/plugin.cfg", "Editor plugin enablement should be visible.");

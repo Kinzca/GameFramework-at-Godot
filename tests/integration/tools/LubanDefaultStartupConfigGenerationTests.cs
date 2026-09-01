@@ -6,9 +6,9 @@ internal static class LubanDefaultStartupConfigGenerationTests
     private const string EvidenceRelativePath = "ccgs-data/production/qa/evidence/sprint-4-luban-generation.md";
     private const string SourceRelativePath = "Luban/Config/Datas/ProjectDefault/default_startup_config.xlsx";
     private const string TablesRelativePath = "Luban/Config/Datas/__tables__.xlsx";
-    private const string GeneratedCodeRelativePath = "addons/game_framework/generated/config/ProjectDefault/DefaultStartupConfig.cs";
-    private const string GeneratedTableRelativePath = "addons/game_framework/generated/config/ProjectDefault/StartupConfig.cs";
-    private const string GeneratedBytesRelativePath = "addons/game_framework/generated/config/bin/projectdefault_startupconfig.bytes";
+    private const string GeneratedCodeRelativePath = "packages/project_default/payload/generated/config/ProjectDefault/DefaultStartupConfig.cs";
+    private const string GeneratedTableRelativePath = "packages/project_default/payload/generated/config/ProjectDefault/StartupConfig.cs";
+    private const string GeneratedBytesRelativePath = "packages/project_default/payload/generated/config/bin/projectdefault_startupconfig.bytes";
 
     private static readonly string[] GeneratedRuntimeCodeRelativePaths =
     [
@@ -19,19 +19,19 @@ internal static class LubanDefaultStartupConfigGenerationTests
         "addons/game_framework/generated/config/EntityConfig/EntityActorInfoConfig.cs",
         "addons/game_framework/generated/config/EntityConfig/EntityBaseInfo.cs",
         "addons/game_framework/generated/config/EntityConfig/EntityBaseInfoConfig.cs",
-        "addons/game_framework/generated/config/L10N/LocalizeConfig.cs",
-        "addons/game_framework/generated/config/L10N/LocalizeConfig_CN.cs",
-        "addons/game_framework/generated/config/L10N/LocalizeConfig_EN.cs",
-        "addons/game_framework/generated/config/L10N/LocalizeConfig_TW.cs",
-        "addons/game_framework/generated/config/L10N/LocalizeConfig_JP.cs",
-        "addons/game_framework/generated/config/L10N/Localize_CN.cs",
-        "addons/game_framework/generated/config/L10N/Localize_EN.cs",
-        "addons/game_framework/generated/config/L10N/Localize_TW.cs",
-        "addons/game_framework/generated/config/L10N/Localize_JP.cs",
+        "packages/project_default/payload/generated/config/L10N/LocalizeConfig.cs",
+        "packages/project_default/payload/generated/config/L10N/LocalizeConfig_CN.cs",
+        "packages/project_default/payload/generated/config/L10N/LocalizeConfig_EN.cs",
+        "packages/project_default/payload/generated/config/L10N/LocalizeConfig_TW.cs",
+        "packages/project_default/payload/generated/config/L10N/LocalizeConfig_JP.cs",
+        "packages/project_default/payload/generated/config/L10N/Localize_CN.cs",
+        "packages/project_default/payload/generated/config/L10N/Localize_EN.cs",
+        "packages/project_default/payload/generated/config/L10N/Localize_TW.cs",
+        "packages/project_default/payload/generated/config/L10N/Localize_JP.cs",
         "addons/game_framework/generated/config/Music/MusicItem.cs",
         "addons/game_framework/generated/config/Music/TbMusicItem.cs",
-        "addons/game_framework/generated/config/ProjectDefault/DefaultStartupConfig.cs",
-        "addons/game_framework/generated/config/ProjectDefault/StartupConfig.cs",
+        "packages/project_default/payload/generated/config/ProjectDefault/DefaultStartupConfig.cs",
+        "packages/project_default/payload/generated/config/ProjectDefault/StartupConfig.cs",
         "addons/game_framework/generated/config/vector2.cs",
         "addons/game_framework/generated/config/vector3.cs",
         "addons/game_framework/generated/config/vector4.cs"
@@ -42,12 +42,12 @@ internal static class LubanDefaultStartupConfigGenerationTests
         "addons/game_framework/generated/config/bin/common_config.bytes",
         "addons/game_framework/generated/config/bin/entityconfig_entityactorinfo.bytes",
         "addons/game_framework/generated/config/bin/entityconfig_entitybaseinfo.bytes",
-        "addons/game_framework/generated/config/bin/l10n_localize_cn.bytes",
-        "addons/game_framework/generated/config/bin/l10n_localize_en.bytes",
-        "addons/game_framework/generated/config/bin/l10n_localize_tw.bytes",
-        "addons/game_framework/generated/config/bin/l10n_localize_jp.bytes",
+        "packages/project_default/payload/generated/config/bin/l10n_localize_cn.bytes",
+        "packages/project_default/payload/generated/config/bin/l10n_localize_en.bytes",
+        "packages/project_default/payload/generated/config/bin/l10n_localize_tw.bytes",
+        "packages/project_default/payload/generated/config/bin/l10n_localize_jp.bytes",
         "addons/game_framework/generated/config/bin/music_tbmusicitem.bytes",
-        "addons/game_framework/generated/config/bin/projectdefault_startupconfig.bytes"
+        "packages/project_default/payload/generated/config/bin/projectdefault_startupconfig.bytes"
     ];
 
     private static readonly string[] ForbiddenPlainDataTokens =
@@ -181,7 +181,7 @@ internal static class LubanDefaultStartupConfigGenerationTests
         RequireContains(evidence, "| `Luban/Config/Datas/ProjectDefault/default_startup_config.xlsx` | PRESENT |", "Evidence should record the source workbook.");
         RequireContains(evidence, "| `addons/game_framework/generated/config/ProjectDefault/DefaultStartupConfig.cs` | PRESENT |", "Evidence should record generated value object.");
         RequireContains(evidence, "| `addons/game_framework/generated/config/Tables.cs` | PRESENT |", "Evidence should record generated table root.");
-        RequireContains(evidence, "| `addons/game_framework/generated/config/bin/projectdefault_startupconfig.bytes` | PRESENT |", "Evidence should record generated binary data.");
+        RequireContains(evidence, "| `packages/project_default/payload/generated/config/bin/projectdefault_startupconfig.bytes` | PRESENT |", "Evidence should record generated binary data.");
         RequireContains(evidence, "COMMIT_ELIGIBLE", "Evidence should record that generated runtime bytes are not ignored by Git.");
         RequireContains(evidence, "`bash Luban/gen_client_bin.sh`", "Evidence should record the real generation command.");
         RequireContains(evidence, "S4-04", "Evidence should identify runtime bridge consumption as future S4-04 work.");
@@ -268,7 +268,11 @@ internal static class LubanDefaultStartupConfigGenerationTests
     private static Luban.ByteBuf LoadGeneratedByteBuf(string file)
     {
         var root = TestRepository.FindRepositoryRoot();
-        var path = Path.Combine(root, "addons", "game_framework", "generated", "config", "bin", file + ".bytes");
+        var packageOwned = file.StartsWith("projectdefault_", StringComparison.Ordinal) ||
+                           file.StartsWith("l10n_", StringComparison.Ordinal);
+        var path = packageOwned
+            ? Path.Combine(root, "packages", "project_default", "payload", "generated", "config", "bin", file + ".bytes")
+            : Path.Combine(root, "addons", "game_framework", "generated", "config", "bin", file + ".bytes");
         TestAssert.True(File.Exists(path), "Generated Luban bytes should exist: " + file);
         return new Luban.ByteBuf(File.ReadAllBytes(path));
     }

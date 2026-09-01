@@ -55,9 +55,7 @@ internal static class CameraDefaultFlowRuntimeEvidenceTests
         var coreRuntimePath = Path.Combine(root, "src", "GameFramework.Runtime.Core", "Runtime");
         var uiFormFlowSource = File.ReadAllText(Path.Combine(
             root,
-            "src",
-            "GameFramework.ProjectDefault",
-            "Runtime",
+            "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime",
             "FairyGuiTemplateUiFormFlow.cs"));
 
         TestAssert.Equal(DefaultFlowCameraRuntimePath.GodotNative, report.ActiveCameraPath);
@@ -240,7 +238,7 @@ internal static class CameraDefaultFlowRuntimeEvidenceTests
                     routeController,
                     ProjectDefaultCompositionTestFactory.Create(uiService))
             ],
-            configService: new ConfigService(new GeneratedConfigTablesLoader(new ConfigGeneratedTablesLoadOptions(TestRepository.FindRepositoryRoot()))),
+            configService: new ConfigService(new GeneratedConfigTablesLoader(ProjectDefaultGeneratedConfig.CreateSourcePackageLoadOptions(TestRepository.FindRepositoryRoot()))),
             resourceService: resourceService,
             sceneTransitionAdapter: sceneAdapter,
             uiService: uiService);

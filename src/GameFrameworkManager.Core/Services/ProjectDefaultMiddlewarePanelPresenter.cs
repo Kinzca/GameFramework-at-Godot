@@ -26,9 +26,11 @@ public static class ProjectDefaultMiddlewarePanelPresenter
 
         return new ProjectDefaultMiddlewarePanelReport
         {
-            OverallStatus = rows.Any(row => row.CanInstallFromPanel)
-                ? "ACTIONABLE_WITH_MANUAL_BLOCKERS"
-                : "MANUAL_ONLY",
+            OverallStatus = rows.All(row => row.CanInstallFromPanel)
+                ? "ACTIONABLE"
+                : rows.Any(row => row.CanInstallFromPanel)
+                    ? "ACTIONABLE_WITH_MANUAL_BLOCKERS"
+                    : "MANUAL_ONLY",
             CoreBootable = true,
             DefaultFlowBlocked = false,
             Rows = rows,
@@ -76,7 +78,7 @@ public static class ProjectDefaultMiddlewarePanelPresenter
             Name = addon.Name,
             Category = addon.Category,
             Kind = addon.Kind,
-            SourceState = addon.IsInstallable ? "PINNED_ZIP" : "MANUAL_ONLY",
+            SourceState = GetSourceState(addon),
             Installability = installability,
             LockState = lockState,
             LocalFilePresence = localFilePresence,
@@ -99,13 +101,42 @@ public static class ProjectDefaultMiddlewarePanelPresenter
 
     private static bool CanOfferInstall(AddonEntry addon)
     {
-        return addon.IsInstallable
-               && addon.SourceKind.Equals("zip", StringComparison.OrdinalIgnoreCase)
-               && !string.IsNullOrWhiteSpace(addon.Version)
-               && !addon.Version.Equals("manual", StringComparison.OrdinalIgnoreCase)
-               && !string.IsNullOrWhiteSpace(addon.TargetPath)
-               && (!addon.EnablePlugin || !string.IsNullOrWhiteSpace(addon.PluginName))
-               && !addon.SourceUrl.Contains("/refs/heads/", StringComparison.OrdinalIgnoreCase);
+        if (!addon.IsInstallable ||
+            string.IsNullOrWhiteSpace(addon.Version) ||
+            addon.Version.Equals("manual", StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrWhiteSpace(addon.TargetPath) ||
+            (addon.EnablePlugin && string.IsNullOrWhiteSpace(addon.PluginName)))
+        {
+            return false;
+        }
+
+        if (addon.SourceKind.Equals("local_directory", StringComparison.OrdinalIgnoreCase))
+        {
+            return !string.IsNullOrWhiteSpace(addon.SourcePath);
+        }
+
+        return addon.SourceKind.Equals("zip", StringComparison.OrdinalIgnoreCase) &&
+               !addon.SourceUrl.Contains("/refs/heads/", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string GetSourceState(AddonEntry addon)
+    {
+        if (addon.SourceKind.Equals("local_directory", StringComparison.OrdinalIgnoreCase))
+        {
+            return "LOCAL_DIRECTORY";
+        }
+
+        if (addon.SourceKind.Equals("zip", StringComparison.OrdinalIgnoreCase) && addon.IsInstallable)
+        {
+            return "PINNED_ZIP";
+        }
+
+        if (addon.SourceKind.Equals("builtin", StringComparison.OrdinalIgnoreCase))
+        {
+            return "BUILTIN";
+        }
+
+        return "MANUAL_ONLY";
     }
 
     private static string GetLockState(AddonEntry addon, LockEntry? lockEntry, bool targetExists, bool pluginConfigExists)
@@ -229,8 +260,8 @@ public static class ProjectDefaultMiddlewarePanelPresenter
                 "gf.middleware.manual_only",
                 addon.Id,
                 "MANUAL_ONLY",
-                "Manifest entry is manual or lacks a validated pinned zip source.",
-                "Do not expose one-click install. Package a standard Godot addon payload first.",
+                "Manifest entry is manual or lacks a validated reproducible source.",
+                "Do not expose one-click install. Package a reproducible local directory or pinned archive first.",
                 blocksTooling: true));
         }
 
@@ -294,7 +325,7 @@ public static class ProjectDefaultMiddlewarePanelPresenter
                 "gf.middleware.install_plan_available",
                 addon.Id,
                 "ACTIONABLE",
-                "Pinned zip source and plugin metadata are sufficient for a file-install plan.",
+                "The reproducible source and plugin metadata are sufficient for a file-install plan.",
                 row.InstallCommand,
                 blocksTooling: false));
         }

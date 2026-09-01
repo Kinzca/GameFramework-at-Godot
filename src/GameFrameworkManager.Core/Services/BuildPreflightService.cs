@@ -576,6 +576,18 @@ public sealed class BuildPreflightService
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException)
         {
+            if (ex is InvalidDataException &&
+                ex.Message.Contains("unsafe project-relative path", StringComparison.OrdinalIgnoreCase) &&
+                ex.Message.Contains("target_path", StringComparison.OrdinalIgnoreCase))
+            {
+                issues.Add(Issue(
+                    CheckPackages,
+                    "gf.build.preflight.package_target_path_unsafe",
+                    BuildPreflightIssueSeverity.Blocking,
+                    "A package target path escapes the repository root.",
+                    "Use repository-relative target_path values inside the project before selecting packages for export.",
+                    PackageContext(selectedPackages)));
+            }
             issues.Add(Issue(
                 CheckPackages,
                 "gf.build.preflight.manifest_invalid",

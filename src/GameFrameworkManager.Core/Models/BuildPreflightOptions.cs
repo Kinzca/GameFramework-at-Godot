@@ -5,12 +5,10 @@ namespace GameFrameworkManager.Core.Models;
 /// </summary>
 public sealed class BuildPreflightOptions
 {
-    /// <summary>Default generated config files required before export preflight can pass.</summary>
+    /// <summary>Core-only generated config files required before export preflight can pass.</summary>
     public static readonly IReadOnlyList<string> DefaultRequiredGeneratedConfigPaths =
     [
-        "addons/game_framework/generated/config/ProjectDefault/DefaultStartupConfig.cs",
-        "addons/game_framework/generated/config/ProjectDefault/StartupConfig.cs",
-        "addons/game_framework/generated/config/bin/projectdefault_startupconfig.bytes"
+        "addons/game_framework/generated/config/bin/common_config.bytes"
     ];
 
     /// <summary>Default manifest paths read by preflight. Missing optional paths are reported only when selected packages require them.</summary>

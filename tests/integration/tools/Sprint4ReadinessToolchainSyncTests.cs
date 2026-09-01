@@ -137,9 +137,9 @@ internal static class Sprint4ReadinessToolchainSyncTests
             "config/name=\"Sprint4 Readiness\"" + Environment.NewLine +
             Environment.NewLine +
             "[autoload]" + Environment.NewLine +
-            "GameFrameworkRoot=\"*res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs\"" + Environment.NewLine);
+            "GameFrameworkRoot=\"*res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs\"" + Environment.NewLine);
 
-        var scriptPath = Path.Combine(project.Root, "src", "GameFramework.Runtime.Core", "Runtime", "GameFrameworkRoot.cs");
+        var scriptPath = Path.Combine(project.Root, "src", "GameFramework.Runtime.Godot", "Runtime", "GameFrameworkRoot.cs");
         Directory.CreateDirectory(Path.GetDirectoryName(scriptPath)!);
         File.WriteAllText(scriptPath, "using Godot; public partial class GameFrameworkRoot : Node { }" + Environment.NewLine);
 

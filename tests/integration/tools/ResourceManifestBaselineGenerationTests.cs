@@ -41,7 +41,7 @@ internal static class ResourceManifestBaselineGenerationTests
         TestAssert.True(entries.Any(entry =>
             entry.GetProperty("resource_key").GetString() == "scene.default.main_menu" &&
             entry.GetProperty("logical_type").GetString() == "scene" &&
-            entry.GetProperty("baseline_path").GetString() == "res://scenes/default/MainMenu.tscn" &&
+            entry.GetProperty("baseline_path").GetString() == "res://addons/game_framework_project_default/scenes/default/MainMenu.tscn" &&
             entry.GetProperty("content_hash").GetString()!.Length == 64 &&
             entry.GetProperty("size_bytes").GetInt64() > 0),
             "Manifest should include the stable MainMenu scene entry with local hash and size.");
@@ -150,7 +150,7 @@ internal static class ResourceManifestBaselineGenerationTests
                 {
                     ResourceKey = "scene.default.main_menu",
                     LogicalType = "scene",
-                    BaselinePath = "res://scenes/default/Missing.tscn",
+                    BaselinePath = "res://addons/game_framework_project_default/scenes/default/Missing.tscn",
                     ExpectedType = "PackedScene",
                     LoadMode = "deferred_synchronous",
                     CachePolicy = "scene_transition",
@@ -170,7 +170,7 @@ internal static class ResourceManifestBaselineGenerationTests
                 {
                     ResourceKey = "config.bad.type",
                     LogicalType = "datatable",
-                    BaselinePath = "res://addons/game_framework/generated/config/bin/projectdefault_startupconfig.bytes",
+                    BaselinePath = "res://addons/game_framework_project_default/generated/config/bin/projectdefault_startupconfig.bytes",
                     ExpectedType = "Bytes",
                     LoadMode = "synchronous",
                     CachePolicy = "permanent",
@@ -358,7 +358,7 @@ internal static class ResourceManifestBaselineGenerationTests
             {
                 ResourceKey = "scene.default.loading",
                 LogicalType = "scene",
-                BaselinePath = "res://scenes/default/Loading.tscn",
+                BaselinePath = "res://addons/game_framework_project_default/scenes/default/Loading.tscn",
                 ExpectedType = "PackedScene",
                 LoadMode = "deferred_synchronous",
                 CachePolicy = "scene_transition",
@@ -370,7 +370,7 @@ internal static class ResourceManifestBaselineGenerationTests
             {
                 ResourceKey = "scene.default.main_menu",
                 LogicalType = "scene",
-                BaselinePath = "res://scenes/default/MainMenu.tscn",
+                BaselinePath = "res://addons/game_framework_project_default/scenes/default/MainMenu.tscn",
                 ExpectedType = "PackedScene",
                 LoadMode = "deferred_synchronous",
                 CachePolicy = "scene_transition",
@@ -383,7 +383,7 @@ internal static class ResourceManifestBaselineGenerationTests
             {
                 ResourceKey = "ui.default.home",
                 LogicalType = "ui",
-                BaselinePath = "res://addons/game_framework/fairygui/FrameworkHome/FrameworkHome_fui.bytes",
+                BaselinePath = "res://addons/game_framework_project_default/fairygui/FrameworkHome/FrameworkHome_fui.bytes",
                 ExpectedType = "Bytes",
                 LoadMode = "deferred_synchronous",
                 CachePolicy = "session",
@@ -394,7 +394,7 @@ internal static class ResourceManifestBaselineGenerationTests
             {
                 ResourceKey = "config.project_default.startup",
                 LogicalType = "config",
-                BaselinePath = "res://addons/game_framework/generated/config/bin/projectdefault_startupconfig.bytes",
+                BaselinePath = "res://addons/game_framework_project_default/generated/config/bin/projectdefault_startupconfig.bytes",
                 ExpectedType = "Bytes",
                 LoadMode = "synchronous",
                 CachePolicy = "permanent",
@@ -407,10 +407,10 @@ internal static class ResourceManifestBaselineGenerationTests
 
     private static void SeedBaselineFiles(string root)
     {
-        Write(root, "scenes/default/Loading.tscn", "[gd_scene format=3]\n[node name=\"Loading\" type=\"Control\"]\n");
-        Write(root, "scenes/default/MainMenu.tscn", "[gd_scene format=3]\n[node name=\"MainMenu\" type=\"Control\"]\n");
-        Write(root, "addons/game_framework/fairygui/FrameworkHome/FrameworkHome_fui.bytes", "fairygui-home");
-        Write(root, "addons/game_framework/generated/config/bin/projectdefault_startupconfig.bytes", "startup-config");
+        Write(root, "addons/game_framework_project_default/scenes/default/Loading.tscn", "[gd_scene format=3]\n[node name=\"Loading\" type=\"Control\"]\n");
+        Write(root, "addons/game_framework_project_default/scenes/default/MainMenu.tscn", "[gd_scene format=3]\n[node name=\"MainMenu\" type=\"Control\"]\n");
+        Write(root, "addons/game_framework_project_default/fairygui/FrameworkHome/FrameworkHome_fui.bytes", "fairygui-home");
+        Write(root, "addons/game_framework_project_default/generated/config/bin/projectdefault_startupconfig.bytes", "startup-config");
     }
 
     private static void Write(string root, string relativePath, string text)

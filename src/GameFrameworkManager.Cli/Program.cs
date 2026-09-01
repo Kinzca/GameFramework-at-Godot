@@ -31,7 +31,7 @@ try
 
     if (args.Length < 3)
     {
-        Console.Error.WriteLine("Usage: GameFrameworkManager.Cli <projectRoot> <install-addon|install-category|core-ensure-autoload|core-validate-autoload|core-validate|gf-build-help|gf-build-*> [id-or-category|options]");
+        Console.Error.WriteLine("Usage: GameFrameworkManager.Cli <projectRoot> <install-addon|install-category|uninstall-addon|core-ensure-autoload|core-validate-autoload|core-validate|gf-build-help|gf-build-*> [id-or-category|options]");
         return 2;
     }
 
@@ -45,7 +45,16 @@ try
     var lockPath = Path.Combine(projectRoot, "framework.addons.lock.json");
     var lockFile = lockFileService.Load(lockPath);
 
-    var entries = ResolveEntries(manifest, command, value);
+    if (command.Equals("uninstall-addon", StringComparison.OrdinalIgnoreCase))
+    {
+        var addon = manifest.Addons.FirstOrDefault(entry => entry.Id.Equals(value, StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidDataException($"Addon '{value}' was not found.");
+        var result = installer.Uninstall(projectRoot, addon, lockFile, lockPath);
+        Console.WriteLine(result.Message);
+        return 0;
+    }
+
+    var entries = AddonDependencyResolver.ResolveInstallOrder(manifest, ResolveEntries(manifest, command, value));
     if (entries.Count == 0)
     {
         Console.Error.WriteLine($"No installable entries found for {command} '{value}'.");

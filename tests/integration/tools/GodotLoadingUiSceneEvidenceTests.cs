@@ -3,8 +3,8 @@ using GameFrameworkAtGodot.ProjectDefault;
 
 internal static class GodotLoadingUiSceneEvidenceTests
 {
-    private const string SceneResourcePath = "res://scenes/default/Loading.tscn";
-    private const string SceneRelativePath = "scenes/default/Loading.tscn";
+    private const string SceneResourcePath = "res://addons/game_framework_project_default/scenes/default/Loading.tscn";
+    private const string SceneRelativePath = "packages/project_default/payload/scenes/default/Loading.tscn";
     private const string EvidenceRelativePath = "ccgs-data/production/qa/evidence/sprint-4-loading-ui-scene-mcp.md";
     private const string StoryRelativePath = "ccgs-data/production/epics/sprint-4-default-godot-loading-ui-adapter/story-002-mcp-authored-loading-control-scene-and-resource-key.md";
 
@@ -122,7 +122,7 @@ internal static class GodotLoadingUiSceneEvidenceTests
             RequireContains(evidence, $"`{nodeName}`", "Evidence should record node: " + nodeName);
         }
 
-        RequireContains(evidence, "`ui.default.loading` -> `res://scenes/default/Loading.tscn`", "Evidence should record the UI resource key mapping.");
+        RequireContains(evidence, "`ui.default.loading` -> `res://addons/game_framework_project_default/scenes/default/Loading.tscn`", "Evidence should record the UI resource key mapping.");
         RequireContains(evidence, "No attached scripts, groups, or persisted signal connections were added in this Story.", "Evidence should record script/group/signal state.");
         RequireContains(evidence, "File existence is not counted as runtime adapter open proof.", "Evidence should avoid flattening file presence into runtime behavior.");
         RequireContains(evidence, "No FairyGUI, UIForm, SoundManager, input, camera, network, CDN, platform SDK, or final UI art was introduced.", "Evidence should keep middleware out of scope.");
@@ -131,7 +131,7 @@ internal static class GodotLoadingUiSceneEvidenceTests
 
     private static IEnumerable<string> DefaultFlowCallerFiles()
     {
-        var root = Path.Combine(TestRepository.FindRepositoryRoot(), "src", "GameFramework.ProjectDefault", "Runtime");
+        var root = Path.Combine(TestRepository.FindRepositoryRoot(), "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime");
         return Directory
             .EnumerateFiles(root, "*.cs", SearchOption.TopDirectoryOnly)
             .Where(path => !Path.GetFileName(path).Equals("ProjectDefaultRuntimeCatalog.cs", StringComparison.Ordinal))

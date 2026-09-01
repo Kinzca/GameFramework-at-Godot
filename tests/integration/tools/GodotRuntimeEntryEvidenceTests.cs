@@ -27,9 +27,9 @@ internal static class GodotRuntimeEntryEvidenceTests
         RequireEvidence(evidence, "tests/integration/tools/GodotRuntimeSceneMcpEvidenceTests.cs");
         RequireEvidence(evidence, "tests/integration/core/GodotRuntimeEntryBootstrapTests.cs");
         RequireEvidence(evidence, "tests/integration/core/GodotRuntimeSceneKeyWiringTests.cs");
-        RequireEvidence(evidence, "scenes/default/BootScene.tscn");
-        RequireEvidence(evidence, "scenes/default/MainMenu.tscn");
-        RequireEvidence(evidence, "scenes/default/Loading.tscn");
+        RequireEvidence(evidence, "packages/project_default/payload/scenes/default/BootScene.tscn");
+        RequireEvidence(evidence, "packages/project_default/payload/scenes/default/MainMenu.tscn");
+        RequireEvidence(evidence, "packages/project_default/payload/scenes/default/Loading.tscn");
     }
 
     public static void EvidenceRecordsRequiredCommandResults()

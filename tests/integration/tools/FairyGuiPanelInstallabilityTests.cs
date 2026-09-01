@@ -28,22 +28,22 @@ internal static class FairyGuiPanelInstallabilityTests
         var row = report.Rows.SingleOrDefault(item => item.Id.Equals("fairygui", StringComparison.OrdinalIgnoreCase));
 
         TestAssert.True(addon is not null, "framework.addons.json should contain fairygui.");
-        TestAssert.Equal("manual", addon!.SourceKind);
-        TestAssert.Equal("manual", addon.Version);
+        TestAssert.Equal("local_directory", addon!.SourceKind);
+        TestAssert.Equal("0.2.4-framework-pin", addon.Version);
         TestAssert.Equal(string.Empty, addon.SourceUrl);
+        TestAssert.Equal("packages/fairygui/payload", addon.SourcePath);
         TestAssert.Equal("addons/fairygui", addon.TargetPath);
         TestAssert.Equal(string.Empty, addon.ArchiveSubdir);
         TestAssert.True(addon.EnablePlugin, "FairyGUI should preserve plugin enablement intent for later adapter work.");
         TestAssert.Equal("fairygui", addon.PluginName);
-        TestAssert.True(!addon.IsInstallable, "FairyGUI must not be one-click installable without a fixed zip source.");
+        TestAssert.True(addon.IsInstallable, "The repository-owned FairyGUI payload should be one-click installable.");
 
         TestAssert.True(row is not null, "Panel report should contain the FairyGUI row.");
-        TestAssert.Equal("MANUAL_ONLY", row!.SourceState);
-        TestAssert.Equal("MANUAL_ONLY", row.Installability);
-        TestAssert.True(!row.CanInstallFromPanel, "Panel must not expose a one-click install button for a manual FairyGUI entry.");
-        RequireContains(row.ManualBlocker, "MANUAL_LOCAL", "Panel blocker should name the local manual state.");
-        RequireContains(row.ManualBlocker, "addons/fairygui/plugin.cfg", "Panel blocker should name the exact missing descriptor boundary.");
-        TestAssert.Equal(string.Empty, row.InstallCommand);
+        TestAssert.Equal("LOCAL_DIRECTORY", row!.SourceState);
+        TestAssert.Equal("INSTALL_PLAN_AVAILABLE", row.Installability);
+        TestAssert.True(row.CanInstallFromPanel, "Panel should expose a one-click install button for the repository package.");
+        TestAssert.Equal(string.Empty, row.ManualBlocker);
+        RequireContains(row.InstallCommand, "install-addon fairygui", "Panel should expose the deterministic install command.");
     }
 
     public static void PanelReportSeparatesManualInstallPlanLocalLockEditorAndReadiness()
@@ -51,11 +51,11 @@ internal static class FairyGuiPanelInstallabilityTests
         var report = ProjectDefaultMiddlewarePanelPresenter.Present(TestRepository.FindRepositoryRoot());
         var fairyGui = Row(report, "fairygui");
 
-        TestAssert.Equal("MANUAL_ONLY", fairyGui.Installability);
+        TestAssert.Equal("INSTALL_PLAN_AVAILABLE", fairyGui.Installability);
         TestAssert.Equal("ABSENT", fairyGui.LockState);
-        TestAssert.Equal("PRESENT", fairyGui.LocalFilePresence);
-        TestAssert.Equal("ENABLED", fairyGui.EditorPluginEnablement);
-        TestAssert.Equal("LOCAL_PLUGIN_READY_MANUAL", fairyGui.ProjectReadiness);
+        TestAssert.Equal("TARGET_MISSING", fairyGui.LocalFilePresence);
+        TestAssert.Equal("NOT_ENABLED", fairyGui.EditorPluginEnablement);
+        TestAssert.Equal("FILES_INSTALLABLE_EDITOR_NOT_READY", fairyGui.ProjectReadiness);
 
         using var temp = new TempProject();
         CopyRepositoryFile("framework.addons.json", temp.Root);
