@@ -237,7 +237,7 @@ internal static class FairyGuiUiFormNavigationTests
                 AssertNoForbiddenRuntimeType(type, memberType);
             }
 
-            TestAssert.Equal("GameFrameworkAtGodot.ProjectDefault", type.Namespace);
+            TestAssert.Equal("GameFrameworkAtGodot.Runtime.FairyGui", type.Namespace);
         }
 
         var root = TestRepository.FindRepositoryRoot();
@@ -349,7 +349,7 @@ internal static class FairyGuiUiFormNavigationTests
         return new ResourceCatalogEntry(
             key,
             ResourceCatalogCategory.Ui,
-            $"res://addons/game_framework/fairygui/{packageName}/{packageName}_fui.bytes",
+            $"res://addons/game_framework_project_default/fairygui/{packageName}/{packageName}_fui.bytes",
             ResourceCatalogEntry.BytesExpectedType,
             ResourceLoadMode.DeferredSynchronous,
             ResourceCachePolicy.Session,
@@ -415,8 +415,8 @@ internal static class FairyGuiUiFormNavigationTests
 
     private static IEnumerable<string> RouteSourceFiles()
     {
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "FairyGuiUiFormScreenRouteModels.cs");
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "FairyGuiUiFormScreenRouter.cs");
+        yield return Path.Combine("packages", "runtime_fairygui", "payload", "src", "GameFramework.Runtime.FairyGui", "Runtime", "FairyGuiUiFormScreenRouteModels.cs");
+        yield return Path.Combine("packages", "runtime_fairygui", "payload", "src", "GameFramework.Runtime.FairyGui", "Runtime", "FairyGuiUiFormScreenRouter.cs");
     }
 
     private static IEnumerable<Type> PublicMemberTypes(Type payloadType)
@@ -579,7 +579,7 @@ internal static class FairyGuiUiFormNavigationTests
                 return ResourceCacheLookupResult.Miss(new ResourceCatalogEntry(
                     result.ResourceKey,
                     result.Category!.Value,
-                    "res://addons/game_framework/fairygui/cache_probe.bytes",
+                    "res://addons/game_framework_project_default/fairygui/cache_probe.bytes",
                     result.ExpectedType ?? ResourceCatalogEntry.ResourceExpectedType,
                     result.LoadMode!.Value,
                     result.CachePolicy!.Value,

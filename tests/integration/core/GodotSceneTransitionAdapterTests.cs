@@ -35,7 +35,7 @@ internal static class GodotSceneTransitionAdapterTests
         TestAssert.Equal(SceneTransitionState.Completed, sceneService.State);
         TestAssert.True(adapter.LastRequest is not null, "Adapter should receive a transition request.");
         TestAssert.Equal("scene.default.loading", adapter.LastRequest!.SceneKey);
-        TestAssert.Equal("res://scenes/default/Loading.tscn", adapter.LastRequest.ResourcePath);
+        TestAssert.Equal("res://addons/game_framework_project_default/scenes/default/Loading.tscn", adapter.LastRequest.ResourcePath);
     }
 
     public static void DuplicateActiveSceneTransitionIsRejectedAndDiagnosed()
@@ -150,7 +150,7 @@ internal static class GodotSceneTransitionAdapterTests
     {
         var root = TestRepository.FindRepositoryRoot();
         var sources = Directory
-            .EnumerateFiles(Path.Combine(root, "src", "GameFramework.ProjectDefault", "Runtime"), "*.cs", SearchOption.AllDirectories)
+            .EnumerateFiles(Path.Combine(root, "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime"), "*.cs", SearchOption.AllDirectories)
             .Where(IsProcedureFacingProjectDefaultSource)
             .Concat(
             [
@@ -202,10 +202,7 @@ internal static class GodotSceneTransitionAdapterTests
     {
         var adapterSource = File.ReadAllText(Path.Combine(
             TestRepository.FindRepositoryRoot(),
-            "src",
-            "GameFramework.Runtime.Core",
-            "Runtime",
-            "GodotSceneTransitionAdapter.cs"));
+            "src", "GameFramework.Runtime.Godot", "Runtime", "GodotSceneTransitionAdapter.cs"));
 
         RequireEvidence(adapterSource, "ChangeSceneToPackedDeferredAsync");
         RequireEvidence(adapterSource, "Callable.From");

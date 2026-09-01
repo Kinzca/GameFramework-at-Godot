@@ -3,7 +3,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>GameFrameworkAtGodot</RootNamespace>
-    <DefaultItemExcludes>$(DefaultItemExcludes);.godot/**;**/bin/**;**/obj/**;src/GameFrameworkManager.Cli/**;src/GameFrameworkManager.Core/**;tests/**;addons/game_framework/fairygui/source/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);.godot/**;**/bin/**;**/obj/**;src/GameFrameworkManager.Cli/**;src/GameFrameworkManager.Core/**;tests/**;packages/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'GameFramework-at-Godot'">

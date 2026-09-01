@@ -51,7 +51,7 @@ public sealed record ResourceKey
         return true;
     }
 
-    internal static string Require(string? resourceKey)
+    public static string Require(string? resourceKey)
     {
         if (TryNormalize(resourceKey, out var normalizedValue))
         {

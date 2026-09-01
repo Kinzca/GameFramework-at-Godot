@@ -331,9 +331,7 @@ internal static class GodotLoadingUiAdapterTests
 
         var controlHost = File.ReadAllText(Path.Combine(
             root,
-            "src",
-            "GameFramework.ProjectDefault",
-            "Runtime",
+            "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime",
             "GodotLoadingUiControlHost.cs"));
         TestAssert.True(controlHost.Contains("using Godot", StringComparison.Ordinal), "Concrete Godot UI surface should stay isolated in the Control host.");
         TestAssert.True(controlHost.Contains("PackedScene", StringComparison.Ordinal), "PackedScene should only be handled by the isolated Godot Control host.");
@@ -514,11 +512,11 @@ internal static class GodotLoadingUiAdapterTests
 
     private static IEnumerable<string> PlainAdapterSourceFiles()
     {
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "GodotLoadingUiAdapter.cs");
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "IGodotLoadingUiSurfaceHost.cs");
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "GodotLoadingUiSurfaceResult.cs");
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "GodotLoadingUiStatusSnapshot.cs");
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "GodotLoadingUiStatusBindingResult.cs");
+        yield return Path.Combine("packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime", "GodotLoadingUiAdapter.cs");
+        yield return Path.Combine("packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime", "IGodotLoadingUiSurfaceHost.cs");
+        yield return Path.Combine("packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime", "GodotLoadingUiSurfaceResult.cs");
+        yield return Path.Combine("packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime", "GodotLoadingUiStatusSnapshot.cs");
+        yield return Path.Combine("packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime", "GodotLoadingUiStatusBindingResult.cs");
     }
 
     private static IEnumerable<Type> PublicMemberTypes(Type payloadType)

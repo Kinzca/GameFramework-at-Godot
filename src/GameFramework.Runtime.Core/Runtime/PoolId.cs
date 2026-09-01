@@ -52,7 +52,7 @@ public sealed record PoolId
         return true;
     }
 
-    internal static string Require(string? poolId)
+    public static string Require(string? poolId)
     {
         if (TryNormalize(poolId, out var normalizedValue))
         {

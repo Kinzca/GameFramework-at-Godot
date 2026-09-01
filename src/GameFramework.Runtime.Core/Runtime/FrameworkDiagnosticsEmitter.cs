@@ -1,6 +1,6 @@
 namespace GameFrameworkAtGodot.Core;
 
-internal static class FrameworkDiagnosticsEmitter
+public static class FrameworkDiagnosticsEmitter
 {
     public static void Emit(
         IFrameworkDiagnostics diagnostics,

@@ -1,6 +1,6 @@
 namespace GameFrameworkAtGodot.Core;
 
-internal interface IAudioGroupStateAwareAudioPlaybackAdapter
+public interface IAudioGroupStateAwareAudioPlaybackAdapter
 {
     void SetGroupStateProvider(Func<AudioGroup, AudioGroupState> groupStateProvider);
 

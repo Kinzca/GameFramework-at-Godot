@@ -1,11 +1,12 @@
 using GameFrameworkAtGodot.Core;
+using GameFrameworkAtGodot.ProjectDefault;
 
 internal static class ConfigServiceLifecycleDiagnosticsTests
 {
     private const string CoreTableKey = "common_config";
     private const string ProjectDefaultTableKey = "projectdefault_startupconfig";
     private const string CoreBytesPath = ConfigGeneratedTableDefinition.GeneratedConfigBinDirectory + CoreTableKey + ".bytes";
-    private const string ProjectDefaultBytesPath = ConfigGeneratedTableDefinition.GeneratedConfigBinDirectory + ProjectDefaultTableKey + ".bytes";
+    private const string ProjectDefaultBytesPath = ProjectDefaultGeneratedConfig.SourcePackageBin + ProjectDefaultTableKey + ".bytes";
 
     public static void RootRegistersConfigServiceAsRequiredCoreLifecycleService()
     {
@@ -32,24 +33,15 @@ internal static class ConfigServiceLifecycleDiagnosticsTests
 
         root.BootAsync(CancellationToken.None).GetAwaiter().GetResult();
         var config = root.GetService<IConfigService>();
-        var startup = config.GetTable<cfg.ProjectDefault.StartupConfig>();
-        var startupRow = config.GetRow<cfg.ProjectDefault.DefaultStartupConfig>(ProjectDefaultTableKey, "default");
         var coreDescriptor = config.SnapshotInfo.TableDescriptors.Single(descriptor => descriptor.TableKey == CoreTableKey);
-        var projectDefaultDescriptor = config.SnapshotInfo.TableDescriptors.Single(descriptor => descriptor.TableKey == ProjectDefaultTableKey);
 
         TestAssert.True(config.IsLoaded, "Successful Core boot should keep generated config loaded.");
         TestAssert.Equal("sprint-4.generated-config.v1", config.SnapshotInfo.SchemaVersion);
-        TestAssert.Equal(9, config.SnapshotInfo.TableDescriptors.Count);
+        TestAssert.Equal(1, config.SnapshotInfo.TableDescriptors.Count);
         TestAssert.Equal(ConfigTableLoadStatus.Loaded, coreDescriptor.LoadStatus);
         TestAssert.Equal(FrameworkPackageCategory.Core, coreDescriptor.Category);
         TestAssert.True(coreDescriptor.RequiredForCoreBoot, "common_config should be the required Core GF-CONFIG boot table.");
-        TestAssert.Equal(ConfigTableLoadStatus.Loaded, projectDefaultDescriptor.LoadStatus);
-        TestAssert.Equal(FrameworkPackageCategory.ProjectDefault, projectDefaultDescriptor.Category);
-        TestAssert.True(!projectDefaultDescriptor.RequiredForCoreBoot, "Project Default startup config must not become a Core-only boot blocker.");
-        TestAssert.Equal("default", startup.ConfigId);
-        TestAssert.Equal("scene.default.loading", startup.LoadingSceneKey);
-        TestAssert.Equal("scene.default.main_menu", startup.MainMenuSceneKey);
-        TestAssert.Equal("scene.default.main_menu", startupRow.MainMenuSceneKey);
+        TestAssert.True(!config.TryGetTable<cfg.ProjectDefault.StartupConfig>(out _), "Core-only boot must not load optional ProjectDefault tables.");
         TestAssert.True(config.Validate().Succeeded, "Loaded generated config snapshot should validate successfully.");
 
         root.ShutdownFrameworkAsync(CancellationToken.None).GetAwaiter().GetResult();
@@ -93,7 +85,9 @@ internal static class ConfigServiceLifecycleDiagnosticsTests
     {
         using var fixture = GeneratedConfigFixture.Create();
         fixture.Delete(ProjectDefaultBytesPath);
-        var root = CreateRoot(fixture.Root, ConfigGeneratedTablesLoadOptions.DefaultTableDefinitions);
+        var root = CreateRoot(
+            fixture.Root,
+            ProjectDefaultGeneratedConfig.CreateSourcePackageLoadOptions(fixture.Root).TableDefinitions);
 
         root.BootAsync(CancellationToken.None).GetAwaiter().GetResult();
         var config = root.GetService<IConfigService>();
@@ -235,7 +229,7 @@ internal static class ConfigServiceLifecycleDiagnosticsTests
         {
             var root = Path.Combine(Path.GetTempPath(), "gf-config-lifecycle-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Path.Combine(root, "addons", "game_framework", "generated", "config", "bin"));
-            foreach (var definition in ConfigGeneratedTablesLoadOptions.DefaultTableDefinitions)
+            foreach (var definition in ProjectDefaultGeneratedConfig.CreateSourcePackageLoadOptions(root).TableDefinitions)
             {
                 var source = Path.Combine(TestRepository.FindRepositoryRoot(), ToSystemPath(definition.GeneratedBytePath));
                 var destination = Path.Combine(root, ToSystemPath(definition.GeneratedBytePath));

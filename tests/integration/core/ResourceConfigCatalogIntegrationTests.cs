@@ -6,6 +6,7 @@ internal static class ResourceConfigCatalogIntegrationTests
     public static void GeneratedStartupSceneKeysValidateAgainstResourceCatalogAndFiles()
     {
         var repositoryRoot = TestRepository.FindRepositoryRoot();
+        using var installedPackage = new ProjectDefaultPackageFixture();
         var config = CreateConfigService(repositoryRoot);
         var configLoad = config.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
         var startup = DefaultStartupSettingsReader.Read(config, new BufferedFrameworkDiagnostics());
@@ -16,7 +17,7 @@ internal static class ResourceConfigCatalogIntegrationTests
             resourceService,
             catalog,
             StartupSceneKeys(startup),
-            repositoryRoot);
+            installedPackage.Root);
 
         TestAssert.True(configLoad.Succeeded, "Generated config should load before resource catalog enrichment checks.");
         TestAssert.True(validation.Succeeded, "Generated startup scene keys should validate against GF-RESOURCE and local scene files.");
@@ -43,6 +44,7 @@ internal static class ResourceConfigCatalogIntegrationTests
     public static void ConfigBackedCatalogValidationRunsAfterIndependentResourceBoot()
     {
         var repositoryRoot = TestRepository.FindRepositoryRoot();
+        using var installedPackage = new ProjectDefaultPackageFixture();
         var catalog = ProjectDefaultRuntimeCatalog.CreateResourceCatalog();
         var resourceService = CreateInitializedResourceService(catalog);
         var preConfigResolution = resourceService.Resolve(DefaultStartupSettingsKeys.DefaultLoadingSceneKey);
@@ -59,7 +61,7 @@ internal static class ResourceConfigCatalogIntegrationTests
             resourceService,
             catalog,
             StartupSceneKeys(startup),
-            repositoryRoot);
+            installedPackage.Root);
 
         TestAssert.True(configLoad.Succeeded, "GF-CONFIG should load generated startup config after GF-RESOURCE is already initialized.");
         TestAssert.True(validation.Succeeded, "Config-backed catalog validation should run after both services are available.");
@@ -118,7 +120,7 @@ internal static class ResourceConfigCatalogIntegrationTests
 
     private static ConfigService CreateConfigService(string repositoryRoot)
     {
-        return new ConfigService(new GeneratedConfigTablesLoader(new ConfigGeneratedTablesLoadOptions(repositoryRoot)));
+        return new ConfigService(new GeneratedConfigTablesLoader(ProjectDefaultGeneratedConfig.CreateSourcePackageLoadOptions(repositoryRoot)));
     }
 
     private static ResourceService CreateInitializedResourceService(ResourceCatalog catalog)

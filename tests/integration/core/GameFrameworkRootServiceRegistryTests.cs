@@ -149,10 +149,7 @@ internal static class GameFrameworkRootServiceRegistryTests
 
         var source = File.ReadAllText(Path.Combine(
             TestRepository.FindRepositoryRoot(),
-            "src",
-            "GameFramework.Runtime.Core",
-            "Runtime",
-            "GameFrameworkRoot.cs"));
+            "src", "GameFramework.Runtime.Godot", "Runtime", "GameFrameworkRoot.cs"));
         TestAssert.True(!source.Contains("Free(", StringComparison.Ordinal), "GameFrameworkRoot shutdown must not free the Autoload root.");
         TestAssert.True(!source.Contains("QueueFree(", StringComparison.Ordinal), "GameFrameworkRoot shutdown must not queue-free the Autoload root.");
         TestAssert.True(source.Contains("FrameworkRootRuntime", StringComparison.Ordinal), "GameFrameworkRoot should delegate service boot to the pure Core runtime.");

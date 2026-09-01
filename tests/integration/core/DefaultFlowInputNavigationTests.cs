@@ -227,7 +227,7 @@ internal static class DefaultFlowInputNavigationTests
             }
         }
 
-        var source = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/DefaultFlowInputNavigationIntegration.cs");
+        var source = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/DefaultFlowInputNavigationIntegration.cs");
         var coreInputContractText = string.Join(
             "\n",
             new[]

@@ -14,7 +14,7 @@ internal static class EndToEndRuntimeChainSmokeTests
         var autoloads = ParseAutoloads(projectText);
 
         TestAssert.True(autoloads.TryGetValue("GameFrameworkRoot", out var rootAutoload), "GameFrameworkRoot Autoload should exist.");
-        TestAssert.Equal("*res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs", rootAutoload);
+        TestAssert.Equal("*res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs", rootAutoload);
         TestAssert.Equal(1, autoloads.Keys.Count(name => name == "GameFrameworkRoot"));
         TestAssert.True(projectText.Contains("run/main_scene=\"res://scenes/core/CoreBootstrap.tscn\"", StringComparison.Ordinal), "CoreBootstrap should remain the stable main scene entry.");
         TestAssert.True(bootstrapSceneText.Contains("[node name=\"CoreBootstrap\" type=\"Node\"", StringComparison.Ordinal), "CoreBootstrap should remain a minimal runtime scene root.");
@@ -78,7 +78,7 @@ internal static class EndToEndRuntimeChainSmokeTests
         TestAssert.Equal(FrameworkPackageCategory.ProjectDefault, descriptor.Category);
         TestAssert.True(!descriptor.RequiredForCoreBoot, "Project Default startup config must not become a Core boot requirement.");
         TestAssert.Equal(ConfigTableLoadStatus.Loaded, descriptor.LoadStatus);
-        TestAssert.Equal("addons/game_framework/generated/config/bin/projectdefault_startupconfig.bytes", descriptor.GeneratedBytePath);
+        TestAssert.Equal("packages/project_default/payload/generated/config/bin/projectdefault_startupconfig.bytes", descriptor.GeneratedBytePath);
 
         var startup = DefaultStartupSettingsReader.Read(config, diagnostics);
         TestAssert.Equal(DefaultStartupSettingsKeys.DefaultMainSceneKey, startup.MainSceneKey);
@@ -381,7 +381,7 @@ internal static class EndToEndRuntimeChainSmokeTests
 
     private static ConfigService CreateGeneratedConfigService()
     {
-        return new ConfigService(new GeneratedConfigTablesLoader(new ConfigGeneratedTablesLoadOptions(TestRepository.FindRepositoryRoot())));
+        return new ConfigService(new GeneratedConfigTablesLoader(ProjectDefaultGeneratedConfig.CreateSourcePackageLoadOptions(TestRepository.FindRepositoryRoot())));
     }
 
     private static void AssertSceneResource(ResourceResolveResult result, string resourceKey)
@@ -478,17 +478,17 @@ internal static class EndToEndRuntimeChainSmokeTests
     private static IReadOnlyList<(string Path, string Text)> ConfigFacingProjectDefaultSources()
     {
         return ReadSources(
-            Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "DefaultStartupSettingsProcedure.cs"),
-            Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "DefaultStartupSettingsReader.cs"));
+            Path.Combine("packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime", "DefaultStartupSettingsProcedure.cs"),
+            Path.Combine("packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime", "DefaultStartupSettingsReader.cs"));
     }
 
     private static IReadOnlyList<(string Path, string Text)> ProcedureSceneBoundarySources()
     {
         return ReadSources(
             Path.Combine("src", "GameFramework.Runtime.Core", "Runtime", "ProcedureSceneRequestBoundary.cs"),
-            Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "DefaultFlowProcedure.cs"),
-            Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "DefaultFlowProcedureRegistrar.cs"),
-            Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "DefaultFlowStartupExtension.cs"));
+            Path.Combine("packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime", "DefaultFlowProcedure.cs"),
+            Path.Combine("packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime", "DefaultFlowProcedureRegistrar.cs"),
+            Path.Combine("packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime", "DefaultFlowStartupExtension.cs"));
     }
 
     private static IReadOnlyList<(string Path, string Text)> UiContractBoundarySources()
@@ -498,8 +498,8 @@ internal static class EndToEndRuntimeChainSmokeTests
             Path.Combine("src", "GameFramework.Runtime.Core", "Runtime", "UiHandle.cs"),
             Path.Combine("src", "GameFramework.Runtime.Core", "Runtime", "UiOpenResult.cs"),
             Path.Combine("src", "GameFramework.Runtime.Core", "Runtime", "UiCloseResult.cs"),
-            Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "GodotLoadingUiAdapter.cs"),
-            Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "IGodotLoadingUiSurfaceHost.cs"));
+            Path.Combine("packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime", "GodotLoadingUiAdapter.cs"),
+            Path.Combine("packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime", "IGodotLoadingUiSurfaceHost.cs"));
     }
 
     private static IReadOnlyList<(string Path, string Text)> ReadSources(params string[] relativePaths)
@@ -519,10 +519,13 @@ internal static class EndToEndRuntimeChainSmokeTests
 
     private static string RuntimeCoreSource(string fileName)
     {
+        var module = fileName.Equals("GameFrameworkRoot.cs", StringComparison.Ordinal)
+            ? "GameFramework.Runtime.Godot"
+            : "GameFramework.Runtime.Core";
         return File.ReadAllText(Path.Combine(
             TestRepository.FindRepositoryRoot(),
             "src",
-            "GameFramework.Runtime.Core",
+            module,
             "Runtime",
             fileName));
     }
@@ -703,7 +706,7 @@ internal static class EndToEndRuntimeChainSmokeTests
                     rowCount: 0,
                     FrameworkPackageCategory.ProjectDefault,
                     requiredForCoreBoot: false,
-                    generatedBytePath: "addons/game_framework/generated/config/bin/projectdefault_startupconfig.bytes",
+                    generatedBytePath: "packages/project_default/payload/generated/config/bin/projectdefault_startupconfig.bytes",
                     ConfigTableLoadStatus.NotLoaded)
             ]);
 

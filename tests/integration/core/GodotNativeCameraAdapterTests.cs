@@ -29,9 +29,7 @@ internal static class GodotNativeCameraAdapterTests
 
         var hostSource = File.ReadAllText(Path.Combine(
             TestRepository.FindRepositoryRoot(),
-            "src",
-            "GameFramework.ProjectDefault",
-            "Runtime",
+            "src", "GameFramework.Runtime.Godot", "Runtime",
             "GodotNativeCameraHost.cs"));
         RequireEvidence(hostSource, "Camera2D");
         RequireEvidence(hostSource, "Camera3D");

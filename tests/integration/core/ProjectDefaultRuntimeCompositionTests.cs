@@ -306,9 +306,7 @@ internal static class ProjectDefaultRuntimeCompositionTests
 
         var compositionSource = File.ReadAllText(Path.Combine(
             repositoryRoot,
-            "src",
-            "GameFramework.ProjectDefault",
-            "Runtime",
+            "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime",
             "ProjectDefaultRuntimeComposition.cs"));
         RejectContains(compositionSource, "ICameraService", "ProjectDefaultRuntimeComposition.cs");
         RejectContains(compositionSource, "IEntityService", "ProjectDefaultRuntimeComposition.cs");

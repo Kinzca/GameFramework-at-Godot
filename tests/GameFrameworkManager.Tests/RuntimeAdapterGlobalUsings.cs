@@ -1,0 +1,5 @@
+global using GameFrameworkAtGodot.Runtime.FairyGui;
+global using GameFrameworkAtGodot.Runtime.Godot;
+global using FairyGuiRuntimeHostResult = GameFrameworkAtGodot.ProjectDefault.FairyGuiRuntimeHostResult;
+global using FairyGuiRuntimePackageDefinition = GameFrameworkAtGodot.ProjectDefault.FairyGuiRuntimePackageDefinition;
+global using IFairyGuiRuntimeHost = GameFrameworkAtGodot.ProjectDefault.IFairyGuiRuntimeHost;

@@ -169,10 +169,13 @@ internal static class GodotRuntimeTimerTickTests
 
     private static string ReadRuntimeSource(string fileName)
     {
+        var module = fileName.Equals("GameFrameworkRoot.cs", StringComparison.Ordinal)
+            ? "GameFramework.Runtime.Godot"
+            : "GameFramework.Runtime.Core";
         var path = Path.Combine(
             TestRepository.FindRepositoryRoot(),
             "src",
-            "GameFramework.Runtime.Core",
+            module,
             "Runtime",
             fileName);
         TestAssert.True(File.Exists(path), "Expected runtime source file to exist: " + fileName);

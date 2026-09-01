@@ -93,6 +93,7 @@
     <Compile Include="../integration/tools/LubanBaselineImportBoundaryTests.cs" Link="Integration/Tools/LubanBaselineImportBoundaryTests.cs" />
     <Compile Include="../integration/tools/LubanGodotOutputPathTests.cs" Link="Integration/Tools/LubanGodotOutputPathTests.cs" />
     <Compile Include="../integration/tools/LubanDefaultStartupConfigGenerationTests.cs" Link="Integration/Tools/LubanDefaultStartupConfigGenerationTests.cs" />
+    <Compile Include="../integration/tools/ProjectDefaultOptionalPackageTests.cs" Link="Integration/Tools/ProjectDefaultOptionalPackageTests.cs" />
     <Compile Include="../integration/tools/LubanGenerationEvidenceTests.cs" Link="Integration/Tools/LubanGenerationEvidenceTests.cs" />
     <Compile Include="../integration/tools/ResourceCatalogEvidenceTests.cs" Link="Integration/Tools/ResourceCatalogEvidenceTests.cs" />
     <Compile Include="../integration/tools/GodotLoadingUiSceneEvidenceTests.cs" Link="Integration/Tools/GodotLoadingUiSceneEvidenceTests.cs" />
@@ -195,7 +196,7 @@
     <Compile Include="../unit/tools/CoreValidationReportTests.cs" Link="Unit/Tools/CoreValidationReportTests.cs" />
     <Compile Include="../unit/tools/BuildProfileContractTests.cs" Link="Unit/Tools/BuildProfileContractTests.cs" />
     <PackageReference Include="GodotSharp" Version="4.7.0" PrivateAssets="all" />
-    <ProjectReference Include="../../GameFramework-at-Godot.csproj" />
+    <ProjectReference Include="../../GameFramework-at-Godot.csproj" AdditionalProperties="GF_INCLUDE_PROJECT_DEFAULT=true" />
     <ProjectReference Include="../../src/GameFrameworkManager.Core/GameFrameworkManager.Core.csproj" />
     <ProjectReference Include="../../src/GameFrameworkManager.Cli/GameFrameworkManager.Cli.csproj" />
   </ItemGroup>

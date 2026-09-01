@@ -8,124 +8,27 @@
   "platform": "editor",
   "catalog_entries": [
     {
-      "resource_key": "config.project_default.startup",
+      "resource_key": "config.core.common",
       "logical_type": "config",
-      "baseline_path": "res://addons/game_framework/generated/config/bin/projectdefault_startupconfig.bytes",
+      "baseline_path": "res://addons/game_framework/generated/config/bin/common_config.bytes",
       "expected_type": "Bytes",
       "load_mode": "synchronous",
       "cache_policy": "permanent",
       "source": "generated_config",
-      "package_id": "project_default",
-      "content_hash": "80628c6ba5f0b86c0d0e31cb69227af388c5814af32187f3bb713766bd6b23d5",
-      "size_bytes": 120,
-      "dependencies": [],
-      "required_for_boot": true
-    },
-    {
-      "resource_key": "scene.default.boot",
-      "logical_type": "scene",
-      "baseline_path": "res://scenes/default/BootScene.tscn",
-      "expected_type": "PackedScene",
-      "load_mode": "deferred_synchronous",
-      "cache_policy": "scene_transition",
-      "source": "built_in",
-      "package_id": "project_default",
-      "content_hash": "3157614a2146ae8b264c589e717be4dda1574a30c13536679853afc88b39fa42",
-      "size_bytes": 294,
-      "dependencies": [],
-      "required_for_boot": true
-    },
-    {
-      "resource_key": "scene.default.loading",
-      "logical_type": "scene",
-      "baseline_path": "res://scenes/default/Loading.tscn",
-      "expected_type": "PackedScene",
-      "load_mode": "deferred_synchronous",
-      "cache_policy": "scene_transition",
-      "source": "built_in",
-      "package_id": "project_default",
-      "content_hash": "0ad36b65ed270ff562ea995b8ef1dd2e6b59570128a6b140323747f72961853a",
-      "size_bytes": 2243,
-      "dependencies": [
-        "ui.default.loading"
-      ],
-      "required_for_boot": true
-    },
-    {
-      "resource_key": "scene.default.main_menu",
-      "logical_type": "scene",
-      "baseline_path": "res://scenes/default/MainMenu.tscn",
-      "expected_type": "PackedScene",
-      "load_mode": "deferred_synchronous",
-      "cache_policy": "scene_transition",
-      "source": "built_in",
-      "package_id": "project_default",
-      "content_hash": "d3c57da2a616134ee9d7ed62c1393f66388bc53b4d9d78a94b631ebbc6e75f54",
-      "size_bytes": 352,
-      "dependencies": [
-        "ui.default.home"
-      ],
-      "required_for_boot": true
-    },
-    {
-      "resource_key": "ui.default.guide",
-      "logical_type": "ui",
-      "baseline_path": "res://addons/game_framework/fairygui/FrameworkGuide/FrameworkGuide_fui.bytes",
-      "expected_type": "Bytes",
-      "load_mode": "deferred_synchronous",
-      "cache_policy": "session",
-      "source": "editor_authored",
-      "package_id": "fairygui_template",
-      "content_hash": "a5a6c0e077d836c7e7b9f665f0fa08c22fe1ad52570c3d3b4a3795ba96b458fd",
-      "size_bytes": 3882,
-      "dependencies": [],
-      "required_for_boot": false
-    },
-    {
-      "resource_key": "ui.default.home",
-      "logical_type": "ui",
-      "baseline_path": "res://addons/game_framework/fairygui/FrameworkHome/FrameworkHome_fui.bytes",
-      "expected_type": "Bytes",
-      "load_mode": "deferred_synchronous",
-      "cache_policy": "session",
-      "source": "editor_authored",
-      "package_id": "fairygui_template",
-      "content_hash": "9c865ddbe4fb053ea543bf6e6f860045c254232f18e81296b31b3468b774879d",
-      "size_bytes": 1628,
-      "dependencies": [
-        "ui.default.guide"
-      ],
-      "required_for_boot": false
-    },
-    {
-      "resource_key": "ui.default.loading",
-      "logical_type": "ui",
-      "baseline_path": "res://addons/game_framework/fairygui/FrameworkLoading/FrameworkLoading_fui.bytes",
-      "expected_type": "Bytes",
-      "load_mode": "deferred_synchronous",
-      "cache_policy": "session",
-      "source": "editor_authored",
-      "package_id": "fairygui_template",
-      "content_hash": "f94e0e366ceef628d94ae446d63801eae5b95e89ec5d4f18391807b86c6be6f6",
-      "size_bytes": 1230,
+      "package_id": "core",
+      "content_hash": "45051bc3dcc513cb660d7727f37124e348a8e351021b799c385f039d8ec34449",
+      "size_bytes": 43,
       "dependencies": [],
       "required_for_boot": true
     }
   ],
   "package_entries": [
     {
-      "package_id": "fairygui_template",
+      "package_id": "core",
       "baseline": true,
-      "resource_count": 3,
-      "size_bytes": 6740,
-      "content_hash": "93de62964c17c5cafa99c74069f7fa8784e29580fb706af1b236b50d9646ca8f"
-    },
-    {
-      "package_id": "project_default",
-      "baseline": true,
-      "resource_count": 4,
-      "size_bytes": 3009,
-      "content_hash": "53066f0c2dd6412bde1c0a43f227c4da7a95d4a61bf30edae189c1c5f5f1625e"
+      "resource_count": 1,
+      "size_bytes": 43,
+      "content_hash": "8cf927b50f82fbfb5e92f6e13d109c914054a0d85b847d9b4e77c733af469516"
     }
   ]
 }

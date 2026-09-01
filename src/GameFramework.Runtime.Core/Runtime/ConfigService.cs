@@ -14,7 +14,6 @@ public sealed class ConfigService : IConfigService
     private readonly Dictionary<(string TableKey, string RowKey), object> _rowsByKey = [];
     private ConfigSnapshotInfo _snapshotInfo = ConfigSnapshotInfo.Empty;
     private ConfigValidationReport _lastReport = ConfigValidationReport.Success();
-    private cfg.Tables? _tables;
 
     /// <summary>Creates a config service backed by the generated tables loader.</summary>
     public ConfigService(GeneratedConfigTablesLoader loader)
@@ -146,7 +145,6 @@ public sealed class ConfigService : IConfigService
     /// <inheritdoc />
     public Task<ConfigReloadResult> ReloadAsync(CancellationToken cancellationToken)
     {
-        var previousTables = _tables;
         var previousSnapshot = _snapshotInfo;
         var previousReport = _lastReport;
         var previousTableMap = new Dictionary<Type, object>(_tablesByType);
@@ -158,7 +156,6 @@ public sealed class ConfigService : IConfigService
 
         if (!result.Succeeded)
         {
-            _tables = previousTables;
             _snapshotInfo = previousSnapshot;
             _lastReport = previousReport;
             ReplaceDictionary(_tablesByType, previousTableMap);
@@ -178,15 +175,9 @@ public sealed class ConfigService : IConfigService
 
     private void ApplySnapshot(ConfigGeneratedTablesLoadResult result)
     {
-        _tables = result.Tables;
         _snapshotInfo = result.SnapshotInfo!;
         _tablesByType.Clear();
         _rowsByKey.Clear();
-
-        if (_tables is not null)
-        {
-            RegisterTable(_tables, "cfg.Tables", _tables);
-        }
 
         foreach (var (tableKey, table) in result.LoadedTables)
         {
@@ -252,7 +243,6 @@ public sealed class ConfigService : IConfigService
 
     private void ClearLoadedState()
     {
-        _tables = null;
         _snapshotInfo = ConfigSnapshotInfo.Empty;
         _tablesByType.Clear();
         _rowsByKey.Clear();

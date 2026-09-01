@@ -62,7 +62,7 @@ internal static class SettingsServiceTests
             ("", SettingsValidation.EmptyKeyCode),
             ("   ", SettingsValidation.EmptyKeyCode),
             ("Main Menu Volume", SettingsValidation.MalformedKeyCode),
-            ("res://scenes/default/MainMenu.tscn", SettingsValidation.ForbiddenKeyReferenceCode),
+            ("res://addons/game_framework_project_default/scenes/default/MainMenu.tscn", SettingsValidation.ForbiddenKeyReferenceCode),
             ("/Users/example/project/settings.json", SettingsValidation.ForbiddenKeyReferenceCode),
             ("C:\\project\\settings.json", SettingsValidation.ForbiddenKeyReferenceCode),
             ("project.default.audio_adapter.volume", SettingsValidation.ProjectDefaultKeyCode),

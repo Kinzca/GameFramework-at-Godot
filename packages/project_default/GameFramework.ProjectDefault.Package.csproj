@@ -1,0 +1,19 @@
+<Project Sdk="Godot.NET.Sdk/4.7.0">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RootNamespace>GameFrameworkAtGodot.ProjectDefault</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="payload/src/**/*.cs" />
+    <Compile Include="payload/generated/config/**/*.cs" />
+    <Compile Include="../../addons/game_framework/generated/config/**/*.cs"
+             Exclude="../../addons/game_framework/generated/config/CoreTablesStub.cs;../../addons/game_framework/generated/config/**/obj/**/*.cs;../../addons/game_framework/generated/config/**/bin/**/*.cs" />
+    <ProjectReference Include="../../src/GameFramework.Runtime.Core/GameFramework.Runtime.Core.csproj" />
+    <ProjectReference Include="../../src/GameFramework.Runtime.Godot/GameFramework.Runtime.Godot.csproj" />
+    <ProjectReference Include="../runtime_fairygui/GameFramework.Runtime.FairyGui.Package.csproj" />
+  </ItemGroup>
+</Project>

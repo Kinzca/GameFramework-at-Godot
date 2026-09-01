@@ -13,7 +13,7 @@ internal static class ObjectPoolSceneNodeDescriptorTests
             "pool.scene.raw_path",
             PoolObjectKind.SceneNode,
             typeof(TestSceneNode),
-            resourceKey: "res://scenes/default/MainMenu.tscn",
+            resourceKey: "res://addons/game_framework_project_default/scenes/default/MainMenu.tscn",
             initialCapacity: 0,
             maxCapacity: 1,
             PoolOverflowPolicy.ExpandUntilMax,
@@ -172,7 +172,7 @@ internal static class ObjectPoolSceneNodeDescriptorTests
         [
             ResourceCatalogEntry.Scene(
                 SceneResourceKey,
-                "res://scenes/default/MainMenu.tscn",
+                "res://addons/game_framework_project_default/scenes/default/MainMenu.tscn",
                 ResourceLoadMode.DeferredSynchronous,
                 ResourceCachePolicy.SceneTransition,
                 ResourceCatalogSource.EditorAuthored,
@@ -180,7 +180,7 @@ internal static class ObjectPoolSceneNodeDescriptorTests
                 displayName: "Projectile Scene Pool"),
             ResourceCatalogEntry.Scene(
                 PermanentSceneResourceKey,
-                "res://scenes/default/MainMenu.tscn",
+                "res://addons/game_framework_project_default/scenes/default/MainMenu.tscn",
                 ResourceLoadMode.DeferredSynchronous,
                 ResourceCachePolicy.Permanent,
                 ResourceCatalogSource.EditorAuthored,

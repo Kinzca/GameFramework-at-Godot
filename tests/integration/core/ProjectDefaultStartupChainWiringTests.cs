@@ -72,8 +72,8 @@ internal static class ProjectDefaultStartupChainWiringTests
         TestAssert.True(typeof(IDefaultLoadingStatusSink).IsAssignableFrom(typeof(GodotLoadingUiAdapter)), "Godot Loading UI must implement the adapter-neutral status sink.");
         TestAssert.True(typeof(IDefaultLoadingStatusSink).IsAssignableFrom(typeof(FairyGuiUiFormAdapter)), "The selected FairyGUI UIForm adapter must implement the same status sink.");
 
-        var source = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/DefaultFlowStartupExtension.cs") +
-            ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/DefaultStartupSettingsProcedure.cs");
+        var source = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/DefaultFlowStartupExtension.cs") +
+            ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/DefaultStartupSettingsProcedure.cs");
         RejectContains(source, "ResourceLoader");
         RejectContains(source, "SceneTree");
         RejectContains(source, "ChangeSceneTo");

@@ -51,7 +51,7 @@ public sealed record UiKey
         return true;
     }
 
-    internal static string Require(string? uiKey)
+    public static string Require(string? uiKey)
     {
         if (TryNormalize(uiKey, out var normalizedValue))
         {

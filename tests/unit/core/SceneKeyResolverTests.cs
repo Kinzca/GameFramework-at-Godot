@@ -11,8 +11,8 @@ internal static class SceneKeyResolverTests
         var loading = catalog.Entries.Single(entry => entry.SceneKey == "scene.default.loading");
         var mainMenu = catalog.Entries.Single(entry => entry.SceneKey == "scene.default.main_menu");
 
-        TestAssert.Equal("res://scenes/default/Loading.tscn", loading.Path);
-        TestAssert.Equal("res://scenes/default/MainMenu.tscn", mainMenu.Path);
+        TestAssert.Equal("res://addons/game_framework_project_default/scenes/default/Loading.tscn", loading.Path);
+        TestAssert.Equal("res://addons/game_framework_project_default/scenes/default/MainMenu.tscn", mainMenu.Path);
         TestAssert.Equal(SceneCatalogEntry.PackedSceneExpectedType, loading.ExpectedType);
         TestAssert.Equal("default-loading", loading.DiagnosticName);
         TestAssert.Equal("Default Main Menu", mainMenu.DisplayName);
@@ -29,7 +29,7 @@ internal static class SceneKeyResolverTests
 
         TestAssert.True(first.Succeeded, "Known scene key should resolve.");
         TestAssert.Equal("scene.default.loading", first.SceneKey);
-        TestAssert.Equal("res://scenes/default/Loading.tscn", first.Path);
+        TestAssert.Equal("res://addons/game_framework_project_default/scenes/default/Loading.tscn", first.Path);
         TestAssert.Equal(SceneCatalogEntry.PackedSceneExpectedType, first.ExpectedType);
         TestAssert.Equal("Scene key resolved.", first.Message);
         TestAssert.Equal(first, second);
@@ -75,8 +75,8 @@ internal static class SceneKeyResolverTests
         var duplicateKey = "scene.default.loading";
         var entries = new[]
         {
-            new SceneCatalogEntry(duplicateKey, "res://scenes/default/Loading.tscn"),
-            new SceneCatalogEntry("scene.default.main_menu", "res://scenes/default/MainMenu.tscn"),
+            new SceneCatalogEntry(duplicateKey, "res://addons/game_framework_project_default/scenes/default/Loading.tscn"),
+            new SceneCatalogEntry("scene.default.main_menu", "res://addons/game_framework_project_default/scenes/default/MainMenu.tscn"),
             new SceneCatalogEntry(duplicateKey, "res://scenes/alternate/Loading.tscn")
         };
 
@@ -154,7 +154,7 @@ internal static class SceneKeyResolverTests
 
         var duplicateResult = SceneCatalog.ValidateDefinitions(
         [
-            new SceneCatalogEntryDefinition("scene.default.loading", "res://scenes/default/Loading.tscn"),
+            new SceneCatalogEntryDefinition("scene.default.loading", "res://addons/game_framework_project_default/scenes/default/Loading.tscn"),
             new SceneCatalogEntryDefinition("scene.default.loading", "res://scenes/duplicate/Loading.tscn")
         ]);
 
@@ -231,7 +231,7 @@ internal static class SceneKeyResolverTests
     {
         var result = SceneCatalog.ValidateDefinitions(
         [
-            new SceneCatalogEntryDefinition("scene.default.loading", "res://scenes/default/Loading.tscn"),
+            new SceneCatalogEntryDefinition("scene.default.loading", "res://addons/game_framework_project_default/scenes/default/Loading.tscn"),
             new SceneCatalogEntryDefinition("scene.remote.loading", "https://cdn.example.test/manifest/loading.tscn"),
             new SceneCatalogEntryDefinition("scene.patch.loading", "user://patches/loading.tscn")
         ]);
@@ -249,7 +249,7 @@ internal static class SceneKeyResolverTests
         var resolved = resolver.Resolve("scene.default.loading");
 
         TestAssert.True(resolved.Succeeded, "A separate invalid candidate should not block a valid baseline entry.");
-        TestAssert.Equal("res://scenes/default/Loading.tscn", resolved.Path);
+        TestAssert.Equal("res://addons/game_framework_project_default/scenes/default/Loading.tscn", resolved.Path);
     }
 
     private static void RequireProperty(Type owner, string name, Type propertyType)

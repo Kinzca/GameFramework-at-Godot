@@ -36,7 +36,7 @@ internal static class RuntimeDebugProjectDefaultPanelAdapterTests
     public static void ProjectDefaultAdapterDocumentsLocalDevelopmentPathAndAvoidsCoreDependency()
     {
         var rootRuntimeSource = ReadRepositoryFile("src/GameFramework.Runtime.Core/Runtime/FrameworkRootRuntime.cs");
-        var rootSource = ReadRepositoryFile("src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs");
+        var rootSource = ReadRepositoryFile("src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs");
 
         RequireDoesNotContain(
             rootRuntimeSource,

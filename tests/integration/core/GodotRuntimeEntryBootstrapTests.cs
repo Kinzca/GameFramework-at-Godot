@@ -218,10 +218,13 @@ internal static class GodotRuntimeEntryBootstrapTests
 
     private static string RuntimeSource(string fileName)
     {
+        var module = fileName.Equals("GameFrameworkRoot.cs", StringComparison.Ordinal)
+            ? "GameFramework.Runtime.Godot"
+            : "GameFramework.Runtime.Core";
         return File.ReadAllText(Path.Combine(
             TestRepository.FindRepositoryRoot(),
             "src",
-            "GameFramework.Runtime.Core",
+            module,
             "Runtime",
             fileName));
     }

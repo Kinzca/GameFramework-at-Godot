@@ -13,7 +13,7 @@ public sealed class FrameworkRootRuntime
     private readonly IEventBus _eventBus;
     private ISceneKeyResolver _sceneKeyResolver;
     private readonly ISceneService _sceneService;
-    private readonly IConfigService _configService;
+    private IConfigService _configService;
     private ISettingsService _settingsService;
     private ILocalizationService _localizationService;
     private ISaveService _saveService;
@@ -252,7 +252,8 @@ public sealed class FrameworkRootRuntime
     public void ConfigureRuntimeDataServices(
         ISettingsService settingsService,
         ILocalizationService localizationService,
-        ISaveService saveService)
+        ISaveService saveService,
+        IConfigService? configService = null)
     {
         if (BootState != FrameworkBootState.NotBooted)
         {
@@ -262,6 +263,10 @@ public sealed class FrameworkRootRuntime
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
         _localizationService = localizationService ?? throw new ArgumentNullException(nameof(localizationService));
         _saveService = saveService ?? throw new ArgumentNullException(nameof(saveService));
+        if (configService is not null)
+        {
+            _configService = configService;
+        }
     }
 
     /// <summary>Configures an optional plain-result observer for the selected input frame updater.</summary>

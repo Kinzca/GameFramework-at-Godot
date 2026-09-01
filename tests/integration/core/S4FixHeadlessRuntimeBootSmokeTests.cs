@@ -42,7 +42,7 @@ internal static class S4FixHeadlessRuntimeBootSmokeTests
 
     public static void GameFrameworkRootExposesSanitizedProbeWithoutDefaultDependency()
     {
-        var rootSource = ReadRepositoryFile("src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs");
+        var rootSource = ReadRepositoryFile("src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs");
         var snapshotSource = ReadRepositoryFile("src/GameFramework.Runtime.Core/Runtime/FrameworkRuntimeProbeSnapshot.cs");
 
         RequireContains(rootSource, "CaptureRuntimeProbeSnapshot()", "GameFrameworkRoot should expose a plain runtime probe snapshot.");
@@ -80,7 +80,7 @@ internal static class S4FixHeadlessRuntimeBootSmokeTests
         RequireContains(evidence, "Current verdict: `HEADLESS CORE BOOT PASS / DEFAULT FLOW LIVE PROBE STOPS AT PROJECTDEFAULT BOOTSTRAP`", "Evidence should state the current mixed runtime verdict.");
         RequireContains(evidence, "/Users/chengyibo/Downloads/Godot_mono_4.7.app/Contents/MacOS/Godot --version", "Evidence should record the selected Godot .NET runner version command.");
         RequireContains(evidence, "4.7.stable.mono.official.5b4e0cb0f", "Evidence should record the observed Godot version.");
-        RequireContains(evidence, "`No loader found for resource: res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs` signature absent", "Evidence should confirm the previous loader signature is absent.");
+        RequireContains(evidence, "`No loader found for resource: res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs` signature absent", "Evidence should confirm the previous loader signature is absent.");
         RequireContains(evidence, "GF_PROBE:autoload_present=true", "Evidence should record live Autoload presence.");
         RequireContains(evidence, "GF_PROBE:snapshot=root_instantiated=true;boot_state=Booted", "Evidence should record the live Core boot snapshot.");
         RequireContains(evidence, "current_procedure_id=default.bootstrap", "Evidence should record the live Project Default bootstrap procedure.");

@@ -217,7 +217,7 @@ internal static class GameFrameworkRootBootStateTests
         AssertDiagnostic(diagnostics, "gf.boot.shutdown_completed", FrameworkDiagnosticSeverity.Info);
 
         var root = TestRepository.FindRepositoryRoot();
-        var source = File.ReadAllText(Path.Combine(root, "src", "GameFramework.Runtime.Core", "Runtime", "GameFrameworkRoot.cs"));
+        var source = File.ReadAllText(Path.Combine(root, "src", "GameFramework.Runtime.Godot", "Runtime", "GameFrameworkRoot.cs"));
         TestAssert.True(!source.Contains("Free(", StringComparison.Ordinal), "GameFrameworkRoot shutdown must not call Free or QueueFree on the Autoload node.");
         TestAssert.True(!source.Contains("QueueFree(", StringComparison.Ordinal), "GameFrameworkRoot shutdown must not queue the Autoload node for deletion.");
     }

@@ -13,6 +13,12 @@ OUTPUT_CODE_RES_PATH="res://addons/game_framework/generated/config/"
 OUTPUT_DATA_RES_PATH="res://addons/game_framework/generated/config/bin/"
 OUTPUT_CODE_DIR="${PROJECT_ROOT}/${OUTPUT_CODE_PATH}"
 OUTPUT_DATA_DIR="${PROJECT_ROOT}/${OUTPUT_DATA_PATH}"
+PROJECT_DEFAULT_CODE_PATH="packages/project_default/payload/generated/config"
+PROJECT_DEFAULT_DATA_PATH="packages/project_default/payload/generated/config/bin"
+PROJECT_DEFAULT_CODE_RES_PATH="res://packages/project_default/payload/generated/config/"
+PROJECT_DEFAULT_DATA_RES_PATH="res://packages/project_default/payload/generated/config/bin/"
+PROJECT_DEFAULT_CODE_DIR="${PROJECT_ROOT}/${PROJECT_DEFAULT_CODE_PATH}"
+PROJECT_DEFAULT_DATA_DIR="${PROJECT_ROOT}/${PROJECT_DEFAULT_DATA_PATH}"
 UID_BACKUP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/gf-luban-uids.XXXXXX")"
 
 cleanup() {
@@ -25,6 +31,10 @@ print_paths() {
     printf 'outputDataPath=%s\n' "${OUTPUT_DATA_PATH}"
     printf 'outputCodeResPath=%s\n' "${OUTPUT_CODE_RES_PATH}"
     printf 'outputDataResPath=%s\n' "${OUTPUT_DATA_RES_PATH}"
+    printf 'projectDefaultCodePath=%s\n' "${PROJECT_DEFAULT_CODE_PATH}"
+    printf 'projectDefaultDataPath=%s\n' "${PROJECT_DEFAULT_DATA_PATH}"
+    printf 'projectDefaultCodeResPath=%s\n' "${PROJECT_DEFAULT_CODE_RES_PATH}"
+    printf 'projectDefaultDataResPath=%s\n' "${PROJECT_DEFAULT_DATA_RES_PATH}"
 }
 
 case "${1:-}" in
@@ -39,42 +49,60 @@ if [ ! -f "${LUBAN_DLL}" ]; then
     exit 1
 fi
 
-mkdir -p "${OUTPUT_CODE_DIR}" "${OUTPUT_DATA_DIR}"
+mkdir -p "${OUTPUT_CODE_DIR}" "${OUTPUT_DATA_DIR}" "${PROJECT_DEFAULT_CODE_DIR}" "${PROJECT_DEFAULT_DATA_DIR}"
 
 backup_uid_files() {
-    if [ ! -d "${OUTPUT_CODE_DIR}" ]; then
+    local source_dir="$1"
+    local backup_dir="$2"
+    if [ ! -d "${source_dir}" ]; then
         return
     fi
 
     while IFS= read -r -d '' uid_file; do
-        relative_path="${uid_file#"${OUTPUT_CODE_DIR}/"}"
-        mkdir -p "${UID_BACKUP_DIR}/$(dirname "${relative_path}")"
-        cp "${uid_file}" "${UID_BACKUP_DIR}/${relative_path}"
-    done < <(find "${OUTPUT_CODE_DIR}" -name '*.uid' -type f -print0)
+        relative_path="${uid_file#"${source_dir}/"}"
+        mkdir -p "${backup_dir}/$(dirname "${relative_path}")"
+        cp "${uid_file}" "${backup_dir}/${relative_path}"
+    done < <(find "${source_dir}" -name '*.uid' -type f -print0)
 }
 
 restore_uid_files() {
-    if [ ! -d "${UID_BACKUP_DIR}" ]; then
+    local backup_dir="$1"
+    local target_dir="$2"
+    if [ ! -d "${backup_dir}" ]; then
         return
     fi
 
     while IFS= read -r -d '' uid_file; do
-        relative_path="${uid_file#"${UID_BACKUP_DIR}/"}"
-        mkdir -p "${OUTPUT_CODE_DIR}/$(dirname "${relative_path}")"
-        cp "${uid_file}" "${OUTPUT_CODE_DIR}/${relative_path}"
-    done < <(find "${UID_BACKUP_DIR}" -name '*.uid' -type f -print0)
+        relative_path="${uid_file#"${backup_dir}/"}"
+        mkdir -p "${target_dir}/$(dirname "${relative_path}")"
+        cp "${uid_file}" "${target_dir}/${relative_path}"
+    done < <(find "${backup_dir}" -name '*.uid' -type f -print0)
 }
 
 normalize_generated_code() {
-    if [ ! -d "${OUTPUT_CODE_DIR}" ]; then
+    local source_dir="$1"
+    if [ ! -d "${source_dir}" ]; then
         return
 	fi
 
-	find "${OUTPUT_CODE_DIR}" -name '*.cs' -type f -print0 \
+	find "${source_dir}" -name '*.cs' -type f -print0 \
 		| xargs -0 env LC_ALL=C perl -0pi -e 's/[ \t]+(\r?\n)/$1/g; s/(\r?\n){2,}\z/\n/g'
 }
 
-backup_uid_files
+move_project_default_outputs() {
+    rm -rf "${PROJECT_DEFAULT_CODE_DIR}/ProjectDefault" "${PROJECT_DEFAULT_CODE_DIR}/L10N"
+    mv "${OUTPUT_CODE_DIR}/ProjectDefault" "${PROJECT_DEFAULT_CODE_DIR}/ProjectDefault"
+    mv "${OUTPUT_CODE_DIR}/L10N" "${PROJECT_DEFAULT_CODE_DIR}/L10N"
+
+    find "${PROJECT_DEFAULT_DATA_DIR}" -maxdepth 1 -type f \
+        \( -name 'projectdefault_*.bytes' -o -name 'l10n_*.bytes' \) -delete
+    find "${OUTPUT_DATA_DIR}" -maxdepth 1 -type f \
+        \( -name 'projectdefault_*.bytes' -o -name 'l10n_*.bytes' \) \
+        -exec mv {} "${PROJECT_DEFAULT_DATA_DIR}/" \;
+}
+
+backup_uid_files "${OUTPUT_CODE_DIR}" "${UID_BACKUP_DIR}/core"
+backup_uid_files "${PROJECT_DEFAULT_CODE_DIR}" "${UID_BACKUP_DIR}/project-default"
 set +e
 dotnet "${LUBAN_DLL}" \
     --conf "${CONF_ROOT}/luban.conf" \
@@ -90,8 +118,11 @@ dotnet "${LUBAN_DLL}" \
 exit_code=$?
 set -e
 
-restore_uid_files
+restore_uid_files "${UID_BACKUP_DIR}/core" "${OUTPUT_CODE_DIR}"
 if [ "${exit_code}" -eq 0 ]; then
-    normalize_generated_code
+    move_project_default_outputs
+    restore_uid_files "${UID_BACKUP_DIR}/project-default" "${PROJECT_DEFAULT_CODE_DIR}"
+    normalize_generated_code "${OUTPUT_CODE_DIR}"
+    normalize_generated_code "${PROJECT_DEFAULT_CODE_DIR}"
 fi
 exit "${exit_code}"

@@ -7,11 +7,11 @@ internal static class ResourceCatalogValidationTests
     {
         var result = ResourceCatalog.ValidateDefinitions(
         [
-            ResourceCatalogEntryDefinition.Scene("scene.default.loading", "res://scenes/default/Loading.tscn"),
-            ResourceCatalogEntryDefinition.Config("config.projectdefault.startup", "res://addons/game_framework/generated/config/bin/projectdefault_startupconfig.bytes"),
-            ResourceCatalogEntryDefinition.Scene("scene.default.loading", "res://scenes/default/MainMenu.tscn"),
-            ResourceCatalogEntryDefinition.Scene("Scene.Default.Bad", "res://scenes/default/Bad.tscn"),
-            ResourceCatalogEntryDefinition.Scene("", "res://scenes/default/Empty.tscn"),
+            ResourceCatalogEntryDefinition.Scene("scene.default.loading", "res://addons/game_framework_project_default/scenes/default/Loading.tscn"),
+            ResourceCatalogEntryDefinition.Config("config.projectdefault.startup", "res://addons/game_framework_project_default/generated/config/bin/projectdefault_startupconfig.bytes"),
+            ResourceCatalogEntryDefinition.Scene("scene.default.loading", "res://addons/game_framework_project_default/scenes/default/MainMenu.tscn"),
+            ResourceCatalogEntryDefinition.Scene("Scene.Default.Bad", "res://addons/game_framework_project_default/scenes/default/Bad.tscn"),
+            ResourceCatalogEntryDefinition.Scene("", "res://addons/game_framework_project_default/scenes/default/Empty.tscn"),
             new ResourceCatalogEntryDefinition("resource.bad.category", (ResourceCatalogCategory)999, "res://bad/category.tres"),
             new ResourceCatalogEntryDefinition("resource.bad.load_mode", ResourceCatalogCategory.Generic, "res://bad/load.tres", loadMode: (ResourceLoadMode)999),
             new ResourceCatalogEntryDefinition("resource.bad.cache", ResourceCatalogCategory.Generic, "res://bad/cache.tres", cachePolicy: (ResourceCachePolicy)999),
@@ -106,10 +106,10 @@ internal static class ResourceCatalogValidationTests
     {
         var result = ResourceCatalog.ValidateDefinitions(
         [
-            new ResourceCatalogEntryDefinition("scene.bad.type", ResourceCatalogCategory.Scene, "res://scenes/default/Loading.tscn", ResourceCatalogEntry.ControlExpectedType),
+            new ResourceCatalogEntryDefinition("scene.bad.type", ResourceCatalogCategory.Scene, "res://addons/game_framework_project_default/scenes/default/Loading.tscn", ResourceCatalogEntry.ControlExpectedType),
             new ResourceCatalogEntryDefinition("ui.bad.type", ResourceCatalogCategory.Ui, "res://ui/default/LoadingPanel.tscn", ResourceCatalogEntry.PackedSceneExpectedType),
-            new ResourceCatalogEntryDefinition("ui.package.bytes", ResourceCatalogCategory.Ui, "res://addons/game_framework/fairygui/FrameworkHome/FrameworkHome_fui.bytes", ResourceCatalogEntry.BytesExpectedType),
-            new ResourceCatalogEntryDefinition("config.bad.type", ResourceCatalogCategory.Config, "res://addons/game_framework/generated/config/bin/projectdefault_startupconfig.bytes", ResourceCatalogEntry.ResourceExpectedType)
+            new ResourceCatalogEntryDefinition("ui.package.bytes", ResourceCatalogCategory.Ui, "res://addons/game_framework_project_default/fairygui/FrameworkHome/FrameworkHome_fui.bytes", ResourceCatalogEntry.BytesExpectedType),
+            new ResourceCatalogEntryDefinition("config.bad.type", ResourceCatalogCategory.Config, "res://addons/game_framework_project_default/generated/config/bin/projectdefault_startupconfig.bytes", ResourceCatalogEntry.ResourceExpectedType)
         ]);
 
         TestAssert.True(!result.Succeeded, "Category/type mismatch should fail validation.");
@@ -133,26 +133,26 @@ internal static class ResourceCatalogValidationTests
 
     public static void ResourceCatalogValidationDistinguishesCoreBlockingAndDegradedCatalogProblems()
     {
-        var repositoryRoot = TestRepository.FindRepositoryRoot();
+        using var installedPackage = new ProjectDefaultPackageFixture();
         var result = ResourceCatalog.ValidateDefinitions(
         [
             ResourceCatalogEntryDefinition.Scene(
                 "scene.core.present",
-                "res://scenes/default/Loading.tscn",
+                "res://addons/game_framework_project_default/scenes/default/Loading.tscn",
                 bootImpact: ResourceCatalogBootImpact.CoreRequired),
             ResourceCatalogEntryDefinition.Scene(
                 "scene.core.missing",
-                "res://scenes/default/MissingCoreScene.tscn",
+                "res://addons/game_framework_project_default/scenes/default/MissingCoreScene.tscn",
                 bootImpact: ResourceCatalogBootImpact.CoreRequired),
             ResourceCatalogEntryDefinition.Scene(
                 "scene.projectdefault.missing",
-                "res://scenes/default/MissingProjectDefaultScene.tscn",
+                "res://addons/game_framework_project_default/scenes/default/MissingProjectDefaultScene.tscn",
                 bootImpact: ResourceCatalogBootImpact.ProjectDefault),
             ResourceCatalogEntryDefinition.Ui(
                 "ui.optional.missing",
                 "res://ui/default/MissingLoadingPanel.tscn",
                 bootImpact: ResourceCatalogBootImpact.Optional)
-        ], new ResourceCatalogValidationOptions(repositoryRoot, checkLocalFiles: true));
+        ], new ResourceCatalogValidationOptions(installedPackage.Root, checkLocalFiles: true));
 
         TestAssert.True(!result.Succeeded, "Missing local files should fail validation when file checks are enabled.");
         TestAssert.True(result.BlocksCoreBoot, "Core-required missing files should block Core readiness.");

@@ -20,7 +20,7 @@ config/name="Test"
 
         TestAssert.True(changed, "Core Autoload registration should update missing project settings.");
         TestAssert.Equal(1, CountOccurrences(text, "GameFrameworkRoot="));
-        TestAssert.True(text.Contains("GameFrameworkRoot=\"*res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs\"", StringComparison.Ordinal), "Core Autoload should be enabled at the approved script path.");
+        TestAssert.True(text.Contains("GameFrameworkRoot=\"*res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs\"", StringComparison.Ordinal), "Core Autoload should be enabled at the approved script path.");
         TestAssert.True(!messages.Any(message => message.Severity == "Error"), "Valid Core Autoload should not produce errors.");
     }
 
@@ -46,7 +46,7 @@ config_version=5
 
 [autoload]
 
-GameFrameworkRoot="*res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs"
+GameFrameworkRoot="*res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs"
 GameFrameworkRoot="*res://addons/project_default/GameFrameworkRoot.cs"
 """);
 
@@ -55,7 +55,7 @@ config_version=5
 
 [autoload]
 
-GameFrameworkRoot="res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs"
+GameFrameworkRoot="res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs"
 """);
 
         using var wrongPath = CreateProject("""
@@ -80,7 +80,7 @@ config_version=5
 
 [autoload]
 
-GameFrameworkRoot="*res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs"
+GameFrameworkRoot="*res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs"
 """, writeScript: false);
 
         using var nonNodeScript = CreateProject("""
@@ -88,7 +88,7 @@ config_version=5
 
 [autoload]
 
-GameFrameworkRoot="*res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs"
+GameFrameworkRoot="*res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs"
 """, scriptSource: """
 namespace GameFrameworkAtGodot.Core;
 
@@ -129,7 +129,7 @@ config_version=5
 
 [autoload]
 
-GameFrameworkRoot="*res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs"
+GameFrameworkRoot="*res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs"
 """);
 
         var messages = new CoreAutoloadService().ValidateProject(project.Root);
@@ -170,7 +170,7 @@ GameFrameworkRoot="res://addons/project_default/GameFrameworkRoot.cs"
         var project = new TempProject();
         File.WriteAllText(Path.Combine(project.Root, "project.godot"), projectSettingsText);
 
-        var scriptPath = Path.Combine(project.Root, "src", "GameFramework.Runtime.Core", "Runtime", "GameFrameworkRoot.cs");
+        var scriptPath = Path.Combine(project.Root, "src", "GameFramework.Runtime.Godot", "Runtime", "GameFrameworkRoot.cs");
         if (writeScript)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(scriptPath)!);

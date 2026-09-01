@@ -26,7 +26,7 @@ public sealed record CameraTargetKey
         return CameraKey.TryNormalize(targetKey, out normalizedValue);
     }
 
-    internal static string Require(string? targetKey)
+    public static string Require(string? targetKey)
     {
         if (TryNormalize(targetKey, out var normalizedValue))
         {

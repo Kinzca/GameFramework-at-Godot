@@ -49,7 +49,7 @@ public sealed record ResourceResolveResult
     /// <summary>Gets the requested stable resource key.</summary>
     public string ResourceKey { get; }
 
-    internal string? ResourcePath { get; }
+    public string? ResourcePath { get; }
 
     /// <summary>Gets the catalog category when resolution succeeds.</summary>
     public ResourceCatalogCategory? Category { get; }

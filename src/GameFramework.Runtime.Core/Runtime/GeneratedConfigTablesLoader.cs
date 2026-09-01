@@ -88,7 +88,7 @@ public sealed class GeneratedConfigTablesLoader
 
             try
             {
-                var table = CreateGeneratedTable(definition.TableKey, bytes);
+                var table = CreateGeneratedTable(definition, bytes);
                 loadedTables[definition.TableKey] = table;
                 descriptorsByTable[definition.TableKey] = new ConfigTableDescriptor(
                     definition.TableKey,
@@ -148,50 +148,7 @@ public sealed class GeneratedConfigTablesLoader
         }
 
         var snapshot = CreateSnapshot(descriptorsByTable);
-        var tables = TryCreateFullTables(bytesByTable, out var fullTables)
-            ? fullTables
-            : null;
-
-        return tables is null
-            ? ConfigGeneratedTablesLoadResult.Success(loadedTables, snapshot, report, diagnostics)
-            : new ConfigGeneratedTablesLoadResult(
-                true,
-                tables,
-                loadedTables,
-                snapshot,
-                report,
-                diagnostics);
-    }
-
-    private bool TryCreateFullTables(
-        IReadOnlyDictionary<string, byte[]> bytesByTable,
-        out cfg.Tables? tables)
-    {
-        tables = null;
-        if (bytesByTable.Count != _options.TableDefinitions.Count)
-        {
-            return false;
-        }
-
-        try
-        {
-            tables = new cfg.Tables(tableKey =>
-            {
-                if (!bytesByTable.TryGetValue(tableKey, out var bytes))
-                {
-                    throw new InvalidOperationException("Generated table bytes were not declared: " + tableKey);
-                }
-
-                return new Luban.ByteBuf(bytes);
-            });
-            return true;
-        }
-        catch (Exception exception)
-        {
-            _ = exception;
-            tables = null;
-            return false;
-        }
+        return ConfigGeneratedTablesLoadResult.Success(loadedTables, snapshot, report, diagnostics);
     }
 
     private ConfigSnapshotInfo CreateSnapshot(
@@ -217,22 +174,15 @@ public sealed class GeneratedConfigTablesLoader
             descriptors);
     }
 
-    private static object CreateGeneratedTable(string tableKey, byte[] bytes)
+    private static object CreateGeneratedTable(ConfigGeneratedTableDefinition definition, byte[] bytes)
     {
+        var tableType = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(assembly => assembly.GetType(definition.TableTypeName, false, false))
+            .FirstOrDefault(type => type is not null)
+            ?? throw new InvalidOperationException("Generated table type is unavailable: " + definition.TableTypeName);
         var buffer = new Luban.ByteBuf(bytes);
-        return tableKey switch
-        {
-            "common_config" => new cfg.Common.Config(buffer),
-            "projectdefault_startupconfig" => new cfg.ProjectDefault.StartupConfig(buffer),
-            "entityconfig_entitybaseinfo" => new cfg.EntityConfig.EntityBaseInfo(buffer),
-            "entityconfig_entityactorinfo" => new cfg.EntityConfig.EntityActorInfo(buffer),
-            "l10n_localize_cn" => new cfg.L10N.Localize_CN(buffer),
-            "l10n_localize_en" => new cfg.L10N.Localize_EN(buffer),
-            "l10n_localize_tw" => new cfg.L10N.Localize_TW(buffer),
-            "l10n_localize_jp" => new cfg.L10N.Localize_JP(buffer),
-            "music_tbmusicitem" => new cfg.Music.TbMusicItem(buffer),
-            _ => throw new InvalidOperationException("Unsupported generated table key: " + tableKey)
-        };
+        return Activator.CreateInstance(tableType, buffer)
+            ?? throw new InvalidOperationException("Generated table constructor returned null: " + definition.TableTypeName);
     }
 
     private static void RecordLoadIssue(

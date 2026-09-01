@@ -118,7 +118,7 @@ internal static class FairyGuiUiFormDefaultFlowIntegrationTests
         TestAssert.Equal(ResourceCatalogEntry.BytesExpectedType, loading!.ExpectedType);
         TestAssert.True(projectDefaultCatalog.TryGet(DefaultStartupSettingsKeys.DefaultLoadingUiKey, out var nativeLoading), "ProjectDefault default catalog should keep the Godot-native Loading UI fallback.");
         TestAssert.Equal(ResourceCatalogEntry.ControlExpectedType, nativeLoading!.ExpectedType);
-        TestAssert.Equal("res://scenes/default/Loading.tscn", nativeLoading.Path);
+        TestAssert.Equal("res://addons/game_framework_project_default/scenes/default/Loading.tscn", nativeLoading.Path);
 
         var routeCatalog = FairyGuiUiFormResourceCatalog.CreateUiFormRouteCatalog();
         TestAssert.True(routeCatalog.TryGet(DefaultStartupSettingsKeys.DefaultLoadingUiKey, out var alias), "Explicit UIForm route catalog should add the generated default Loading alias.");
@@ -243,7 +243,7 @@ internal static class FairyGuiUiFormDefaultFlowIntegrationTests
                     new DefaultLoadingUiObservabilityOptions(),
                     new NoOpLoadingVisibilityDelay())
             ],
-            configService: new ConfigService(new GeneratedConfigTablesLoader(new ConfigGeneratedTablesLoadOptions(TestRepository.FindRepositoryRoot()))),
+            configService: new ConfigService(new GeneratedConfigTablesLoader(ProjectDefaultGeneratedConfig.CreateSourcePackageLoadOptions(TestRepository.FindRepositoryRoot()))),
             resourceLoadAdapter: new RecordingResourceLoadAdapter(),
             sceneTransitionAdapter: new RecordingSceneTransitionAdapter(),
             uiService: new FallbackUiService());
@@ -276,9 +276,9 @@ internal static class FairyGuiUiFormDefaultFlowIntegrationTests
     public static void ProductionHostAndDefaultFlowSourcesStayInProjectDefaultBoundary()
     {
         var root = TestRepository.FindRepositoryRoot();
-        var hostSource = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/GodotFairyGuiUiFormSurfaceHost.cs");
-        var routeSource = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/FairyGuiUiFormDefaultFlowIntegration.cs");
-        var defaultFlowSource = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/DefaultFlowStartupExtension.cs");
+        var hostSource = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/GodotFairyGuiUiFormSurfaceHost.cs");
+        var routeSource = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/FairyGuiUiFormDefaultFlowIntegration.cs");
+        var defaultFlowSource = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/DefaultFlowStartupExtension.cs");
         var coreRuntimeSource = string.Join(
             "\n",
             Directory.GetFiles(Path.Combine(root, "src", "GameFramework.Runtime.Core", "Runtime"), "*.cs", SearchOption.TopDirectoryOnly)
@@ -301,9 +301,9 @@ internal static class FairyGuiUiFormDefaultFlowIntegrationTests
             .Discover([typeof(DefaultFlowStartupExtension).Assembly])
             .Select(extension => extension.ExtensionId)
             .ToArray();
-        var defaultFlowSource = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/DefaultFlowStartupExtension.cs");
-        var legacySource = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/FairyGuiRuntimeWalkthroughStartupExtension.cs");
-        var nativeLoadingSource = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/DefaultLoadingUiGodotRuntimeAdapterConfigurator.cs");
+        var defaultFlowSource = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/DefaultFlowStartupExtension.cs");
+        var legacySource = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/FairyGuiRuntimeWalkthroughStartupExtension.cs");
+        var nativeLoadingSource = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/DefaultLoadingUiGodotRuntimeAdapterConfigurator.cs");
 
         TestAssert.True(
             extensions.Contains(DefaultFlowProcedureRegistrar.ExtensionId),
@@ -385,7 +385,7 @@ internal static class FairyGuiUiFormDefaultFlowIntegrationTests
                     routeController,
                     ProjectDefaultCompositionTestFactory.Create(uiService))
             ],
-            configService: new ConfigService(new GeneratedConfigTablesLoader(new ConfigGeneratedTablesLoadOptions(TestRepository.FindRepositoryRoot()))),
+            configService: new ConfigService(new GeneratedConfigTablesLoader(ProjectDefaultGeneratedConfig.CreateSourcePackageLoadOptions(TestRepository.FindRepositoryRoot()))),
             resourceService: resourceService,
             sceneTransitionAdapter: sceneAdapter,
             uiService: uiService);

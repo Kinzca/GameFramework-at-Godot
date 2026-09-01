@@ -9,8 +9,8 @@ internal static class EntityRuntimeAdapterPackedSceneTests
     public static void GodotEntityAdapterUsesPackedSceneResourceKeysAndApprovedParents()
     {
         var root = TestRepository.FindRepositoryRoot();
-        var adapterSource = Read(root, "src/GameFramework.Runtime.Core/Runtime/GodotEntityRuntimeAdapter.cs");
-        var poolLifecycleSource = Read(root, "src/GameFramework.Runtime.Core/Runtime/GodotSceneNodePoolLifecycleAdapter.cs");
+        var adapterSource = Read(root, "src/GameFramework.Runtime.Godot/Runtime/GodotEntityRuntimeAdapter.cs");
+        var poolLifecycleSource = Read(root, "src/GameFramework.Runtime.Godot/Runtime/GodotSceneNodePoolLifecycleAdapter.cs");
 
         TestAssert.True(typeof(GodotEntityRuntimeAdapter).GetInterfaces().Contains(typeof(IEntityRuntimeAdapter)), "Godot entity adapter should stay behind IEntityRuntimeAdapter.");
         RequireEvidence(adapterSource, "IResourceService");
@@ -30,7 +30,7 @@ internal static class EntityRuntimeAdapterPackedSceneTests
     public static void GodotEntityAdapterReviewFixesContainFailureAndPoolEdges()
     {
         var root = TestRepository.FindRepositoryRoot();
-        var adapterSource = Read(root, "src/GameFramework.Runtime.Core/Runtime/GodotEntityRuntimeAdapter.cs");
+        var adapterSource = Read(root, "src/GameFramework.Runtime.Godot/Runtime/GodotEntityRuntimeAdapter.cs");
 
         RequireEvidence(adapterSource, "ParentAttachFailedCode");
         RequireEvidence(adapterSource, "ResourceBindFailedCode");
@@ -53,7 +53,7 @@ internal static class EntityRuntimeAdapterPackedSceneTests
     public static void GodotSceneNodeLifecycleAdapterUsesThreadGuardAndContainedFailures()
     {
         var root = TestRepository.FindRepositoryRoot();
-        var poolLifecycleSource = Read(root, "src/GameFramework.Runtime.Core/Runtime/GodotSceneNodePoolLifecycleAdapter.cs");
+        var poolLifecycleSource = Read(root, "src/GameFramework.Runtime.Godot/Runtime/GodotSceneNodePoolLifecycleAdapter.cs");
 
         RequireEvidence(poolLifecycleSource, "_lifecycleThreadId");
         RequireEvidence(poolLifecycleSource, "System.Environment.CurrentManagedThreadId");
@@ -166,7 +166,7 @@ internal static class EntityRuntimeAdapterPackedSceneTests
     public static void GodotEntityAdapterPoolPathUsesObjectPoolSemantics()
     {
         var root = TestRepository.FindRepositoryRoot();
-        var adapterSource = Read(root, "src/GameFramework.Runtime.Core/Runtime/GodotEntityRuntimeAdapter.cs");
+        var adapterSource = Read(root, "src/GameFramework.Runtime.Godot/Runtime/GodotEntityRuntimeAdapter.cs");
         var poolSource = Read(root, "src/GameFramework.Runtime.Core/Runtime/ObjectPoolService.cs");
 
         RequireEvidence(adapterSource, "PoolIdMetadataKey");

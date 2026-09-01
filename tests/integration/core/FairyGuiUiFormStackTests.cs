@@ -227,7 +227,7 @@ internal static class FairyGuiUiFormStackTests
                 AssertNoForbiddenRuntimeType(type, memberType);
             }
 
-            TestAssert.Equal("GameFrameworkAtGodot.ProjectDefault", type.Namespace);
+            TestAssert.Equal("GameFrameworkAtGodot.Runtime.FairyGui", type.Namespace);
         }
 
         var root = TestRepository.FindRepositoryRoot();
@@ -378,9 +378,9 @@ internal static class FairyGuiUiFormStackTests
 
     private static IEnumerable<string> StackSourceFiles()
     {
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "FairyGuiUiFormStack.cs");
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "FairyGuiUiFormStackModels.cs");
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "FairyGuiUiFormLayerPolicy.cs");
+        yield return Path.Combine("packages", "runtime_fairygui", "payload", "src", "GameFramework.Runtime.FairyGui", "Runtime", "FairyGuiUiFormStack.cs");
+        yield return Path.Combine("packages", "runtime_fairygui", "payload", "src", "GameFramework.Runtime.FairyGui", "Runtime", "FairyGuiUiFormStackModels.cs");
+        yield return Path.Combine("packages", "runtime_fairygui", "payload", "src", "GameFramework.Runtime.FairyGui", "Runtime", "FairyGuiUiFormLayerPolicy.cs");
     }
 
     private static IEnumerable<Type> PublicMemberTypes(Type payloadType)

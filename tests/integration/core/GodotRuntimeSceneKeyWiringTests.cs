@@ -20,8 +20,8 @@ internal static class GodotRuntimeSceneKeyWiringTests
         var loading = resolver.Resolve("scene.default.loading");
         var mainMenu = resolver.Resolve("scene.default.main_menu");
 
-        AssertResolvedSceneFile(loading, "res://scenes/default/Loading.tscn");
-        AssertResolvedSceneFile(mainMenu, "res://scenes/default/MainMenu.tscn");
+        AssertResolvedSceneFile(loading, "res://addons/game_framework_project_default/scenes/default/Loading.tscn");
+        AssertResolvedSceneFile(mainMenu, "res://addons/game_framework_project_default/scenes/default/MainMenu.tscn");
         AssertSceneFileContainsRootNode(loading, "Loading");
         AssertSceneFileContainsRootNode(mainMenu, "MainMenu");
     }
@@ -32,8 +32,8 @@ internal static class GodotRuntimeSceneKeyWiringTests
         var loading = catalog.Entries.Single(entry => entry.SceneKey == "scene.default.loading");
         var mainMenu = catalog.Entries.Single(entry => entry.SceneKey == "scene.default.main_menu");
 
-        TestAssert.Equal("res://scenes/default/Loading.tscn", loading.Path);
-        TestAssert.Equal("res://scenes/default/MainMenu.tscn", mainMenu.Path);
+        TestAssert.Equal("res://addons/game_framework_project_default/scenes/default/Loading.tscn", loading.Path);
+        TestAssert.Equal("res://addons/game_framework_project_default/scenes/default/MainMenu.tscn", mainMenu.Path);
         TestAssert.Equal(SceneCatalogEntry.PackedSceneExpectedType, loading.ExpectedType);
         TestAssert.Equal(SceneCatalogEntry.PackedSceneExpectedType, mainMenu.ExpectedType);
         TestAssert.Equal(DefaultStartupSettingsKeys.DefaultMainSceneKey, mainMenu.SceneKey);
@@ -72,7 +72,7 @@ internal static class GodotRuntimeSceneKeyWiringTests
     {
         var missing = new SceneCatalogEntry(
             "scene.default.missing_file",
-            "res://scenes/default/MissingForSceneKeyWiringTest.tscn");
+            "res://addons/game_framework_project_default/scenes/default/MissingForSceneKeyWiringTest.tscn");
 
         var ex = CaptureThrows<Exception>(() => AssertSceneFileExists(missing));
 
@@ -128,14 +128,14 @@ internal static class GodotRuntimeSceneKeyWiringTests
     {
         const string ResourcePrefix = "res://";
         TestAssert.True(resourcePath.StartsWith(ResourcePrefix, StringComparison.Ordinal), "Scene path should be res:// local.");
-        return Path.Combine(TestRepository.FindRepositoryRoot(), resourcePath[ResourcePrefix.Length..]);
+        return ProjectDefaultPackageFixture.ResolveSourceResourcePath(resourcePath);
     }
 
     private static IReadOnlyList<string> ProcedureFacingRuntimeSources()
     {
         var root = TestRepository.FindRepositoryRoot();
         return Directory
-            .EnumerateFiles(Path.Combine(root, "src", "GameFramework.ProjectDefault", "Runtime"), "*.cs", SearchOption.AllDirectories)
+            .EnumerateFiles(Path.Combine(root, "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime"), "*.cs", SearchOption.AllDirectories)
             .Where(IsProcedureFacingProjectDefaultSource)
             .Concat(
             [

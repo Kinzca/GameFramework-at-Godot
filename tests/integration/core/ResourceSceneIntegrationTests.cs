@@ -11,8 +11,8 @@ internal static class ResourceSceneIntegrationTests
         "SceneTree",
         "ChangeSceneToFile",
         "ChangeSceneToPacked",
-        "res://scenes/default/Loading.tscn",
-        "res://scenes/default/MainMenu.tscn"
+        "res://addons/game_framework_project_default/scenes/default/Loading.tscn",
+        "res://addons/game_framework_project_default/scenes/default/MainMenu.tscn"
     ];
 
     public static void DefaultSceneKeysAreResourceCatalogSceneEntries()
@@ -113,7 +113,7 @@ internal static class ResourceSceneIntegrationTests
                 new ResourceCatalogEntry(
                     "scene.default.loading",
                     ResourceCatalogCategory.Generic,
-                    "res://scenes/default/Loading.tscn",
+                    "res://addons/game_framework_project_default/scenes/default/Loading.tscn",
                     ResourceCatalogEntry.ResourceExpectedType)
             ]),
             resourceAdapter);
@@ -139,7 +139,7 @@ internal static class ResourceSceneIntegrationTests
     {
         var root = TestRepository.FindRepositoryRoot();
         var sources = Directory
-            .EnumerateFiles(Path.Combine(root, "src", "GameFramework.ProjectDefault", "Runtime"), "*.cs", SearchOption.AllDirectories)
+            .EnumerateFiles(Path.Combine(root, "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime"), "*.cs", SearchOption.AllDirectories)
             .Where(IsProcedureFacingProjectDefaultSource)
             .Concat(
             [
@@ -319,10 +319,13 @@ internal static class ResourceSceneIntegrationTests
 
     private static string RuntimeSource(string fileName)
     {
+        var module = fileName.StartsWith("Godot", StringComparison.Ordinal)
+            ? "GameFramework.Runtime.Godot"
+            : "GameFramework.Runtime.Core";
         return File.ReadAllText(Path.Combine(
             TestRepository.FindRepositoryRoot(),
             "src",
-            "GameFramework.Runtime.Core",
+            module,
             "Runtime",
             fileName));
     }

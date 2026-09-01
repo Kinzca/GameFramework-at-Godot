@@ -204,12 +204,12 @@ internal static class DefaultFlowTimerIntegrationTests
 
     public static void IntegrationSourcesUseGfTimerContractsOnly()
     {
-        var timerIntegrationSource = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/DefaultFlowUiFormTimerIntegration.cs");
-        var defaultFlowSource = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/FairyGuiUiFormDefaultFlowIntegration.cs");
-        var stackSource = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/FairyGuiUiFormTemplateStackIntegration.cs");
-        var templateFlowSource = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/FairyGuiTemplateUiFormFlow.cs");
+        var timerIntegrationSource = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/DefaultFlowUiFormTimerIntegration.cs");
+        var defaultFlowSource = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/FairyGuiUiFormDefaultFlowIntegration.cs");
+        var stackSource = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/FairyGuiUiFormTemplateStackIntegration.cs");
+        var templateFlowSource = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/FairyGuiTemplateUiFormFlow.cs");
         var rootRuntimeSource = ReadRepositoryFile("src/GameFramework.Runtime.Core/Runtime/FrameworkRootRuntime.cs");
-        var rootSource = ReadRepositoryFile("src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs");
+        var rootSource = ReadRepositoryFile("src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs");
 
         RequireContains(timerIntegrationSource, "ITimerService", "Timer integration should consume the Core timer contract.");
         RequireContains(timerIntegrationSource, "ScheduleOnce", "Timer integration should schedule through ITimerService.");

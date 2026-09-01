@@ -1,0 +1,15 @@
+<Project Sdk="Godot.NET.Sdk/4.7.0">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RootNamespace>GameFrameworkAtGodot.Runtime.FairyGui</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="payload/src/**/*.cs" />
+    <Compile Include="../fairygui/payload/**/*.cs" Exclude="../fairygui/payload/**/obj/**/*.cs;../fairygui/payload/**/bin/**/*.cs" />
+    <ProjectReference Include="../../src/GameFramework.Runtime.Core/GameFramework.Runtime.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -48,7 +48,7 @@ internal static class ResourceServiceTests
             adapter,
             ResourceCatalogEntry.Scene(
                 "scene.test.deferred",
-                "res://scenes/default/Loading.tscn"));
+                "res://addons/game_framework_project_default/scenes/default/Loading.tscn"));
         Initialize(service, diagnostics);
 
         TestAssert.Throws<InvalidOperationException>(() => service.Load<object>("scene.test.deferred"));

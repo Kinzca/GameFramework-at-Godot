@@ -286,6 +286,9 @@ internal static class DefaultFlowProcedureGraphTests
     {
         var runtimeRoot = Path.Combine(
             TestRepository.FindRepositoryRoot(),
+            "packages",
+            "project_default",
+            "payload",
             "src",
             "GameFramework.ProjectDefault",
             "Runtime");

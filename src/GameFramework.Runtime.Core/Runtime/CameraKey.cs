@@ -51,7 +51,7 @@ public sealed record CameraKey
         return true;
     }
 
-    internal static string Require(string? cameraKey)
+    public static string Require(string? cameraKey)
     {
         if (TryNormalize(cameraKey, out var normalizedValue))
         {

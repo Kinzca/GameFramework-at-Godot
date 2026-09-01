@@ -64,7 +64,7 @@ public sealed record ProcedureDescriptor
     /// <summary>Gets service contracts that can be used when present but do not block the Procedure.</summary>
     public IReadOnlyList<Type> OptionalServices { get; }
 
-    internal static string RequireProcedureId(string procedureId)
+    public static string RequireProcedureId(string procedureId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(procedureId);
         return procedureId;

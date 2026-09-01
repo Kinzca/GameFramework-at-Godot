@@ -289,6 +289,9 @@ internal static class DefaultFlowConfigStartupTests
     {
         var runtimeRoot = Path.Combine(
             TestRepository.FindRepositoryRoot(),
+            "packages",
+            "project_default",
+            "payload",
             "src",
             "GameFramework.ProjectDefault",
             "Runtime");

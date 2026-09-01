@@ -211,8 +211,8 @@ internal static class ProjectDefaultRemovalDiagnosticsTests
                 projectSettings.Contains("run/main_scene=\"res://scenes/core/CoreBootstrap.tscn\"", StringComparison.Ordinal),
                 "The real project must start from a Core-owned scene that survives Project Default removal.");
             TestAssert.True(
-                projectSettings.Contains("project_default_enabled=true", StringComparison.Ordinal),
-                "The real project must expose the approved Project Default startup switch.");
+                projectSettings.Contains("project_default_enabled=false", StringComparison.Ordinal),
+                "The real project must default the optional ProjectDefault startup switch to disabled.");
             TestAssert.True(
                 File.Exists(Path.Combine(repositoryRoot, "scenes", "core", "CoreBootstrap.tscn")),
                 "The configured Core bootstrap scene must exist.");
@@ -318,9 +318,7 @@ internal static class ProjectDefaultRemovalDiagnosticsTests
 
             var captureSource = File.ReadAllText(Path.Combine(
                 TestRepository.FindRepositoryRoot(),
-                "src",
-                "GameFramework.ProjectDefault",
-                "Runtime",
+                "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime",
                 "ProjectDefaultRuntimeDiagnostics.cs"));
             RejectContains(captureSource, "GetTree(", "Snapshot capture must not traverse the scene tree.");
             RejectContains(captureSource, "GetNodesInGroup", "Snapshot capture must not scan scene groups.");
@@ -344,6 +342,8 @@ internal static class ProjectDefaultRemovalDiagnosticsTests
         var runtime = new FrameworkRootRuntime(
             new FrameworkContext(new ServiceRegistry(), new BufferedFrameworkDiagnostics()),
             startupExtensions: [extension],
+            configService: new ConfigService(new GeneratedConfigTablesLoader(
+                ProjectDefaultGeneratedConfig.CreateSourcePackageLoadOptions(TestRepository.FindRepositoryRoot()))),
             versionService: new TestVersionService(buildMode),
             resourceService: new ResourceService(ProjectDefaultRuntimeCatalog.CreateResourceCatalog(), resourceAdapter),
             resourceLoadAdapter: resourceAdapter,

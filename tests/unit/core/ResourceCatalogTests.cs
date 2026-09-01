@@ -81,8 +81,8 @@ internal static class ResourceCatalogTests
         var loadingUi = catalog.Entries.Single(entry => entry.ResourceKey == "ui.default.loading");
 
         TestAssert.Equal(ResourceCatalogCategory.Scene, loading.Category);
-        TestAssert.Equal("res://scenes/default/Loading.tscn", loading.Path);
-        TestAssert.Equal("res://scenes/default/MainMenu.tscn", mainMenu.Path);
+        TestAssert.Equal("res://addons/game_framework_project_default/scenes/default/Loading.tscn", loading.Path);
+        TestAssert.Equal("res://addons/game_framework_project_default/scenes/default/MainMenu.tscn", mainMenu.Path);
         TestAssert.Equal(ResourceCatalogEntry.PackedSceneExpectedType, loading.ExpectedType);
         TestAssert.Equal(ResourceLoadMode.DeferredSynchronous, loading.LoadMode);
         TestAssert.Equal(ResourceCachePolicy.SceneTransition, loading.CachePolicy);
@@ -90,7 +90,7 @@ internal static class ResourceCatalogTests
         TestAssert.Equal("default-loading", loading.DiagnosticName);
         TestAssert.Equal("Default Main Menu", mainMenu.DisplayName);
         TestAssert.Equal(ResourceCatalogCategory.Ui, loadingUi.Category);
-        TestAssert.Equal("res://scenes/default/Loading.tscn", loadingUi.Path);
+        TestAssert.Equal("res://addons/game_framework_project_default/scenes/default/Loading.tscn", loadingUi.Path);
         TestAssert.Equal(ResourceCatalogEntry.ControlExpectedType, loadingUi.ExpectedType);
         TestAssert.Equal(ResourceLoadMode.DeferredSynchronous, loadingUi.LoadMode);
         TestAssert.Equal(ResourceCachePolicy.Session, loadingUi.CachePolicy);
@@ -135,7 +135,7 @@ internal static class ResourceCatalogTests
         var config = new ResourceCatalogEntry(
             "config.projectdefault.startup",
             ResourceCatalogCategory.Config,
-            "res://addons/game_framework/generated/config/bin/projectdefault_startupconfig.bytes",
+            "res://addons/game_framework_project_default/generated/config/bin/projectdefault_startupconfig.bytes",
             ResourceCatalogEntry.BytesExpectedType,
             ResourceLoadMode.Synchronous,
             ResourceCachePolicy.Permanent,
@@ -189,8 +189,8 @@ internal static class ResourceCatalogTests
         var duplicateKey = "scene.default.loading";
         var duplicateEntries = new[]
         {
-            ResourceCatalogEntry.Scene(duplicateKey, "res://scenes/default/Loading.tscn"),
-            ResourceCatalogEntry.Scene(duplicateKey, "res://scenes/default/OtherLoading.tscn")
+            ResourceCatalogEntry.Scene(duplicateKey, "res://addons/game_framework_project_default/scenes/default/Loading.tscn"),
+            ResourceCatalogEntry.Scene(duplicateKey, "res://addons/game_framework_project_default/scenes/default/OtherLoading.tscn")
         };
         var ex = CaptureThrows<InvalidOperationException>(() => new ResourceCatalog(duplicateEntries));
 

@@ -220,9 +220,7 @@ internal static class FairyGuiTemplateUiFormFlowTests
         var root = TestRepository.FindRepositoryRoot();
         var hostSource = File.ReadAllText(Path.Combine(
             root,
-            "src",
-            "GameFramework.ProjectDefault",
-            "Runtime",
+            "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime",
             "GodotFairyGuiRuntimeHost.cs"));
         RequireContains(hostSource, "IFairyGuiTemplateUiFormBindingHost", "Production host should implement the generated UIForm binding boundary.");
         RequireContains(hostSource, "BindLoadingAsync", "Production host should bind Loading generated members.");
@@ -256,7 +254,7 @@ internal static class FairyGuiTemplateUiFormFlowTests
             "\n",
             Directory.GetFiles(coreRuntime, "*.cs", SearchOption.TopDirectoryOnly)
                 .Select(File.ReadAllText));
-        var flowSource = File.ReadAllText(Path.Combine(root, "src", "GameFramework.ProjectDefault", "Runtime", "FairyGuiTemplateUiFormFlow.cs"));
+        var flowSource = File.ReadAllText(Path.Combine(root, "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime", "FairyGuiTemplateUiFormFlow.cs"));
 
         TestAssert.True(!coreText.Contains("FairyGui", StringComparison.OrdinalIgnoreCase), "Core runtime source must remain FairyGUI-free.");
         TestAssert.True(!coreText.Contains("UIForm", StringComparison.Ordinal), "Core runtime source must remain UIForm-free.");
@@ -312,7 +310,7 @@ internal static class FairyGuiTemplateUiFormFlowTests
 
     private static ConfigService CreateLoadedConfigService()
     {
-        var config = new ConfigService(new GeneratedConfigTablesLoader(new ConfigGeneratedTablesLoadOptions(TestRepository.FindRepositoryRoot())));
+        var config = new ConfigService(new GeneratedConfigTablesLoader(ProjectDefaultGeneratedConfig.CreateSourcePackageLoadOptions(TestRepository.FindRepositoryRoot())));
         var load = config.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
         TestAssert.True(load.Succeeded, "Generated config should load localization tables for UIForm localization tests.");
         return config;

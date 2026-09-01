@@ -166,7 +166,7 @@ internal static class FairyGuiUiFormModalTests
                 AssertNoForbiddenRuntimeType(type, memberType);
             }
 
-            TestAssert.Equal("GameFrameworkAtGodot.ProjectDefault", type.Namespace);
+            TestAssert.Equal("GameFrameworkAtGodot.Runtime.FairyGui", type.Namespace);
         }
 
         var root = TestRepository.FindRepositoryRoot();
@@ -293,7 +293,7 @@ internal static class FairyGuiUiFormModalTests
         return new ResourceCatalogEntry(
             key,
             ResourceCatalogCategory.Ui,
-            $"res://addons/game_framework/fairygui/{packageName}/{packageName}_fui.bytes",
+            $"res://addons/game_framework_project_default/fairygui/{packageName}/{packageName}_fui.bytes",
             ResourceCatalogEntry.BytesExpectedType,
             ResourceLoadMode.DeferredSynchronous,
             ResourceCachePolicy.Session,
@@ -351,8 +351,8 @@ internal static class FairyGuiUiFormModalTests
 
     private static IEnumerable<string> PopupModalSourceFiles()
     {
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "FairyGuiUiFormPopupModalModels.cs");
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "FairyGuiUiFormPopupModalController.cs");
+        yield return Path.Combine("packages", "runtime_fairygui", "payload", "src", "GameFramework.Runtime.FairyGui", "Runtime", "FairyGuiUiFormPopupModalModels.cs");
+        yield return Path.Combine("packages", "runtime_fairygui", "payload", "src", "GameFramework.Runtime.FairyGui", "Runtime", "FairyGuiUiFormPopupModalController.cs");
     }
 
     private static IEnumerable<Type> PublicMemberTypes(Type payloadType)

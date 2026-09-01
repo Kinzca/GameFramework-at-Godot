@@ -51,7 +51,7 @@ public sealed record AudioKey
         return true;
     }
 
-    internal static string Require(string? audioKey)
+    public static string Require(string? audioKey)
     {
         if (TryNormalize(audioKey, out var normalizedValue))
         {

@@ -439,9 +439,7 @@ internal static class ProjectDefaultPersistenceLocalizationTests
         var root = TestRepository.FindRepositoryRoot();
         var source = File.ReadAllText(Path.Combine(
             root,
-            "src",
-            "GameFramework.ProjectDefault",
-            "Runtime",
+            "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime",
             "DefaultFlowStartupExtension.cs"));
         var dataWiring = source.IndexOf("ConfigureRuntimeDataServices", StringComparison.Ordinal);
         var headlessGate = source.IndexOf("if (IsHeadlessDisplayServer())", StringComparison.Ordinal);
@@ -462,7 +460,7 @@ internal static class ProjectDefaultPersistenceLocalizationTests
                      "GodotFairyGuiUiFormSurfaceHost.cs"
                  })
         {
-            var flowSource = File.ReadAllText(Path.Combine(root, "src", "GameFramework.ProjectDefault", "Runtime", flowFile));
+            var flowSource = File.ReadAllText(Path.Combine(root, "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime", flowFile));
             TestAssert.True(
                 !flowSource.Contains("ConfigureAwait(false)", StringComparison.Ordinal),
                 $"Godot-facing FairyGUI flow {flowFile} must preserve the captured UI synchronization context.");
@@ -538,7 +536,7 @@ internal static class ProjectDefaultPersistenceLocalizationTests
     private static ConfigService CreateConfigService()
     {
         return new ConfigService(new GeneratedConfigTablesLoader(
-            new ConfigGeneratedTablesLoadOptions(TestRepository.FindRepositoryRoot())));
+            ProjectDefaultGeneratedConfig.CreateSourcePackageLoadOptions(TestRepository.FindRepositoryRoot())));
     }
 
     private sealed class CountingSettingsStore : ISettingsPersistenceStore

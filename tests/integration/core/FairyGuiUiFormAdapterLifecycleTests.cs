@@ -427,7 +427,7 @@ internal static class FairyGuiUiFormAdapterLifecycleTests
             new ResourceCatalogEntry(
                 "ui.fairygui.home",
                 category,
-                "res://addons/game_framework/fairygui/FrameworkHome/FrameworkHome_fui.bytes",
+                "res://addons/game_framework_project_default/fairygui/FrameworkHome/FrameworkHome_fui.bytes",
                 expectedType,
                 ResourceLoadMode.DeferredSynchronous,
                 ResourceCachePolicy.Session,
@@ -452,7 +452,7 @@ internal static class FairyGuiUiFormAdapterLifecycleTests
         return new ResourceCatalogEntry(
             key,
             ResourceCatalogCategory.Ui,
-            $"res://addons/game_framework/fairygui/{packageName}/{packageName}_fui.bytes",
+            $"res://addons/game_framework_project_default/fairygui/{packageName}/{packageName}_fui.bytes",
             ResourceCatalogEntry.BytesExpectedType,
             ResourceLoadMode.DeferredSynchronous,
             ResourceCachePolicy.Session,
@@ -545,11 +545,11 @@ internal static class FairyGuiUiFormAdapterLifecycleTests
 
     private static IEnumerable<string> PlainAdapterSourceFiles()
     {
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "FairyGuiUiFormAdapter.cs");
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "IFairyGuiUiFormSurfaceHost.cs");
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "FairyGuiUiFormSurfaceRequest.cs");
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "FairyGuiUiFormSurfaceResult.cs");
-        yield return Path.Combine("src", "GameFramework.ProjectDefault", "Runtime", "FairyGuiUiFormLifecycleSnapshot.cs");
+        yield return Path.Combine("packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime", "FairyGuiUiFormAdapter.cs");
+        yield return Path.Combine("packages", "runtime_fairygui", "payload", "src", "GameFramework.Runtime.FairyGui", "Runtime", "IFairyGuiUiFormSurfaceHost.cs");
+        yield return Path.Combine("packages", "runtime_fairygui", "payload", "src", "GameFramework.Runtime.FairyGui", "Runtime", "FairyGuiUiFormSurfaceRequest.cs");
+        yield return Path.Combine("packages", "runtime_fairygui", "payload", "src", "GameFramework.Runtime.FairyGui", "Runtime", "FairyGuiUiFormSurfaceResult.cs");
+        yield return Path.Combine("packages", "runtime_fairygui", "payload", "src", "GameFramework.Runtime.FairyGui", "Runtime", "FairyGuiUiFormLifecycleSnapshot.cs");
     }
 
     private static IEnumerable<Type> PublicMemberTypes(Type payloadType)

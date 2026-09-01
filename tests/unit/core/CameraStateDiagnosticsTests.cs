@@ -34,7 +34,7 @@ internal static class CameraStateDiagnosticsTests
         AssertInvalidCameraKey(" ");
         AssertInvalidCameraKey("Camera.Default.Main");
         AssertInvalidCameraKey("camera/default/main");
-        AssertInvalidCameraKey("res://scenes/default/MainMenu.tscn");
+        AssertInvalidCameraKey("res://addons/game_framework_project_default/scenes/default/MainMenu.tscn");
         AssertInvalidCameraKey("/root/Main/Camera");
         AssertInvalidCameraKey("camera..main");
 

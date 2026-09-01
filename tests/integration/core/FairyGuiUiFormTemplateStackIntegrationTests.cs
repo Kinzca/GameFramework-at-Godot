@@ -194,7 +194,7 @@ internal static class FairyGuiUiFormTemplateStackIntegrationTests
         TestAssert.Equal("Home", degraded.FirstFailureStage);
         TestAssert.Equal("gf.ui.fairygui.uiform.navigation_target_missing", degraded.FirstFailureCode);
 
-        var source = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/FairyGuiUiFormDefaultFlowIntegration.cs");
+        var source = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/FairyGuiUiFormDefaultFlowIntegration.cs");
         TestAssert.True(
             source.Contains("FairyGuiUiFormTemplateStackIntegration.CreateDefault", StringComparison.Ordinal),
             "Default Flow route should delegate Loading/Home/Guide work to the stack integration.");
@@ -221,8 +221,8 @@ internal static class FairyGuiUiFormTemplateStackIntegrationTests
             "\n",
             Directory.GetFiles(coreRuntime, "*.cs", SearchOption.TopDirectoryOnly)
                 .Select(File.ReadAllText));
-        var integrationSource = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/FairyGuiUiFormTemplateStackIntegration.cs");
-        var templateFlowSource = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/FairyGuiTemplateUiFormFlow.cs");
+        var integrationSource = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/FairyGuiUiFormTemplateStackIntegration.cs");
+        var templateFlowSource = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/FairyGuiTemplateUiFormFlow.cs");
 
         TestAssert.True(!coreText.Contains("FairyGui", StringComparison.OrdinalIgnoreCase), "Core runtime source must remain FairyGUI-free.");
         TestAssert.True(!coreText.Contains("UIForm", StringComparison.Ordinal), "Core runtime source must remain UIForm-free.");

@@ -242,7 +242,7 @@ internal static class GodotSceneNodePoolLifecycleTests
         [
             ResourceCatalogEntry.Scene(
                 SceneResourceKey,
-                "res://scenes/default/MainMenu.tscn",
+                "res://addons/game_framework_project_default/scenes/default/MainMenu.tscn",
                 ResourceLoadMode.DeferredSynchronous,
                 ResourceCachePolicy.SceneTransition,
                 ResourceCatalogSource.EditorAuthored,

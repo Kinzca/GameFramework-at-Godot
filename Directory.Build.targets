@@ -8,9 +8,32 @@
       <Compile Remove="src/GameFrameworkManager.Cli/**/*.cs" />
       <Compile Remove="src/GameFrameworkManager.Core/**/*.cs" />
       <Compile Remove="tests/**/*.cs" />
+      <Compile Remove="packages/**/*.cs" />
+      <Compile Remove="addons/game_framework/generated/config/Tables.cs" />
+      <Compile Remove="addons/game_framework/generated/config/EntityConfig/**/*.cs" />
+      <Compile Remove="addons/game_framework/generated/config/Music/**/*.cs" />
+      <Compile Remove="addons/game_framework/generated/config/vector*.cs" />
+      <Compile Remove="addons/game_framework/generated/config/CoreTablesStub.cs"
+               Condition="'$(GF_INCLUDE_PROJECT_DEFAULT)' == 'true' And '$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'" />
+      <Compile Include="addons/game_framework/generated/config/Tables.cs"
+               Condition="'$(GF_INCLUDE_PROJECT_DEFAULT)' == 'true' And '$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'" />
+      <Compile Include="addons/game_framework/generated/config/EntityConfig/**/*.cs"
+               Condition="'$(GF_INCLUDE_PROJECT_DEFAULT)' == 'true' And '$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'" />
+      <Compile Include="addons/game_framework/generated/config/Music/**/*.cs"
+               Condition="'$(GF_INCLUDE_PROJECT_DEFAULT)' == 'true' And '$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'" />
+      <Compile Include="addons/game_framework/generated/config/vector*.cs"
+               Condition="'$(GF_INCLUDE_PROJECT_DEFAULT)' == 'true' And '$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'" />
+      <Compile Include="packages/fairygui/payload/**/*.cs"
+               Condition="('$(GF_INCLUDE_FAIRYGUI_RUNTIME)' == 'true' Or '$(GF_INCLUDE_PROJECT_DEFAULT)' == 'true') And '$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'" />
+      <Compile Include="packages/runtime_fairygui/payload/src/**/*.cs"
+               Condition="('$(GF_INCLUDE_FAIRYGUI_RUNTIME)' == 'true' Or '$(GF_INCLUDE_PROJECT_DEFAULT)' == 'true') And '$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'" />
+      <Compile Include="packages/project_default/payload/src/**/*.cs"
+               Condition="'$(GF_INCLUDE_PROJECT_DEFAULT)' == 'true' And '$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'" />
+      <Compile Include="packages/project_default/payload/generated/config/**/*.cs"
+               Condition="'$(GF_INCLUDE_PROJECT_DEFAULT)' == 'true' And '$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'" />
       <Compile Include="tests/integration/godot/ProjectDefaultRuntimeClosureProbeBridge.cs"
                Condition="'$(GF_ENABLE_PD_CLOSURE_PROBE)' == 'true' And '$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'" />
-      <EmbeddedResource Remove="addons/game_framework/fairygui/source/**" />
+      <EmbeddedResource Remove="packages/**" />
     </ItemGroup>
   </Target>
 </Project>

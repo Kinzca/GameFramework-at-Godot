@@ -116,7 +116,7 @@ public sealed record ResourceCatalogEntry
             displayName);
     }
 
-    internal static string RequireLocalProjectPath(string path)
+    public static string RequireLocalProjectPath(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var trimmed = path.Trim().Replace('\\', '/');

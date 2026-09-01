@@ -240,7 +240,7 @@ public sealed class ZzzProjectDefaultRuntimeClosureProbeExtension :
         var uiEvidence = CaptureUiEvidence(context);
         var audioEvidence = CaptureAudioEvidence(context);
         var health = CaptureProjectDefaultHealth(context);
-        Require(_root?.GetTree()?.CurrentScene?.SceneFilePath == "res://scenes/default/MainMenu.tscn", "main_scene_path_not_active");
+        Require(_root?.GetTree()?.CurrentScene?.SceneFilePath == "res://addons/game_framework_project_default/scenes/default/MainMenu.tscn", "main_scene_path_not_active");
         return BuildCommonEvidence(arguments, snapshot, uiEvidence, audioEvidence, health, inputVersionBefore, inputVersionAfter);
     }
 
@@ -333,7 +333,7 @@ public sealed class ZzzProjectDefaultRuntimeClosureProbeExtension :
                ";isolation_id=" + arguments.IsolationId + ";user_root_verified=true" +
                ";procedure_sequence=" + string.Join("->", _procedureSequence) +
                ";active_scene_key=" + snapshot.ActiveSceneKey +
-               ";active_scene_path=res://scenes/default/MainMenu.tscn" +
+               ";active_scene_path=res://addons/game_framework_project_default/scenes/default/MainMenu.tscn" +
                ";capabilities=Flow:ProjectDefault+Ready,UI:ProjectDefault+Ready,Audio:ProjectDefault+Ready,Input:ProjectDefault+Ready" +
                ";loading=" + ui.LoadingProgress + ";home_uiform=true;route=" + ui.Route +
                ";input_version_before=" + Invariant(inputVersionBefore) +

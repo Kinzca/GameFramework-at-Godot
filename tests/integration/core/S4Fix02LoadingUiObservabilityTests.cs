@@ -127,9 +127,9 @@ internal static class S4Fix02LoadingUiObservabilityTests
 
     public static void GodotRootUsesExtensionConfiguratorWithoutImportingProjectDefault()
     {
-        var rootSource = ReadRepositoryFile("src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs");
-        var interfaceSource = ReadRepositoryFile("src/GameFramework.Runtime.Core/Runtime/IFrameworkGodotRuntimeAdapterConfigurator.cs");
-        var configuratorSource = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/DefaultLoadingUiGodotRuntimeAdapterConfigurator.cs");
+        var rootSource = ReadRepositoryFile("src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs");
+        var interfaceSource = ReadRepositoryFile("src/GameFramework.Runtime.Godot/Runtime/IFrameworkGodotRuntimeAdapterConfigurator.cs");
+        var configuratorSource = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/DefaultLoadingUiGodotRuntimeAdapterConfigurator.cs");
 
         TestAssert.True(rootSource.Contains("IFrameworkGodotRuntimeAdapterConfigurator", StringComparison.Ordinal), "GameFrameworkRoot should invoke generic Godot adapter configurators.");
         TestAssert.True(!rootSource.Contains("GameFrameworkAtGodot.ProjectDefault", StringComparison.Ordinal), "Core root must not import Project Default implementation namespace.");
@@ -170,7 +170,7 @@ internal static class S4Fix02LoadingUiObservabilityTests
         return new FrameworkRootRuntime(
             new FrameworkContext(new ServiceRegistry(), new BufferedFrameworkDiagnostics()),
             startupExtensions: [extension],
-            configService: new ConfigService(new GeneratedConfigTablesLoader(new ConfigGeneratedTablesLoadOptions(TestRepository.FindRepositoryRoot()))),
+            configService: new ConfigService(new GeneratedConfigTablesLoader(ProjectDefaultGeneratedConfig.CreateSourcePackageLoadOptions(TestRepository.FindRepositoryRoot()))),
             resourceService: new ResourceService(ProjectDefaultRuntimeCatalog.CreateResourceCatalog(), resourceAdapter),
             resourceLoadAdapter: resourceAdapter,
             sceneKeyResolver: new SceneKeyResolver(ProjectDefaultRuntimeCatalog.CreateSceneCatalog()),

@@ -130,9 +130,7 @@ internal static class FairyGuiRuntimeWalkthroughAdapterTests
 
         foreach (var definition in definitions)
         {
-            var path = Path.Combine(
-                root,
-                definition.PackageBytesPath["res://".Length..].Replace('/', Path.DirectorySeparatorChar));
+            var path = ProjectDefaultPackageFixture.ResolveSourceResourcePath(definition.PackageBytesPath);
             TestAssert.True(File.Exists(path), "Expected migrated FairyGUI package bytes to exist: " + definition.PackageBytesPath);
             TestAssert.True(definition.AssetNamePrefix.EndsWith("_fui", StringComparison.Ordinal), "FairyGUI asset prefix should remove the .bytes suffix.");
         }
@@ -150,7 +148,7 @@ internal static class FairyGuiRuntimeWalkthroughAdapterTests
         TestAssert.True(!coreText.Contains("FairyGui", StringComparison.OrdinalIgnoreCase), "Core runtime source must remain FairyGUI-free.");
         TestAssert.True(!coreText.Contains("GameFrameworkAtGodot.ProjectDefault", StringComparison.Ordinal), "Core runtime source must not depend on Project Default.");
         TestAssert.True(
-            File.ReadAllText(Path.Combine(root, "src", "GameFramework.ProjectDefault", "Runtime", "FairyGuiRuntimeWalkthroughAdapter.cs"))
+            File.ReadAllText(Path.Combine(root, "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime", "FairyGuiRuntimeWalkthroughAdapter.cs"))
                 .Contains("public sealed class FairyGuiRuntimeWalkthroughAdapter : IUiService", StringComparison.Ordinal),
             "Concrete FairyGUI runtime adapter should stay in ProjectDefault and implement the Core UI boundary.");
     }
@@ -204,7 +202,7 @@ internal static class FairyGuiRuntimeWalkthroughAdapterTests
         TestAssert.Equal(expectedLayer, definition.Layer);
         TestAssert.Equal(expectedPackageName, definition.PackageName);
         TestAssert.Equal(expectedComponentName, definition.ComponentName);
-        TestAssert.True(definition.PackageBytesPath.StartsWith("res://addons/game_framework/fairygui/", StringComparison.Ordinal), "Package bytes must stay under Project Default FairyGUI assets.");
+        TestAssert.True(definition.PackageBytesPath.StartsWith("res://addons/game_framework_project_default/fairygui/", StringComparison.Ordinal), "Package bytes must stay under Project Default FairyGUI assets.");
     }
 
     private static void AssertDiagnostic(DiagnosticsService diagnostics, string expectedCode)

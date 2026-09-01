@@ -93,9 +93,9 @@ internal static class DefaultFlowObjectPoolConsumerTests
 
     public static void ConsumerSourcesAvoidRawGodotInstantiationAndKeepCoreBoundary()
     {
-        var consumerSource = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/DefaultFlowObjectPoolConsumer.cs");
-        var routeSource = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/FairyGuiUiFormDefaultFlowIntegration.cs");
-        var startupSource = ReadRepositoryFile("src/GameFramework.ProjectDefault/Runtime/DefaultFlowStartupExtension.cs");
+        var consumerSource = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/DefaultFlowObjectPoolConsumer.cs");
+        var routeSource = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/FairyGuiUiFormDefaultFlowIntegration.cs");
+        var startupSource = ReadRepositoryFile("packages/project_default/payload/src/GameFramework.ProjectDefault/Runtime/DefaultFlowStartupExtension.cs");
         var coreRuntimeText = string.Join(
             "\n",
             Directory.GetFiles(
@@ -214,7 +214,7 @@ internal static class DefaultFlowObjectPoolConsumerTests
                     routeController,
                     ProjectDefaultCompositionTestFactory.Create(uiService))
             ],
-            configService: new ConfigService(new GeneratedConfigTablesLoader(new ConfigGeneratedTablesLoadOptions(TestRepository.FindRepositoryRoot()))),
+            configService: new ConfigService(new GeneratedConfigTablesLoader(ProjectDefaultGeneratedConfig.CreateSourcePackageLoadOptions(TestRepository.FindRepositoryRoot()))),
             resourceService: resourceService,
             sceneTransitionAdapter: sceneAdapter,
             uiService: uiService,

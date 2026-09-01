@@ -69,7 +69,7 @@ internal static class ResourceServiceLifecycleTests
         [
             ResourceCatalogEntryDefinition.Scene(
                 "scene.core.missing",
-                "res://scenes/default/MissingCoreScene.tscn",
+                "res://addons/game_framework_project_default/scenes/default/MissingCoreScene.tscn",
                 bootImpact: ResourceCatalogBootImpact.CoreRequired)
         ], new ResourceCatalogValidationOptions(fixture.Root, checkLocalFiles: true));
         var root = new FrameworkRootRuntime(

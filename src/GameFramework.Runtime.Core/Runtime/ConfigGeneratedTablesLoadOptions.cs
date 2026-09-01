@@ -5,18 +5,10 @@ namespace GameFrameworkAtGodot.Core;
 /// </summary>
 public sealed record ConfigGeneratedTablesLoadOptions
 {
-    /// <summary>Default generated table definitions required by the current Sprint 4 generated `cfg.Tables` root.</summary>
+    /// <summary>Core-only table definitions. Optional packages append their own tables explicitly.</summary>
     public static IReadOnlyList<ConfigGeneratedTableDefinition> DefaultTableDefinitions { get; } = Array.AsReadOnly(
     [
-        Table("common_config", "cfg.Common.Config", FrameworkPackageCategory.Core, requiredForCoreBoot: true),
-        Table("projectdefault_startupconfig", "cfg.ProjectDefault.StartupConfig", FrameworkPackageCategory.ProjectDefault, requiredForCoreBoot: false),
-        Table("entityconfig_entitybaseinfo", "cfg.EntityConfig.EntityBaseInfo", FrameworkPackageCategory.ProjectDefault, requiredForCoreBoot: false),
-        Table("entityconfig_entityactorinfo", "cfg.EntityConfig.EntityActorInfo", FrameworkPackageCategory.ProjectDefault, requiredForCoreBoot: false),
-        Table("l10n_localize_cn", "cfg.L10N.Localize_CN", FrameworkPackageCategory.ProjectDefault, requiredForCoreBoot: false),
-        Table("l10n_localize_en", "cfg.L10N.Localize_EN", FrameworkPackageCategory.ProjectDefault, requiredForCoreBoot: false),
-        Table("l10n_localize_tw", "cfg.L10N.Localize_TW", FrameworkPackageCategory.ProjectDefault, requiredForCoreBoot: false),
-        Table("l10n_localize_jp", "cfg.L10N.Localize_JP", FrameworkPackageCategory.ProjectDefault, requiredForCoreBoot: false),
-        Table("music_tbmusicitem", "cfg.Music.TbMusicItem", FrameworkPackageCategory.ProjectDefault, requiredForCoreBoot: false)
+        Table("common_config", "cfg.Common.Config", FrameworkPackageCategory.Core, requiredForCoreBoot: true)
     ]);
 
     /// <summary>Creates generated table load options.</summary>

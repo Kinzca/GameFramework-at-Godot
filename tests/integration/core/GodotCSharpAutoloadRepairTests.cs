@@ -13,7 +13,7 @@ internal static class GodotCSharpAutoloadRepairTests
 
         TestAssert.Equal(1, CountAutoloadEntries(project, "GameFrameworkRoot"));
         TestAssert.True(autoloads.TryGetValue("GameFrameworkRoot", out var rootAutoload), "project.godot should keep the mandatory GameFrameworkRoot Autoload.");
-        TestAssert.Equal("*res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs", rootAutoload);
+        TestAssert.Equal("*res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs", rootAutoload);
         TestAssert.True(!project.Contains("BootScene=\"*res://", StringComparison.Ordinal), "BootScene must not become a mandatory Core Autoload workaround.");
         TestAssert.True(!project.Contains("ProjectDefaultRoot", StringComparison.Ordinal), "Project Default must not be introduced as a mandatory Core root.");
     }
@@ -25,7 +25,7 @@ config_version=5
 
 [autoload]
 
-GameFrameworkRoot="*res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs"
+GameFrameworkRoot="*res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs"
 GameFrameworkRoot="*res://addons/project_default/GameFrameworkRoot.cs"
 """;
 
@@ -86,18 +86,18 @@ GameFrameworkRoot="*res://addons/project_default/GameFrameworkRoot.cs"
         RequireContains(evidence, "## Story 002 Repair Probe", "Evidence should record Story 002 repair probe results.");
         RequireContains(evidence, "Current Story 002 outcome: `REPAIR VERIFIED / GODOT 4.7 .NET RUNNER SELECTED`", "Evidence should state that the loader repair is verified with the selected .NET runner.");
         RequireContains(evidence, "Bundle inspection found no `Contents/Resources/GodotSharp` support directory in the active `Godot.app` bundle.", "Evidence should record the missing GodotSharp support directory.");
-        RequireContains(evidence, "The root assembly contains `GameFrameworkAtGodot.Core.GameFrameworkRoot` and the `res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs` dependency mapping.", "Evidence should distinguish compile inclusion from loader availability.");
+        RequireContains(evidence, "The root assembly contains `GameFrameworkAtGodot.Core.GameFrameworkRoot` and the `res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs` dependency mapping.", "Evidence should distinguish compile inclusion from loader availability.");
         RequireContains(evidence, "Official .NET runner acquisition | PASS", "Evidence should record the completed .NET runner acquisition.");
         RequireContains(evidence, "/Users/chengyibo/Downloads/Godot_mono_4.7.app/Contents/MacOS/Godot", "Evidence should point Story 003 at the migrated Downloads runner.");
         RequireContains(evidence, "4.7.stable.mono.official.5b4e0cb0f", "Evidence should record the selected Godot .NET runner version.");
-        RequireContains(evidence, "previous `No loader found for resource: res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs` signature is absent", "Evidence should prove the old loader signature is absent with the selected .NET runner.");
+        RequireContains(evidence, "previous `No loader found for resource: res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs` signature is absent", "Evidence should prove the old loader signature is absent with the selected .NET runner.");
     }
 
     public static void EvidenceRejectsExitCodeOnlyAutoloadRepairPass()
     {
         var evidence = ReadRepositoryFile(EvidenceRelativePath);
 
-        RequireContains(evidence, "ERROR: No loader found for resource: res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs (expected type: unknown)", "Evidence should preserve the known loader failure signature.");
+        RequireContains(evidence, "ERROR: No loader found for resource: res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs (expected type: unknown)", "Evidence should preserve the known loader failure signature.");
         RequireContains(evidence, "The original standard Godot runner exit code is not accepted as runtime success while the historical loader signature is present.", "Evidence should reject standard-runner exit-code-only success.");
         TestAssert.True(!evidence.Contains("Current Story 002 outcome: `REPAIR BLOCKED", StringComparison.Ordinal), "Evidence should not leave Story 002 in the old blocked state after selecting the .NET runner.");
         TestAssert.True(!evidence.Contains("Current verdict: `LIVE GODOT RUNTIME PASS", StringComparison.Ordinal), "Evidence must not claim live runtime PASS.");

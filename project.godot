@@ -17,7 +17,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-GameFrameworkRoot="*res://src/GameFramework.Runtime.Core/Runtime/GameFrameworkRoot.cs"
+GameFrameworkRoot="*res://src/GameFramework.Runtime.Godot/Runtime/GameFrameworkRoot.cs"
 InputHelper="*uid://cholww48njaeh"
 PhantomCameraManager="*uid://duq6jhf6unyis"
 MCPRuntime="*res://addons/game_framework/runtime/mcp_runtime_release_gate.gd"
@@ -37,11 +37,11 @@ project/assembly_name="GameFramework-at-Godot"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/game_framework_manager/plugin.cfg", "res://addons/gdUnit4/plugin.cfg", "res://addons/input_helper/plugin.cfg", "res://addons/phantom_camera/plugin.cfg", "res://addons/fairygui/plugin.cfg")
+enabled=PackedStringArray("res://addons/game_framework_manager/plugin.cfg", "res://addons/gdUnit4/plugin.cfg", "res://addons/input_helper/plugin.cfg", "res://addons/phantom_camera/plugin.cfg")
 
 [game_framework]
 
-project_default_enabled=true
+project_default_enabled=false
 
 [input]
 

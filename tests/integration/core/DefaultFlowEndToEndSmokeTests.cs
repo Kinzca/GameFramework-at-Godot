@@ -217,7 +217,7 @@ internal static class DefaultFlowEndToEndSmokeTests
 
     private static ConfigService CreateGeneratedConfigService()
     {
-        return new ConfigService(new GeneratedConfigTablesLoader(new ConfigGeneratedTablesLoadOptions(TestRepository.FindRepositoryRoot())));
+        return new ConfigService(new GeneratedConfigTablesLoader(ProjectDefaultGeneratedConfig.CreateSourcePackageLoadOptions(TestRepository.FindRepositoryRoot())));
     }
 
     private static void AssertTransition(

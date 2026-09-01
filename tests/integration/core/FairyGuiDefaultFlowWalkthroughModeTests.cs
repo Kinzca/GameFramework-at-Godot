@@ -119,16 +119,11 @@ internal static class FairyGuiDefaultFlowWalkthroughModeTests
         var root = TestRepository.FindRepositoryRoot();
         var configuratorSource = File.ReadAllText(Path.Combine(
             root,
-            "src",
-            "GameFramework.ProjectDefault",
-            "Runtime",
+            "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime",
             "FairyGuiRuntimeWalkthroughStartupExtension.cs"));
         var coreRootSource = File.ReadAllText(Path.Combine(
             root,
-            "src",
-            "GameFramework.Runtime.Core",
-            "Runtime",
-            "GameFrameworkRoot.cs"));
+            "src", "GameFramework.Runtime.Godot", "Runtime", "GameFrameworkRoot.cs"));
 
         TestAssert.True(configuratorSource.Contains("GodotFairyGuiRuntimeHost", StringComparison.Ordinal), "ProjectDefault should own the concrete Godot/FairyGUI host.");
         TestAssert.True(configuratorSource.Contains("ConfigureGodotRuntimeAdapters", StringComparison.Ordinal), "Walkthrough mode should use the existing Godot adapter configuration hook.");
@@ -153,7 +148,7 @@ internal static class FairyGuiDefaultFlowWalkthroughModeTests
                     runtimeComposition: ProjectDefaultCompositionTestFactory.Create(uiService)),
                 FairyGuiRuntimeWalkthroughStartupExtension.CreateForLegacyWalkthrough()
             ],
-            configService: new ConfigService(new GeneratedConfigTablesLoader(new ConfigGeneratedTablesLoadOptions(TestRepository.FindRepositoryRoot()))),
+            configService: new ConfigService(new GeneratedConfigTablesLoader(ProjectDefaultGeneratedConfig.CreateSourcePackageLoadOptions(TestRepository.FindRepositoryRoot()))),
             resourceService: new ResourceService(ProjectDefaultRuntimeCatalog.CreateResourceCatalog()),
             sceneKeyResolver: new SceneKeyResolver(ProjectDefaultRuntimeCatalog.CreateSceneCatalog()),
             resourceLoadAdapter: resourceAdapter,

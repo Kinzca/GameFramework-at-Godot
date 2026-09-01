@@ -10,7 +10,6 @@ internal static class GameFrameworkRootBootTests
         var runtimeDir = Path.Combine(root, "src", "GameFramework.Runtime.Core", "Runtime");
         var expectedTypes = new (string FileName, Type Type)[]
         {
-            ("GameFrameworkRoot.cs", typeof(GameFrameworkRoot)),
             ("FrameworkBootState.cs", typeof(FrameworkBootState)),
             ("FrameworkBootController.cs", typeof(FrameworkBootController)),
             ("FrameworkDiagnosticSeverity.cs", typeof(FrameworkDiagnosticSeverity)),
@@ -41,6 +40,10 @@ internal static class GameFrameworkRootBootTests
         };
 
         TestAssert.True(Directory.Exists(runtimeDir), "Runtime Core directory should exist.");
+        TestAssert.True(
+            File.Exists(Path.Combine(root, "src", "GameFramework.Runtime.Godot", "Runtime", "GameFrameworkRoot.cs")),
+            "GameFrameworkRoot.cs should exist in the reusable Godot runtime adapter module.");
+        TestAssert.Equal("GameFrameworkAtGodot.Core", typeof(GameFrameworkRoot).Namespace);
 
         foreach (var (fileName, type) in expectedTypes)
         {
@@ -58,7 +61,7 @@ internal static class GameFrameworkRootBootTests
     {
         var rootType = typeof(GameFrameworkRoot);
         var root = TestRepository.FindRepositoryRoot();
-        var source = File.ReadAllText(Path.Combine(root, "src", "GameFramework.Runtime.Core", "Runtime", "GameFrameworkRoot.cs"));
+        var source = File.ReadAllText(Path.Combine(root, "src", "GameFramework.Runtime.Godot", "Runtime", "GameFrameworkRoot.cs"));
 
         TestAssert.True(source.Contains("public partial class GameFrameworkRoot : Node", StringComparison.Ordinal), "GameFrameworkRoot should be a partial Godot Node script.");
         TestAssert.True(rootType.IsSubclassOf(typeof(Godot.Node)), "GameFrameworkRoot should be a Godot Node.");

@@ -7,7 +7,7 @@ internal static class FairyGuiAdapterBoundaryTests
     private const string EvidenceRelativePath = "ccgs-data/production/qa/evidence/sprint-4-fairygui-adapter-proof.md";
     private const string StoryRelativePath = "ccgs-data/production/epics/sprint-4-fairygui-feasibility-spike/story-004-minimal-fairygui-adapter-proof-boundary.md";
     private const string EpicRelativePath = "ccgs-data/production/epics/sprint-4-fairygui-feasibility-spike/EPIC.md";
-    private const string TemplateCatalogRelativePath = "addons/game_framework/fairygui/fairygui_template_catalog.json";
+    private const string TemplateCatalogRelativePath = "packages/project_default/payload/fairygui/fairygui_template_catalog.json";
 
     public static void ProofPathDefinesOpenCloseOperationsForMigratedKeys()
     {
@@ -70,7 +70,7 @@ internal static class FairyGuiAdapterBoundaryTests
             var entry = entries.Single(candidate => candidate.ResourceKey == key);
             TestAssert.Equal(ResourceCatalogCategory.Ui, entry.Category);
             TestAssert.Equal(ResourceCatalogEntry.BytesExpectedType, entry.ExpectedType);
-            TestAssert.True(entry.Path.StartsWith("res://addons/game_framework/fairygui/", StringComparison.Ordinal), "FairyGUI packages should live under the Project Default feasibility catalog path.");
+            TestAssert.True(entry.Path.StartsWith("res://addons/game_framework_project_default/fairygui/", StringComparison.Ordinal), "FairyGUI packages should live under the Project Default feasibility catalog path.");
             TestAssert.True(entry.Path.EndsWith("_fui.bytes", StringComparison.Ordinal), "FairyGUI proof entries should point at package bytes.");
         }
     }

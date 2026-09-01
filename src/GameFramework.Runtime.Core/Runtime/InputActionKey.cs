@@ -52,7 +52,7 @@ public sealed record InputActionKey
         return true;
     }
 
-    internal static string Require(string? actionKey)
+    public static string Require(string? actionKey)
     {
         if (TryNormalize(actionKey, out var normalizedValue))
         {

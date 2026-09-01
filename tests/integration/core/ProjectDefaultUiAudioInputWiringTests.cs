@@ -17,9 +17,7 @@ internal static class ProjectDefaultUiAudioInputWiringTests
 
         var source = File.ReadAllText(Path.Combine(
             TestRepository.FindRepositoryRoot(),
-            "src",
-            "GameFramework.ProjectDefault",
-            "Runtime",
+            "packages", "project_default", "payload", "src", "GameFramework.ProjectDefault", "Runtime",
             "DefaultFlowStartupExtension.cs"));
         TestAssert.True(source.Contains("loadingAlreadyCompleted: true", StringComparison.Ordinal), "EnterMain must reuse Story 002 Loading completion.");
         TestAssert.True(source.Contains("DefaultFlowUiFormRouteStatus.Completed", StringComparison.Ordinal), "Audio consumption must wait for the Home route to complete.");
@@ -69,14 +67,18 @@ internal static class ProjectDefaultUiAudioInputWiringTests
                 Path.Combine(repositoryRoot, "src", "GameFramework.Runtime.Core", "Runtime"),
                 "*.cs")
             .Select(File.ReadAllText));
-        TestAssert.Equal(1, coreSource.Split("_runtime.UpdateInputFrame(", StringSplitOptions.None).Length - 1);
+        var godotRuntimeSource = string.Join("\n", Directory.EnumerateFiles(
+                Path.Combine(repositoryRoot, "src", "GameFramework.Runtime.Godot", "Runtime"),
+                "*.cs")
+            .Select(File.ReadAllText));
+        TestAssert.Equal(1, godotRuntimeSource.Split("_runtime.UpdateInputFrame(", StringSplitOptions.None).Length - 1);
         TestAssert.True(!coreSource.Contains("GodotNativeInputAdapter", StringComparison.Ordinal), "Core must cache only IInputFrameUpdater, never the concrete Godot adapter.");
     }
 
     public static void DefaultAudioUsesBundledStableResourceAndUiSettings()
     {
         var repositoryRoot = TestRepository.FindRepositoryRoot();
-        var assetPath = Path.Combine(repositoryRoot, "assets", "audio", "default_ui_ready.tres");
+        var assetPath = Path.Combine(repositoryRoot, "packages", "project_default", "payload", "assets", "audio", "default_ui_ready.tres");
         TestAssert.True(File.Exists(assetPath), "Project Default verification audio resource must exist.");
         TestAssert.True(File.ReadAllText(assetPath).Contains("AudioStreamWAV", StringComparison.Ordinal), "Verification resource must be a Godot AudioStreamWAV.");
 

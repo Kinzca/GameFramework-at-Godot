@@ -55,9 +55,11 @@ public sealed record ConfigGeneratedTableDefinition
             throw new ArgumentException("Generated config byte paths cannot traverse parent directories.", nameof(path));
         }
 
-        if (!normalized.StartsWith(GeneratedConfigBinDirectory, StringComparison.Ordinal))
+        if ((!normalized.StartsWith("addons/", StringComparison.Ordinal) &&
+             !normalized.StartsWith("packages/", StringComparison.Ordinal)) ||
+            !normalized.Contains("/generated/config/bin/", StringComparison.Ordinal))
         {
-            throw new ArgumentException("Generated config byte paths must use the approved generated config bin directory.", nameof(path));
+            throw new ArgumentException("Generated config byte paths must use a package-owned generated/config/bin directory.", nameof(path));
         }
 
         if (!normalized.EndsWith(".bytes", StringComparison.Ordinal))

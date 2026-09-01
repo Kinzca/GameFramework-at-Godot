@@ -187,7 +187,7 @@ internal static class FairyGuiUiFormRegistryTests
         })
         {
             AssertPublicApiIsPlain(type);
-            TestAssert.Equal("GameFrameworkAtGodot.ProjectDefault", type.Namespace);
+            TestAssert.Equal("GameFrameworkAtGodot.Runtime.FairyGui", type.Namespace);
         }
     }
 
